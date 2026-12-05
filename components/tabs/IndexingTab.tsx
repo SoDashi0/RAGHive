@@ -15,18 +15,32 @@ import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   CleanupResponse,
   CollectionResponse,
+  CollectionsResponse,
+  ConfigResponse,
+  ExportInfoResponse,
+  ExportResponse,
   fetchJson,
   HistoryResponse,
   StatusResponse,
 } from "../lib-client";
+import { FolderBrowser } from "../FolderBrowser";
+
+/** Человекочитаемый размер файла. */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Б`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+}
 
 export function IndexingTab({
   status,
   collection,
+  config,
   reloadStatus,
 }: {
   status: StatusResponse | null;
   collection: CollectionResponse | null;
+  config: ConfigResponse | null;
   reloadStatus: () => void;
 }) {
   const [busy, setBusy] = useState<"start" | "fullClean" | "fullKeep" | "cancel" | null>(null);
@@ -41,6 +55,19 @@ export function IndexingTab({
   /** id раскрытой записи журнала (null = все свёрнуты). */
   const [openEntry, setOpenEntry] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
+  // --- Экспорт чанков (окно поверх вкладки) ---
+  const [exportOpen, setExportOpen] = useState(false);
+  const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
+  const [selectedCollections, setSelectedCollections] = useState<string[]>([]);
+  const [withVectors, setWithVectors] = useState(false);
+  const [destMode, setDestMode] = useState<"downloads" | "custom" | "path">("downloads");
+  const [customPath, setCustomPath] = useState("");
+  const [oneOffPath, setOneOffPath] = useState("");
+  const [downloadsDir, setDownloadsDir] = useState("");
+  const [browserTarget, setBrowserTarget] = useState<"custom" | "path" | null>(null);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportResult, setExportResult] = useState<ExportResponse | null>(null);
 
   const running = status?.status === "running";
   const percent =
@@ -130,6 +157,73 @@ export function IndexingTab({
     }
   }
 
+  /** Открыть окно экспорта и подгрузить коллекции + запомненные пути. */
+  async function openExport() {
+    setExportOpen(true);
+    setExportError(null);
+    setExportResult(null);
+    setCollections(null);
+    setWithVectors(false);
+    setDestMode(config?.exportSettings.destination ?? "downloads");
+    setCustomPath(config?.exportSettings.customPath ?? "");
+    setOneOffPath(config?.exportSettings.lastPath ?? "");
+    setSelectedCollections(config ? [config.qdrant.collection] : []);
+    try {
+      const [cols, info] = await Promise.all([
+        fetchJson<CollectionsResponse>("/api/collections"),
+        fetchJson<ExportInfoResponse>("/api/export"),
+      ]);
+      setCollections(cols.collections);
+      setDownloadsDir(info.downloadsDir);
+      // Сохранённой коллекции может уже не быть — тогда берём первую.
+      setSelectedCollections((prev) => {
+        const stillThere = prev.filter((n) => cols.collections.some((c) => c.name === n));
+        return stillThere.length ? stillThere : cols.collections.slice(0, 1).map((c) => c.name);
+      });
+    } catch (err) {
+      setExportError((err as Error).message);
+    }
+  }
+
+  /** Отметить/снять коллекцию в списке экспорта. */
+  function toggleCollection(name: string) {
+    setSelectedCollections((prev) =>
+      prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name],
+    );
+  }
+
+  /** Запустить выгрузку выбранного. */
+  async function runExport() {
+    if (!selectedCollections.length) {
+      setExportError("Выбери хотя бы одну коллекцию.");
+      return;
+    }
+    const dir = destMode === "downloads" ? "" : destMode === "custom" ? customPath : oneOffPath;
+    if (destMode !== "downloads" && !dir.trim()) {
+      setExportError("Укажи папку для сохранения.");
+      return;
+    }
+    setExporting(true);
+    setExportError(null);
+    setExportResult(null);
+    try {
+      setExportResult(
+        await fetchJson<ExportResponse>("/api/export", {
+          method: "POST",
+          body: JSON.stringify({
+            collections: selectedCollections,
+            withVectors,
+            destination: { mode: destMode, path: dir || undefined },
+          }),
+        }),
+      );
+    } catch (err) {
+      setExportError((err as Error).message);
+    } finally {
+      setExporting(false);
+    }
+  }
+
   return (
     <div>
       {/* --- Кнопки запуска --- */}
@@ -140,7 +234,7 @@ export function IndexingTab({
               Запуск
             </h3>
             <p className="hint" style={{ marginBottom: 0 }}>
-              Инкрементальный запуск пропускает неизменённые файлы — обычно он занимает секунды.
+              Инкрементально: только изменённые файлы.
             </p>
           </div>
           <div className="row">
@@ -159,6 +253,15 @@ export function IndexingTab({
                   disabled={busy !== null}
                 >
                   Полная пересборка
+                </button>
+                <button
+                  className="btn icon-btn"
+                  title="Экспорт чанков в JSON (формат rag-console-chunks)"
+                  aria-label="Экспорт чанков в JSON"
+                  onClick={() => void openExport()}
+                  disabled={busy !== null}
+                >
+                  ⤓
                 </button>
               </>
             )}
@@ -515,6 +618,169 @@ export function IndexingTab({
           обычный JSON, можно просто забрать файл.
         </p>
       </div>
+
+      {/* --- Окно экспорта чанков (поверх вкладки, с крестиком) --- */}
+      {exportOpen && (
+        <div className="modal-backdrop" onClick={() => !exporting && setExportOpen(false)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-head">
+              <span>Экспорт чанков в JSON</span>
+              <button
+                className="modal-close"
+                title="Закрыть"
+                aria-label="Закрыть окно экспорта"
+                disabled={exporting}
+                onClick={() => setExportOpen(false)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="modal-body" style={{ padding: 16 }}>
+              <h3 className="card-title">Что экспортировать</h3>
+              {collections === null ? (
+                <p className="hint">Загружаю список коллекций…</p>
+              ) : collections.length === 0 ? (
+                <p className="hint">Коллекций нет.</p>
+              ) : (
+                collections.map((c) => (
+                  <label key={c.name} className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={selectedCollections.includes(c.name)}
+                      onChange={() => toggleCollection(c.name)}
+                    />
+                    <span className="mono">{c.name}</span>
+                    <span className="muted small">
+                      {c.pointsCount} точек{c.dim ? ` · dim ${c.dim}` : ""}
+                    </span>
+                  </label>
+                ))
+              )}
+              <label className="check-row" style={{ marginTop: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={withVectors}
+                  onChange={(e) => setWithVectors(e.target.checked)}
+                />
+                <span>включить векторы</span>
+                <span className="muted small">
+                  файл сильно больше, зато база восстановится без пересчёта
+                </span>
+              </label>
+
+              <h3 className="card-title" style={{ marginTop: 16 }}>
+                Куда сохранить
+              </h3>
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="export-dest"
+                  checked={destMode === "downloads"}
+                  onChange={() => setDestMode("downloads")}
+                />
+                <span>В загрузки</span>
+                <span className="muted small mono">{downloadsDir || "(определяется автоматически)"}</span>
+              </label>
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="export-dest"
+                  checked={destMode === "custom"}
+                  onChange={() => setDestMode("custom")}
+                />
+                <span>В свою папку</span>
+              </label>
+              {destMode === "custom" && (
+                <div className="row" style={{ paddingLeft: 24, marginBottom: 6 }}>
+                  <input
+                    className="input mono"
+                    readOnly
+                    value={customPath}
+                    placeholder="папка не выбрана"
+                  />
+                  <button className="btn small" onClick={() => setBrowserTarget("custom")}>
+                    Выбрать
+                  </button>
+                </div>
+              )}
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="export-dest"
+                  checked={destMode === "path"}
+                  onChange={() => setDestMode("path")}
+                />
+                <span>Указать путь</span>
+              </label>
+              {destMode === "path" && (
+                <div className="row" style={{ paddingLeft: 24, marginBottom: 6 }}>
+                  <input
+                    className="input mono"
+                    value={oneOffPath}
+                    onChange={(e) => setOneOffPath(e.target.value)}
+                    placeholder="D:\backup\rag"
+                  />
+                  <button className="btn small" onClick={() => setBrowserTarget("path")}>
+                    Выбрать
+                  </button>
+                </div>
+              )}
+
+              <div className="row" style={{ marginTop: 14 }}>
+                <button className="btn primary" onClick={() => void runExport()} disabled={exporting}>
+                  {exporting ? <span className="spinner" /> : "Начать"}
+                </button>
+                {exporting && <span className="small muted">Выгружаю…</span>}
+              </div>
+
+              {exportError && (
+                <p className="small" style={{ color: "var(--err)", marginBottom: 0 }}>
+                  {exportError}
+                </p>
+              )}
+              {exportResult && (
+                <div style={{ marginTop: 12 }}>
+                  <h3 className="card-title">Готово</h3>
+                  {exportResult.files.map((f) => (
+                    <div
+                      key={f.file}
+                      className="small mono"
+                      style={{ wordBreak: "break-all", marginBottom: 6 }}
+                    >
+                      {f.file}
+                      <br />
+                      <span className="muted">
+                        {f.chunks} кусков · {formatBytes(f.bytes)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <div className="modal-foot">
+              <span className="crumb">
+                {exportResult?.destinationDir ?? "Формат: JSON (rag-console-chunks v1)"}
+              </span>
+              <button className="btn small" onClick={() => setExportOpen(false)} disabled={exporting}>
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Браузер папок поверх окна экспорта: выбор «своей папки» или разового пути. */}
+      {browserTarget && (
+        <FolderBrowser
+          initialPath={browserTarget === "custom" ? customPath : oneOffPath}
+          onPick={(picked) => {
+            if (browserTarget === "custom") setCustomPath(picked);
+            else setOneOffPath(picked);
+            setBrowserTarget(null);
+          }}
+          onClose={() => setBrowserTarget(null)}
+        />
+      )}
     </div>
   );
 }

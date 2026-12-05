@@ -31,6 +31,13 @@ export interface QdrantPoint {
   payload: Record<string, unknown>;
 }
 
+/** Сырая точка из scroll (для экспорта): id, payload и, если просили, вектор. */
+export interface QdrantRawPoint {
+  id: string | number;
+  vector?: number[] | Record<string, number[]>;
+  payload?: Record<string, unknown>;
+}
+
 /** Результат поиска. */
 export interface QdrantSearchResult {
   id: string;
@@ -204,5 +211,42 @@ export class QdrantClient {
     } catch {
       return null;
     }
+  }
+
+  /** Имена всех коллекций Qdrant (нужно окну экспорта). */
+  async listCollections(): Promise<string[]> {
+    const data = await this.request<any>("GET", "/collections");
+    return (data?.result?.collections ?? []).map((c: any) => String(c.name));
+  }
+
+  /**
+   * Постраничный обход ВСЕХ точек коллекции (scroll) с колбэком на батч.
+   * Нужен экспорту: в памяти держим максимум один батч сырых точек Qdrant.
+   */
+  async scrollAll(
+    name: string,
+    withVector: boolean,
+    onBatch: (points: QdrantRawPoint[]) => Promise<void> | void,
+  ): Promise<number> {
+    let offset: string | number | null = null;
+    let total = 0;
+    do {
+      const body: Record<string, unknown> = {
+        limit: 256,
+        with_payload: true,
+        with_vector: withVector,
+      };
+      if (offset !== null) body.offset = offset;
+      const data = await this.request<any>(
+        "POST",
+        `/collections/${encodeURIComponent(name)}/points/scroll`,
+        body,
+      );
+      const points: QdrantRawPoint[] = data?.result?.points ?? [];
+      await onBatch(points);
+      total += points.length;
+      offset = data?.result?.next_page_offset ?? null;
+    } while (offset !== null);
+    return total;
   }
 }

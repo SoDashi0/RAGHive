@@ -120,7 +120,12 @@ export default function Home() {
       {tab === "sources" && <SourcesTab config={config} reload={reload} />}
       {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
       {tab === "indexing" && (
-        <IndexingTab status={status} collection={collection} reloadStatus={reloadStatus} />
+        <IndexingTab
+          status={status}
+          collection={collection}
+          config={config}
+          reloadStatus={reloadStatus}
+        />
       )}
       {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
       {tab === "search" && <SearchTab config={config} reload={reload} />}

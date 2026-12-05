@@ -234,6 +234,15 @@ body::before {
   font-size: 13px;
 }
 
+/* Кнопка-иконка (например, экспорт): без подписи, смысл — в title-подсказке. */
+.btn.icon-btn {
+  width: 38px;
+  padding: 9px 0;
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1;
+}
+
 /* ---------- Поля ввода ---------- */
 
 .field {
@@ -586,11 +595,35 @@ textarea.input {
 }
 
 .modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
   padding: 14px 18px;
   border-bottom: 1px solid var(--border);
   font-weight: 700;
   color: var(--gold-2);
   letter-spacing: 0.04em;
+}
+
+/* Крестик закрытия в углу окна. */
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 22px;
+  line-height: 1;
+  padding: 0 4px;
+  cursor: pointer;
+}
+
+.modal-close:hover:not(:disabled) {
+  color: var(--gold-2);
+}
+
+.modal-close:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
 .modal-body {
@@ -627,6 +660,29 @@ textarea.input {
 .dir-row.disabled {
   color: var(--faint);
   cursor: not-allowed;
+}
+
+/* Строки с чекбоксами/радио в окне экспорта. */
+.check-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px;
+  cursor: pointer;
+  font-size: 13.5px;
+  border-radius: 8px;
+}
+
+.check-row:hover {
+  background: var(--gold-dim);
+}
+
+.check-row input[type="checkbox"],
+.check-row input[type="radio"] {
+  accent-color: var(--gold);
+  width: 15px;
+  height: 15px;
+  flex: none;
 }
 
 .modal-foot {

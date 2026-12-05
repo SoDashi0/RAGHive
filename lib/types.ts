@@ -125,6 +125,19 @@ export interface HistorySettings {
   maxAgeUnit: "hours" | "days";
 }
 
+/**
+ * Настройки экспорта чанков (кнопка в «Индексации»).
+ * Запоминается последний выбор, чтобы не настраивать заново каждый раз.
+ */
+export interface ExportSettings {
+  /** Куда сохранять: загрузки, постоянная своя папка или разовый путь. */
+  destination: "downloads" | "custom" | "path";
+  /** Постоянная папка для варианта «в свою папку». */
+  customPath: string;
+  /** Последний разовый путь для варианта «указать путь». */
+  lastPath: string;
+}
+
 /** Одна запись журнала: итог завершённого прогона индексации. */
 export interface HistoryEntry {
   id: string;
@@ -173,6 +186,8 @@ export interface AppConfig {
   retrieval: RetrievalSettings;
   /** Журнал прогонов индексации: лимиты хранения и самоочистка. */
   history: HistorySettings;
+  /** Куда сохраняется экспорт чанков. */
+  exportSettings: ExportSettings;
 }
 
 /** Одна порция текста, готовая к эмбеддингу и загрузке в Qdrant. */

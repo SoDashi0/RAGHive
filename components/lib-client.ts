@@ -44,6 +44,11 @@ export interface ConfigResponse {
     smartCutoff: { enabled: boolean; relativeRatio: number; absoluteGap: number };
   };
   history: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
+  exportSettings: {
+    destination: "downloads" | "custom" | "path";
+    customPath: string;
+    lastPath: string;
+  };
   apiKeySet: boolean;
 }
 
@@ -157,4 +162,25 @@ export interface HistoryResponse {
   path: string;
   settings: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
   entries: HistoryEntry[];
+}
+
+/** Ответ GET /api/collections (список коллекций Qdrant для экспорта). */
+export interface CollectionsResponse {
+  collections: { name: string; pointsCount: number; dim?: number }[];
+}
+
+/** Ответ GET /api/export (путь загрузок + запомненный выбор). */
+export interface ExportInfoResponse {
+  downloadsDir: string;
+  settings: {
+    destination: "downloads" | "custom" | "path";
+    customPath: string;
+    lastPath: string;
+  };
+}
+
+/** Ответ POST /api/export. */
+export interface ExportResponse {
+  destinationDir: string;
+  files: { collection: string; file: string; chunks: number; bytes: number }[];
 }
