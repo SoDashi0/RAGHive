@@ -10,8 +10,9 @@
 // globalThis — общий для всех пересозданий, задача переживает правки кода.
 // =============================================================================
 
-import { AppConfig, IndexReport } from "./types";
+import { AppConfig, HistoryEntry, IndexReport } from "./types";
 import { IndexOptions, runIndexing } from "./indexer";
+import { appendHistory } from "./history";
 
 export interface IndexJob {
   status: "idle" | "running" | "done" | "error" | "cancelled";
@@ -97,12 +98,42 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
       job.chunksIndexed = report.chunksAdded;
       job.status = job.cancelRequested ? "cancelled" : "done";
       job.finishedAt = new Date().toISOString();
+      // Журнал прогонов (data/history.json): переживёт перезапуск консоли.
+      void appendHistory({
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        startedAt: job.startedAt ?? job.finishedAt,
+        finishedAt: job.finishedAt,
+        durationMs: report.durationMs,
+        mode: report.fullRebuild ? "full" : options.trigger === "auto" ? "auto" : "incremental",
+        status: job.cancelRequested ? "cancelled" : "done",
+        filesTotal: report.filesTotal,
+        filesSkipped: report.filesSkipped,
+        filesUpdated: report.filesUpdated,
+        filesDeleted: report.filesDeleted,
+        chunksAdded: report.chunksAdded,
+        errors: report.errors,
+      });
     })
     .catch((err: Error) => {
       job.status = "error";
       job.error = err.message;
       job.finishedAt = new Date().toISOString();
       job.log.push(`ФАТАЛЬНО: ${err.message}`);
+      void appendHistory({
+        id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+        startedAt: job.startedAt ?? job.finishedAt,
+        finishedAt: job.finishedAt,
+        durationMs: Math.max(0, Date.now() - Date.parse(job.startedAt ?? job.finishedAt)),
+        mode: options.fullRebuild ? "full" : options.trigger === "auto" ? "auto" : "incremental",
+        status: "error",
+        filesTotal: job.filesTotal,
+        filesSkipped: 0,
+        filesUpdated: 0,
+        filesDeleted: 0,
+        chunksAdded: 0,
+        errors: [],
+        fatalError: err.message,
+      });
     });
 
   return { started: true };

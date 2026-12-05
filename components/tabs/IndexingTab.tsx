@@ -11,11 +11,12 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   CleanupResponse,
   CollectionResponse,
   fetchJson,
+  HistoryResponse,
   StatusResponse,
 } from "../lib-client";
 
@@ -35,6 +36,11 @@ export function IndexingTab({
   const [cleanupError, setCleanupError] = useState<string | null>(null);
   /** Подсказка в панели пересборки (например, «укажи путь к кэшу»). */
   const [panelNotice, setPanelNotice] = useState<string | null>(null);
+  /** Журнал прошлых прогонов + настройки хранения. */
+  const [history, setHistory] = useState<HistoryResponse | null>(null);
+  /** id раскрытой записи журнала (null = все свёрнуты). */
+  const [openEntry, setOpenEntry] = useState<string | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const running = status?.status === "running";
   const percent =
@@ -97,6 +103,30 @@ export function IndexingTab({
       setError((err as Error).message);
     } finally {
       setBusy(null);
+    }
+  }
+
+  /** Перечитать журнал индексаций (data/history.json). */
+  const refreshHistory = useCallback(async () => {
+    try {
+      setHistory(await fetchJson<HistoryResponse>("/api/history"));
+    } catch {
+      // Журнал не критичен для вкладки — оставляем прошлое состояние.
+    }
+  }, []);
+
+  // Журнал обновляем при открытии вкладки и когда очередной прогон завершился.
+  useEffect(() => {
+    void refreshHistory();
+  }, [refreshHistory, status?.finishedAt]);
+
+  /** Сохранить лимиты хранения журнала (сервер сразу подрежет файл). */
+  async function saveRetention(body: Record<string, unknown>) {
+    try {
+      await fetchJson("/api/config", { method: "PUT", body: JSON.stringify({ history: body }) });
+      await refreshHistory();
+    } catch (err) {
+      setError((err as Error).message);
     }
   }
 
@@ -304,6 +334,180 @@ export function IndexingTab({
               ))
             : "Лог появится здесь после запуска индексации."}
         </div>
+      </div>
+
+      {/* --- История индексаций: журнал прогонов из data/history.json --- */}
+      <div className="card">
+        <div className="row between" style={{ marginBottom: 10 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            История индексаций
+          </h3>
+          <div className="row">
+            <button className="btn small" onClick={() => void refreshHistory()}>
+              Обновить
+            </button>
+            {confirmClear ? (
+              <>
+                <span className="small" style={{ color: "var(--warn)" }}>
+                  Журнал будет очищен. Точно?
+                </span>
+                <button
+                  className="btn danger small"
+                  onClick={async () => {
+                    try {
+                      await fetchJson("/api/history", { method: "DELETE" });
+                      setConfirmClear(false);
+                      await refreshHistory();
+                    } catch (err) {
+                      setError((err as Error).message);
+                    }
+                  }}
+                >
+                  Да, очистить
+                </button>
+                <button className="btn small" onClick={() => setConfirmClear(false)}>
+                  Отмена
+                </button>
+              </>
+            ) : (
+              <button className="btn small" onClick={() => setConfirmClear(true)}>
+                Очистить
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Лимиты хранения: 0 = без ограничения. */}
+        <div className="row" style={{ flexWrap: "wrap", gap: 10, marginBottom: 6 }}>
+          <div className="field" style={{ marginBottom: 0, width: 190 }}>
+            <label>Хранить последних прогонов</label>
+            <input
+              className="input mono"
+              type="number"
+              min={0}
+              defaultValue={history?.settings.maxEntries ?? 200}
+              onBlur={(e) => {
+                const v = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                if (v !== history?.settings.maxEntries) void saveRetention({ maxEntries: v });
+              }}
+            />
+          </div>
+          <div className="field" style={{ marginBottom: 0, width: 150 }}>
+            <label>Удалять старше</label>
+            <input
+              className="input mono"
+              type="number"
+              min={0}
+              defaultValue={history?.settings.maxAgeValue ?? 0}
+              onBlur={(e) => {
+                const v = Math.max(0, Math.floor(Number(e.target.value) || 0));
+                if (v !== history?.settings.maxAgeValue) void saveRetention({ maxAgeValue: v });
+              }}
+            />
+          </div>
+          <div className="field" style={{ marginBottom: 0, width: 120 }}>
+            <label>Единица</label>
+            <select
+              className="input"
+              value={history?.settings.maxAgeUnit ?? "days"}
+              onChange={(e) => void saveRetention({ maxAgeUnit: e.target.value })}
+            >
+              <option value="hours">часы</option>
+              <option value="days">дни</option>
+            </select>
+          </div>
+        </div>
+        <p className="hint" style={{ marginTop: 0 }}>
+          0 в поле = без ограничения. Например: хранить 200 прогонов и удалять старше 30 дней.
+        </p>
+
+        {history && history.entries.length > 0 ? (
+          <div className="history-scroll">
+            <table className="history-table">
+              <thead>
+                <tr>
+                  <th>Когда</th>
+                  <th>Что</th>
+                  <th>Время</th>
+                  <th>Файлы</th>
+                  <th>Куски</th>
+                  <th>Ошибки</th>
+                </tr>
+              </thead>
+              <tbody>
+                {history.entries.map((e) => (
+                  <Fragment key={e.id}>
+                    <tr
+                      className="history-row"
+                      onClick={() => setOpenEntry(openEntry === e.id ? null : e.id)}
+                    >
+                      <td className="mono">{new Date(e.startedAt).toLocaleString()}</td>
+                      <td>
+                        {e.mode === "full" ? "полная" : e.mode === "auto" ? "авто" : "инкремент"}
+                        {e.status !== "done" && (
+                          <span style={{ color: e.status === "error" ? "var(--err)" : "var(--warn)" }}>
+                            {" "}
+                            · {e.status === "error" ? "ошибка" : "отменено"}
+                          </span>
+                        )}
+                      </td>
+                      <td className="mono">{(e.durationMs / 1000).toFixed(1)} с</td>
+                      <td className="mono">
+                        +{e.filesUpdated} ~{e.filesSkipped} −{e.filesDeleted}
+                      </td>
+                      <td className="mono">{e.chunksAdded}</td>
+                      <td
+                        className="mono"
+                        style={{
+                          color:
+                            e.errors.length + (e.fatalError ? 1 : 0) > 0 ? "var(--err)" : undefined,
+                        }}
+                      >
+                        {e.errors.length + (e.fatalError ? 1 : 0)}
+                      </td>
+                    </tr>
+                    {openEntry === e.id && (
+                      <tr>
+                        <td colSpan={6} className="history-detail">
+                          <div className="small muted">
+                            {new Date(e.startedAt).toLocaleString()} →{" "}
+                            {new Date(e.finishedAt).toLocaleString()} · файлов всего: {e.filesTotal}
+                          </div>
+                          {e.fatalError && (
+                            <div className="small mono" style={{ color: "var(--err)", marginTop: 6 }}>
+                              ФАТАЛЬНО: {e.fatalError}
+                            </div>
+                          )}
+                          {e.errors.length === 0 && !e.fatalError && (
+                            <div className="small" style={{ color: "var(--ok)", marginTop: 6 }}>
+                              Ошибок нет.
+                            </div>
+                          )}
+                          {e.errors.map((err, i) => (
+                            <div
+                              key={i}
+                              className="small mono"
+                              style={{ color: "var(--err)", marginTop: 4, wordBreak: "break-word" }}
+                            >
+                              {err.file}: {err.message}
+                            </div>
+                          ))}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="empty">Пока пусто — прогонов ещё не было.</div>
+        )}
+
+        <p className="hint" style={{ marginBottom: 0, marginTop: 10 }}>
+          Файл истории: <span className="mono">{history?.path ?? "data\\history.json"}</span> —
+          обычный JSON, можно просто забрать файл.
+        </p>
       </div>
     </div>
   );

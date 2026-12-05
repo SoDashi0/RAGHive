@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { loadConfig, saveConfig, mergeConfig, maskConfig } from "@/lib/config";
 import { syncAutoIndex } from "@/lib/watcher";
+import { pruneHistory } from "@/lib/history";
 
 export const dynamic = "force-dynamic";
 
@@ -22,5 +23,7 @@ export async function PUT(req: Request) {
   await saveConfig(next);
   // Вотчер перезапускаем под новый конфиг (включён/выключен, другие папки, пауза).
   await syncAutoIndex(next);
+  // Лимиты журнала могли уменьшиться — сразу подрезаем историю.
+  await pruneHistory(next.history);
   return NextResponse.json(maskConfig(next));
 }

@@ -59,6 +59,9 @@ export function defaultConfig(): AppConfig {
       minScore: 0.3,
       smartCutoff: { enabled: false, relativeRatio: 0.7, absoluteGap: 0.1 },
     },
+    // Журнал индексаций: 200 последних прогонов, по возрасту не чистим
+    // (пользователь сам решает, ввести ли самоочистку).
+    history: { maxEntries: 200, maxAgeValue: 0, maxAgeUnit: "days" },
   };
 }
 
@@ -94,6 +97,7 @@ export async function loadConfig(): Promise<AppConfig> {
         ...parsed.retrieval,
         smartCutoff: { ...def.retrieval.smartCutoff, ...parsed.retrieval?.smartCutoff },
       },
+      history: { ...def.history, ...parsed.history },
     };
   } catch {
     return defaultConfig();
@@ -148,6 +152,7 @@ export function mergeConfig(
       ...patch.retrieval,
       smartCutoff: { ...current.retrieval.smartCutoff, ...patch.retrieval?.smartCutoff },
     },
+    history: { ...current.history, ...patch.history },
   };
   // Обработка ключа: undefined = «не трогать», строка = «записать».
   if (patch.apiKeyUpdate !== undefined) {

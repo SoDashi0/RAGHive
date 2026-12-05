@@ -90,6 +90,8 @@ export interface IndexOptions {
   fullRebuild: boolean;
   /** Удалить .opencode\wiki и rag_db (имеет смысл только вместе с fullRebuild). */
   cleanOpenCode: boolean;
+  /** Кто запустил: вручную из UI или автоматически вотчером (пишется в журнал). */
+  trigger?: "manual" | "auto";
 }
 
 /** Главная функция индексации. Бросает понятные ошибки — их увидит UI. */

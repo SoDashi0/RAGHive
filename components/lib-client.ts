@@ -39,6 +39,7 @@ export interface ConfigResponse {
     minScore: number;
     smartCutoff: { enabled: boolean; relativeRatio: number; absoluteGap: number };
   };
+  history: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
   apiKeySet: boolean;
 }
 
@@ -127,4 +128,29 @@ export interface CleanupTarget {
 export interface CleanupResponse {
   enabled: boolean;
   targets: CleanupTarget[];
+}
+
+/** Одна запись журнала индексаций (зеркало lib/types.ts HistoryEntry). */
+export interface HistoryEntry {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  mode: "incremental" | "full" | "auto";
+  status: "done" | "error" | "cancelled";
+  filesTotal: number;
+  filesSkipped: number;
+  filesUpdated: number;
+  filesDeleted: number;
+  chunksAdded: number;
+  errors: { file: string; message: string }[];
+  fatalError?: string;
+}
+
+/** Ответ GET /api/history. */
+export interface HistoryResponse {
+  /** Полный путь к файлу журнала (его можно забрать руками). */
+  path: string;
+  settings: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
+  entries: HistoryEntry[];
 }

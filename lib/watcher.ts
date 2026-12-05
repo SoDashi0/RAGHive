@@ -174,7 +174,11 @@ async function triggerIndex(): Promise<void> {
   }
 
   const changed = s.pendingChanges;
-  const result = startIndexJob(config, { fullRebuild: false, cleanOpenCode: false });
+  const result = startIndexJob(config, {
+    fullRebuild: false,
+    cleanOpenCode: false,
+    trigger: "auto",
+  });
   if (result.started) {
     s.pendingChanges = 0;
     s.lastTriggeredAt = new Date().toISOString();

@@ -96,6 +96,40 @@ export interface RetrievalSettings {
   smartCutoff: SmartCutoffSettings;
 }
 
+/**
+ * Настройки журнала индексаций (data/history.json).
+ * maxEntries = 0 -> без ограничения по количеству,
+ * maxAgeValue = 0 -> без самоочистки по возрасту.
+ */
+export interface HistorySettings {
+  /** Сколько последних прогонов хранить максимум (0 = без ограничения). */
+  maxEntries: number;
+  /** Самоочистка: удалять записи старше этого значения (0 = не чистить). */
+  maxAgeValue: number;
+  /** Единица для maxAgeValue. */
+  maxAgeUnit: "hours" | "days";
+}
+
+/** Одна запись журнала: итог завершённого прогона индексации. */
+export interface HistoryEntry {
+  id: string;
+  startedAt: string;
+  finishedAt: string;
+  durationMs: number;
+  /** incremental = обычный запуск, full = полная пересборка, auto = запуск вотчером. */
+  mode: "incremental" | "full" | "auto";
+  status: "done" | "error" | "cancelled";
+  filesTotal: number;
+  filesSkipped: number;
+  filesUpdated: number;
+  filesDeleted: number;
+  chunksAdded: number;
+  /** Ошибки по отдельным файлам (индексация их пережила). */
+  errors: { file: string; message: string }[];
+  /** Ошибка, из-за которой прогон упал целиком (если была). */
+  fatalError?: string;
+}
+
 /** Вся конфигурация приложения. Хранится в data/config.json. */
 export interface AppConfig {
   qdrant: {
@@ -122,6 +156,8 @@ export interface AppConfig {
   autoIndex: AutoIndexSettings;
   /** Порог и лимиты выдачи поиска (влияют на opencode через MCP). */
   retrieval: RetrievalSettings;
+  /** Журнал прогонов индексации: лимиты хранения и самоочистка. */
+  history: HistorySettings;
 }
 
 /** Одна порция текста, готовая к эмбеддингу и загрузке в Qdrant. */

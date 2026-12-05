@@ -17,3 +17,6 @@ export const MANIFEST_PATH = path.join(DATA_DIR, "manifest.json");
 
 /** Мета-информация о коллекции (провайдер, модель, размерность). */
 export const COLLECTION_META_PATH = path.join(DATA_DIR, "collection-meta.json");
+
+/** Журнал прогонов индексации (обычный JSON-файл — можно забрать руками). */
+export const HISTORY_PATH = path.join(DATA_DIR, "history.json");
