@@ -443,7 +443,13 @@ export function IndexingTab({
                     >
                       <td className="mono">{new Date(e.startedAt).toLocaleString()}</td>
                       <td>
-                        {e.mode === "full" ? "полная" : e.mode === "auto" ? "авто" : "инкремент"}
+                        {e.mode === "full"
+                          ? "полная"
+                          : e.mode === "auto"
+                            ? "авто"
+                            : e.mode === "schedule"
+                              ? "расписание"
+                              : "инкремент"}
                         {e.status !== "done" && (
                           <span style={{ color: e.status === "error" ? "var(--err)" : "var(--warn)" }}>
                             {" "}

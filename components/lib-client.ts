@@ -33,7 +33,11 @@ export interface ConfigResponse {
     excludeDirPrefixes: string[];
   }[];
   opencodeCleanup: { enabled: boolean; paths: string[] };
-  autoIndex: { enabled: boolean; debounceMs: number };
+  autoIndex: {
+    enabled: boolean;
+    debounceMs: number;
+    schedule: { enabled: boolean; every: number; unit: "minutes" | "hours" | "days" };
+  };
   retrieval: {
     limit: number;
     minScore: number;
@@ -136,7 +140,7 @@ export interface HistoryEntry {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
-  mode: "incremental" | "full" | "auto";
+  mode: "incremental" | "full" | "auto" | "schedule";
   status: "done" | "error" | "cancelled";
   filesTotal: number;
   filesSkipped: number;

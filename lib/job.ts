@@ -77,6 +77,16 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
   };
   holder.job = job;
 
+  /** Режим прогона для журнала истории. */
+  const historyMode = (fullRebuild: boolean): HistoryEntry["mode"] =>
+    fullRebuild
+      ? "full"
+      : options.trigger === "schedule"
+        ? "schedule"
+        : options.trigger === "auto"
+          ? "auto"
+          : "incremental";
+
   // Запускаем в фоне; ошибка не «вылетит» — она попадёт в статус задачи.
   void runIndexing(config, options, {
     onPhase: (phase) => {
@@ -104,7 +114,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
         startedAt: job.startedAt ?? job.finishedAt,
         finishedAt: job.finishedAt,
         durationMs: report.durationMs,
-        mode: report.fullRebuild ? "full" : options.trigger === "auto" ? "auto" : "incremental",
+        mode: historyMode(report.fullRebuild),
         status: job.cancelRequested ? "cancelled" : "done",
         filesTotal: report.filesTotal,
         filesSkipped: report.filesSkipped,
@@ -124,7 +134,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
         startedAt: job.startedAt ?? job.finishedAt,
         finishedAt: job.finishedAt,
         durationMs: Math.max(0, Date.now() - Date.parse(job.startedAt ?? job.finishedAt)),
-        mode: options.fullRebuild ? "full" : options.trigger === "auto" ? "auto" : "incremental",
+        mode: historyMode(options.fullRebuild),
         status: "error",
         filesTotal: job.filesTotal,
         filesSkipped: 0,

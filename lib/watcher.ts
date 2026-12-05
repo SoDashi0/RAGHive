@@ -1,21 +1,20 @@
 // =============================================================================
-// lib/watcher.ts — автоиндексация: слежение за папками-источниками.
+// lib/watcher.ts — автоиндексация: два взаимоисключающих режима.
 //
-// Как работает:
-//   1. Для каждой папки-источника открывается fs.watch({ recursive: true })
-//      (на Windows это один дескриптор на всё дерево — дешево).
-//   2. Событие фильтруется: берём только файлы с расширениями источника
-//      и не берём папки из списка исключений.
-//   3. Изменения копятся, таймер debounce ждёт паузу (по умолчанию 3 сек):
-//      массовая правка сотни файлов даст ОДИН запуск индексации, а не сто.
-//   4. Если индексация уже идёт — повторная попытка откладывается, а не теряется.
+//   changes  — fs.watch за папками-источниками: после правок файлов (с паузой
+//              debounce) запускается инкрементальная индексация;
+//   schedule — таймер «каждые N минут/часов/дней»: индексация по расписанию
+//              (полезно, когда папки на сетевом диске или правки редкие).
 //
-// Почему состояние на globalThis: Next в dev-режиме пересоздаёт модули при
+// Одновременно может быть включён только ОДИН режим: UI при включении одного
+// гасит второй, а если оба окажутся включены в конфиге руками, syncAutoIndex
+// выберет расписание.
+//
+// Состояние живёт на globalThis: Next в dev-режиме пересоздаёт модули при
 // hot-reload, а вотчеры и таймеры должны пережить перезагрузку кода.
 //
 // Запуск: instrumentation.ts (register) при старте сервера + API сохранения
-// конфига (syncAutoIndex). Вкладка «Авто» только показывает статус и
-// переключает флаг в конфиге.
+// конфига (syncAutoIndex). Вкладка «Авто» только показывает статус.
 // =============================================================================
 
 import fs from "fs";
@@ -24,25 +23,37 @@ import { AppConfig } from "./types";
 import { loadConfig } from "./config";
 import { getJob, startIndexJob } from "./job";
 
-/** Внутреннее состояние вотчера (живёт глобально). */
+type AutoMode = "off" | "changes" | "schedule";
+
+/** Внутреннее состояние (живёт глобально). */
 interface AutoIndexState {
   watchers: fs.FSWatcher[];
   watchedPaths: string[];
-  enabled: boolean;
+  mode: AutoMode;
   pendingChanges: number;
   debounceMs: number;
+  /** Отложенный запуск (debounce изменений или повтор при занятой задаче). */
   timer?: NodeJS.Timeout;
+  /** Таймер расписания. */
+  intervalTimer?: NodeJS.Timeout;
+  intervalMs: number;
+  nextRunAt?: string;
   lastTriggeredAt?: string;
   error?: string;
 }
 
 /** Публичный статус для вкладки «Авто» (GET /api/auto-index). */
 export interface AutoIndexStatus {
-  enabled: boolean;
+  mode: AutoMode;
+  /** Вотчер файлов реально активен (только в режиме changes). */
   running: boolean;
   watchedPaths: string[];
   pendingChanges: number;
   debounceMs: number;
+  /** Интервал расписания в мс (0, если режим не schedule). */
+  intervalMs: number;
+  /** Когда сработает расписание в следующий раз. */
+  nextRunAt?: string;
   lastTriggeredAt?: string;
   error?: string;
 }
@@ -53,9 +64,10 @@ function getState(): AutoIndexState {
     g.__ragAutoIndex = {
       watchers: [],
       watchedPaths: [],
-      enabled: false,
+      mode: "off",
       pendingChanges: 0,
       debounceMs: 3000,
+      intervalMs: 0,
     };
   }
   return g.__ragAutoIndex;
@@ -64,14 +76,26 @@ function getState(): AutoIndexState {
 export function getAutoIndexStatus(): AutoIndexStatus {
   const s = getState();
   return {
-    enabled: s.enabled,
+    mode: s.mode,
     running: s.watchers.length > 0,
     watchedPaths: [...s.watchedPaths],
     pendingChanges: s.pendingChanges,
     debounceMs: s.debounceMs,
+    intervalMs: s.intervalMs,
+    nextRunAt: s.nextRunAt,
     lastTriggeredAt: s.lastTriggeredAt,
     error: s.error,
   };
+}
+
+/**
+ * Интервал расписания в мс.
+ * Минимум 1 минута (чаще индексировать бессмысленно), максимум 365 дней.
+ */
+export function scheduleIntervalMs(every: number, unit: "minutes" | "hours" | "days"): number {
+  const factor = unit === "days" ? 86_400_000 : unit === "hours" ? 3_600_000 : 60_000;
+  const value = Math.round((Number.isFinite(every) ? every : 1) * factor);
+  return Math.min(365 * 86_400_000, Math.max(60_000, value || 3_600_000));
 }
 
 /** Нужен ли нам этот файл: расширение из источника и нет запрещённых префиксов. */
@@ -90,7 +114,7 @@ function isRelevant(source: AppConfig["sources"][number], rel: string): boolean 
   return source.extensions.includes(ext);
 }
 
-/** Остановить все вотчеры и отложенный запуск. */
+/** Остановить вотчеры, таймеры и сбросить режим. */
 export function stopAutoIndex(): void {
   const s = getState();
   for (const watcher of s.watchers) {
@@ -102,31 +126,57 @@ export function stopAutoIndex(): void {
   }
   s.watchers = [];
   s.watchedPaths = [];
-  s.enabled = false;
+  s.mode = "off";
   s.pendingChanges = 0;
+  s.nextRunAt = undefined;
+  s.intervalMs = 0;
   if (s.timer) {
     clearTimeout(s.timer);
     s.timer = undefined;
   }
+  if (s.intervalTimer) {
+    clearInterval(s.intervalTimer);
+    s.intervalTimer = undefined;
+  }
 }
 
 /**
- * Привести вотчер к текущему конфигу: остановить старое, запустить новое.
+ * Привести автоиндексацию к текущему конфигу: остановить старое, запустить новое.
  * Вызывается при старте сервера и после каждого сохранения конфига.
  */
 export async function syncAutoIndex(config?: AppConfig): Promise<void> {
   const cfg = config ?? (await loadConfig());
   stopAutoIndex();
   const s = getState();
-  s.enabled = cfg.autoIndex.enabled;
   s.debounceMs = Math.max(500, cfg.autoIndex.debounceMs || 3000);
   s.error = undefined;
-  if (!cfg.autoIndex.enabled) return;
+
+  // Взаимоисключение: расписание главнее, если в конфиге включили оба.
+  s.mode = cfg.autoIndex.schedule.enabled
+    ? "schedule"
+    : cfg.autoIndex.enabled
+      ? "changes"
+      : "off";
+  if (s.mode === "off") return;
+
+  if (s.mode === "schedule") {
+    s.intervalMs = scheduleIntervalMs(cfg.autoIndex.schedule.every, cfg.autoIndex.schedule.unit);
+    const arm = () => {
+      s.nextRunAt = new Date(Date.now() + s.intervalMs).toISOString();
+    };
+    arm();
+    s.intervalTimer = setInterval(() => {
+      arm();
+      void triggerIndex("schedule");
+    }, s.intervalMs);
+    return;
+  }
+
+  // Режим «по изменениям»: вотчеры на папки-источники.
   if (!cfg.sources.length) {
     s.error = "Нет папок-источников — следить не за чем.";
     return;
   }
-
   for (const source of cfg.sources) {
     try {
       const watcher = fs.watch(source.path, { recursive: true }, (_event, filename) => {
@@ -152,24 +202,26 @@ function onFileChanged(): void {
   if (s.timer) clearTimeout(s.timer);
   s.timer = setTimeout(() => {
     s.timer = undefined;
-    void triggerIndex();
+    void triggerIndex("changes");
   }, s.debounceMs);
 }
 
 /** Запуск инкрементальной индексации, если она ещё не идёт. */
-async function triggerIndex(): Promise<void> {
+async function triggerIndex(reason: "changes" | "schedule"): Promise<void> {
   const s = getState();
-  if (!s.enabled) return;
+  if (s.mode === "off") return;
 
   const config = await loadConfig();
-  if (!config.autoIndex.enabled || !config.sources.length) return;
+  if (!config.sources.length) return;
 
-  // Индексация уже идёт (кнопкой или прошлым авто-запуском) — подождём и повторим.
+  // Индексация уже идёт (кнопкой или прошлым автозапуском) — подождём и повторим.
   if (getJob().status === "running") {
-    s.timer = setTimeout(() => {
-      s.timer = undefined;
-      void triggerIndex();
-    }, Math.max(s.debounceMs, 5000));
+    if (!s.timer) {
+      s.timer = setTimeout(() => {
+        s.timer = undefined;
+        void triggerIndex(reason);
+      }, Math.max(s.debounceMs, 5000));
+    }
     return;
   }
 
@@ -177,19 +229,23 @@ async function triggerIndex(): Promise<void> {
   const result = startIndexJob(config, {
     fullRebuild: false,
     cleanOpenCode: false,
-    trigger: "auto",
+    trigger: reason === "schedule" ? "schedule" : "auto",
   });
   if (result.started) {
     s.pendingChanges = 0;
     s.lastTriggeredAt = new Date().toISOString();
     s.error = undefined;
     // Заметка в логе задачи: почему она вообще запустилась.
-    getJob().log.push(`=== Автоиндексация: изменилось файлов/событий: ${changed} ===`);
-  } else {
+    getJob().log.push(
+      reason === "schedule"
+        ? "=== Автоиндексация: по расписанию ==="
+        : `=== Автоиндексация: изменилось файлов/событий: ${changed} ===`,
+    );
+  } else if (!s.timer) {
     // Гонка: кто-то запустил задачу между проверкой и стартом.
     s.timer = setTimeout(() => {
       s.timer = undefined;
-      void triggerIndex();
+      void triggerIndex(reason);
     }, Math.max(s.debounceMs, 5000));
   }
 }

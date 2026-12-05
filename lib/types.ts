@@ -61,15 +61,30 @@ export interface OpenCodeCleanupSettings {
 }
 
 /**
- * Настройки автоиндексации: серверный вотчер следит за папками-источниками
- * и сам запускает инкрементальную индексацию после изменений.
+ * Расписание автоиндексации: запуск по таймеру «каждые N минут/часов/дней».
+ * Не может работать одновременно с режимом «по изменениям» — UI гасит второй.
+ */
+export interface ScheduleSettings {
+  enabled: boolean;
+  /** Число интервалов (N). */
+  every: number;
+  /** Единица интервала. */
+  unit: "minutes" | "hours" | "days";
+}
+
+/**
+ * Настройки автоиндексации: два взаимоисключающих режима.
+ *   enabled  — следить за файлами и индексировать после изменений;
+ *   schedule — индексировать по расписанию.
  * Работает, пока запущено приложение.
  */
 export interface AutoIndexSettings {
-  /** Включено ли авто-слежение (тумблер на вкладке «Авто»). */
+  /** Включено ли авто-слежение по изменениям (тумблер на вкладке «Авто»). */
   enabled: boolean;
   /** Пауза после последнего изменения файла перед запуском, мс. */
   debounceMs: number;
+  /** Расписание «каждые N минут/часов/дней». */
+  schedule: ScheduleSettings;
 }
 
 /**
@@ -116,8 +131,8 @@ export interface HistoryEntry {
   startedAt: string;
   finishedAt: string;
   durationMs: number;
-  /** incremental = обычный запуск, full = полная пересборка, auto = запуск вотчером. */
-  mode: "incremental" | "full" | "auto";
+  /** incremental = обычный запуск, full = полная пересборка, auto = запуск вотчером, schedule = по расписанию. */
+  mode: "incremental" | "full" | "auto" | "schedule";
   status: "done" | "error" | "cancelled";
   filesTotal: number;
   filesSkipped: number;

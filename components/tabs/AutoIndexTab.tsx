@@ -1,13 +1,14 @@
 // =============================================================================
-// components/tabs/AutoIndexTab.tsx — «Авто»: автоиндексация по изменениям.
+// components/tabs/AutoIndexTab.tsx — «Авто»: автоиндексация.
 //
-// Тумблер включает серверный вотчер (lib/watcher.ts): он следит за папками-
-// источниками и сам запускает инкрементальную индексацию после правок.
-// Вкладка только показывает статус (опрос /api/auto-index раз в 3 сек)
-// и позволяет включить/выключить + настроить паузу.
+// Два ВЗАИМОИСКЛЮЧАЮЩИХ режима (включение одного гасит второй):
+//   * «по изменениям» — серверный вотчер следит за папками-источниками;
+//   * «по расписанию»  — индексация каждые N минут/часов/дней.
 //
-// Важно: вотчер живёт на сервере и работает, пока запущено приложение,
-// даже если эта вкладка закрыта в браузере.
+// Вкладка показывает живой статус (опрос /api/auto-index раз в 3 сек),
+// переключает режимы и настраивает паузу/интервал.
+// Вотчер и таймер живут на сервере, пока запущено приложение, даже если
+// эта вкладка закрыта в браузере.
 // =============================================================================
 
 "use client";
@@ -17,13 +18,28 @@ import { ConfigResponse, fetchJson } from "../lib-client";
 
 /** Ответ GET /api/auto-index (см. lib/watcher.ts). */
 interface AutoIndexStatus {
-  enabled: boolean;
+  mode: "off" | "changes" | "schedule";
   running: boolean;
   watchedPaths: string[];
   pendingChanges: number;
   debounceMs: number;
+  intervalMs: number;
+  nextRunAt?: string;
   lastTriggeredAt?: string;
   error?: string;
+}
+
+/** 5400000 -> «1 ч. 30 мин.» */
+function formatInterval(ms: number): string {
+  if (ms <= 0) return "—";
+  const days = Math.floor(ms / 86_400_000);
+  const hours = Math.floor((ms % 86_400_000) / 3_600_000);
+  const minutes = Math.round((ms % 3_600_000) / 60_000);
+  const parts: string[] = [];
+  if (days) parts.push(`${days} дн.`);
+  if (hours) parts.push(`${hours} ч.`);
+  if (minutes) parts.push(`${minutes} мин.`);
+  return parts.join(" ") || "0 мин.";
 }
 
 export function AutoIndexTab({
@@ -52,7 +68,7 @@ export function AutoIndexTab({
     return () => clearInterval(timer);
   }, [refresh]);
 
-  /** Сохранить правку конфига (тумблер или пауза). */
+  /** Сохранить правку конфига (режим, пауза, интервал). */
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
     setError(null);
@@ -67,46 +83,112 @@ export function AutoIndexTab({
     }
   }
 
+  /**
+   * Переключить режим. Ключевое: всегда шлём ОБА флага, поэтому включение
+   * одного автоматически выключает другой. "off" гасит оба.
+   */
+  function setMode(next: "changes" | "schedule" | "off") {
+    void patch({
+      autoIndex: {
+        enabled: next === "changes",
+        schedule: { enabled: next === "schedule" },
+      },
+    });
+  }
+
   if (!config) return <div className="empty">Загрузка…</div>;
-  const on = config.autoIndex.enabled;
+  const changesOn = config.autoIndex.enabled;
+  const scheduleOn = config.autoIndex.schedule.enabled;
 
   return (
     <div>
-      {/* --- Главный тумблер --- */}
+      {/* --- Два взаимоисключающих режима --- */}
       <div className="card">
-        <div className="row between">
-          <div>
-            <h3 className="card-title" style={{ marginBottom: 4 }}>
-              Автоиндексация
-            </h3>
-            <p className="hint" style={{ margin: 0 }}>
-              Следит за папками-источниками и сам запускает инкрементальную индексацию
-              после изменений файлов.
-            </p>
+        <h3 className="card-title">Режим автоиндексации</h3>
+        <p className="hint" style={{ marginTop: 0 }}>
+          Один режим за раз: включаешь один — второй выключается сам.
+        </p>
+
+        <div className="row between" style={{ marginBottom: 16 }}>
+          <div style={{ paddingRight: 16 }}>
+            <div className="small" style={{ fontWeight: 600 }}>
+              По изменениям файлов
+            </div>
+            <div className="hint">
+              Следит за папками-источниками и запускает индексацию после правок (с паузой).
+            </div>
           </div>
           <button
-            className={`switch ${on ? "on" : ""}`}
-            aria-label="Переключить автоиндексацию"
-            aria-pressed={on}
+            className={`switch ${changesOn ? "on" : ""}`}
+            aria-label="Переключить режим по изменениям"
+            aria-pressed={changesOn}
             disabled={busy}
-            onClick={() => void patch({ autoIndex: { enabled: !on } })}
+            onClick={() => setMode(changesOn ? "off" : "changes")}
           />
         </div>
+
+        <div className="row between">
+          <div style={{ paddingRight: 16 }}>
+            <div className="small" style={{ fontWeight: 600 }}>
+              По расписанию
+            </div>
+            <div className="hint">Индексирует через равные промежутки времени.</div>
+          </div>
+          <button
+            className={`switch ${scheduleOn ? "on" : ""}`}
+            aria-label="Переключить режим по расписанию"
+            aria-pressed={scheduleOn}
+            disabled={busy}
+            onClick={() => setMode(scheduleOn ? "off" : "schedule")}
+          />
+        </div>
+
+        {scheduleOn && (
+          <div className="row" style={{ marginTop: 12, gap: 10, flexWrap: "wrap" }}>
+            <div className="field" style={{ marginBottom: 0, width: 120 }}>
+              <label>Каждые</label>
+              <input
+                className="input mono"
+                type="number"
+                min={1}
+                defaultValue={config.autoIndex.schedule.every}
+                onBlur={(e) => {
+                  const v = Math.max(1, Math.floor(Number(e.target.value) || 1));
+                  if (v !== config.autoIndex.schedule.every) {
+                    void patch({ autoIndex: { schedule: { every: v } } });
+                  }
+                }}
+              />
+            </div>
+            <div className="field" style={{ marginBottom: 0, width: 140 }}>
+              <label>Единица</label>
+              <select
+                className="input"
+                value={config.autoIndex.schedule.unit}
+                onChange={(e) => void patch({ autoIndex: { schedule: { unit: e.target.value } } })}
+              >
+                <option value="minutes">минуты</option>
+                <option value="hours">часы</option>
+                <option value="days">дни</option>
+              </select>
+            </div>
+          </div>
+        )}
       </div>
 
-      {/* --- Живой статус вотчера --- */}
+      {/* --- Живой статус --- */}
       <div className="card">
         <h3 className="card-title">Статус</h3>
         {status ? (
           <>
             <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
-              <span className={`badge ${status.running ? "ok" : "warn"}`}>
+              <span className={`badge ${status.mode === "off" ? "warn" : "ok"}`}>
                 <span className="dot" />{" "}
-                {status.running
-                  ? "Слежение активно"
-                  : on
-                    ? "Слежение не запущено"
-                    : "Выключено"}
+                {status.mode === "off"
+                  ? "Выключено"
+                  : status.mode === "changes"
+                    ? "По изменениям"
+                    : `По расписанию: каждые ${formatInterval(status.intervalMs)}`}
               </span>
               {status.pendingChanges > 0 && (
                 <span className="badge warn">
@@ -119,10 +201,17 @@ export function AutoIndexTab({
                 ▸ {p}
               </div>
             ))}
+            {status.mode === "schedule" && status.nextRunAt && (
+              <p className="small muted" style={{ margin: "8px 0 0" }}>
+                Следующий запуск: {new Date(status.nextRunAt).toLocaleString()}
+              </p>
+            )}
             <p className="small muted" style={{ margin: "8px 0 0" }}>
-              Пауза после изменения: {(status.debounceMs / 1000).toFixed(0)} с
+              {status.mode === "changes"
+                ? `Пауза после изменения: ${(status.debounceMs / 1000).toFixed(0)} с`
+                : ""}
               {status.lastTriggeredAt
-                ? ` · последний автозапуск: ${new Date(status.lastTriggeredAt).toLocaleTimeString()}`
+                ? `${status.mode === "changes" ? " · " : ""}последний автозапуск: ${new Date(status.lastTriggeredAt).toLocaleTimeString()}`
                 : ""}
             </p>
             {status.error && (
@@ -142,28 +231,30 @@ export function AutoIndexTab({
         </p>
       </div>
 
-      {/* --- Пауза --- */}
-      <div className="card">
-        <h3 className="card-title">Настройка</h3>
-        <div className="field" style={{ maxWidth: 260, marginBottom: 0 }}>
-          <label>Пауза после изменения, секунд</label>
-          <input
-            className="input mono"
-            type="number"
-            min={1}
-            defaultValue={Math.round(config.autoIndex.debounceMs / 1000)}
-            onBlur={(e) => {
-              const sec = Math.max(1, Number(e.target.value) || 3);
-              if (sec * 1000 !== config.autoIndex.debounceMs) {
-                void patch({ autoIndex: { debounceMs: sec * 1000 } });
-              }
-            }}
-          />
-          <div className="hint">
-            Чем больше пауза, тем реже индексация при массовой правке файлов.
+      {/* --- Пауза нужна только режиму «по изменениям» --- */}
+      {changesOn && (
+        <div className="card">
+          <h3 className="card-title">Настройка режима «по изменениям»</h3>
+          <div className="field" style={{ maxWidth: 260, marginBottom: 0 }}>
+            <label>Пауза после изменения, секунд</label>
+            <input
+              className="input mono"
+              type="number"
+              min={1}
+              defaultValue={Math.round(config.autoIndex.debounceMs / 1000)}
+              onBlur={(e) => {
+                const sec = Math.max(1, Number(e.target.value) || 3);
+                if (sec * 1000 !== config.autoIndex.debounceMs) {
+                  void patch({ autoIndex: { debounceMs: sec * 1000 } });
+                }
+              }}
+            />
+            <div className="hint">
+              Чем больше пауза, тем реже индексация при массовой правке файлов.
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {error && (
         <div className="card" style={{ color: "var(--err)" }}>

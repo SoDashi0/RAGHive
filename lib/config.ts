@@ -52,7 +52,11 @@ export function defaultConfig(): AppConfig {
     },
     // По умолчанию автоиндексация выключена: она заметна только когда её
     // осознанно включат на вкладке «Авто».
-    autoIndex: { enabled: false, debounceMs: 3000 },
+    autoIndex: {
+      enabled: false,
+      debounceMs: 3000,
+      schedule: { enabled: false, every: 1, unit: "hours" },
+    },
     // Настройки выдачи: действуют и на вкладку «Поиск», и на MCP в opencode.
     retrieval: {
       limit: 6,
@@ -91,7 +95,11 @@ export async function loadConfig(): Promise<AppConfig> {
           ? parsed.opencodeCleanup.paths
           : def.opencodeCleanup.paths,
       },
-      autoIndex: { ...def.autoIndex, ...parsed.autoIndex },
+      autoIndex: {
+        ...def.autoIndex,
+        ...parsed.autoIndex,
+        schedule: { ...def.autoIndex.schedule, ...parsed.autoIndex?.schedule },
+      },
       retrieval: {
         ...def.retrieval,
         ...parsed.retrieval,
@@ -146,7 +154,11 @@ export function mergeConfig(
         ? patch.opencodeCleanup.paths
         : current.opencodeCleanup.paths,
     },
-    autoIndex: { ...current.autoIndex, ...patch.autoIndex },
+    autoIndex: {
+      ...current.autoIndex,
+      ...patch.autoIndex,
+      schedule: { ...current.autoIndex.schedule, ...patch.autoIndex?.schedule },
+    },
     retrieval: {
       ...current.retrieval,
       ...patch.retrieval,
