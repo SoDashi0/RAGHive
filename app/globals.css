@@ -655,6 +655,23 @@ textarea.input {
   background: var(--warn);
 }
 
+/* Кликабельный бейдж: ведёт в нужную вкладку. */
+.badge.clickable {
+  cursor: pointer;
+  font: inherit;
+  font-size: 12.5px;
+  transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.1s ease;
+}
+
+.badge.clickable:hover {
+  border-color: var(--gold-border);
+  background: var(--gold-dim);
+}
+
+.badge.clickable:active {
+  transform: translateY(1px);
+}
+
 /* ---------- Тумблер (переключатель) ---------- */
 
 .switch {

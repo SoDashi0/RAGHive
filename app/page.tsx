@@ -104,20 +104,33 @@ export default function Home() {
       {/* --- Контент выбранной вкладки --- */}
       <main className="main-area">
         <div className="main-inner">
-          {/* Бейджи здоровья (тот же смысл, что проверки [0/6] в старом батнике) */}
+          {/* Бейджи здоровья + быстрый переход в нужную вкладку.
+              (тот же смысл, что проверки [0/6] в старом батнике) */}
           <div className="badge-row">
-            <span className={`badge ${health?.qdrant.ok ? "ok" : "err"}`}>
+            <button
+              className={`badge clickable ${health?.qdrant.ok ? "ok" : "err"}`}
+              title="Открыть настройки Qdrant"
+              onClick={() => selectTab("settings")}
+            >
               <span className="dot" /> Qdrant {health?.qdrant.ok ? health.qdrant.version : "нет связи"}
-            </span>
-            <span className={`badge ${health?.embedding.ok ? "ok" : health?.embedding.ok === false ? "err" : ""}`}>
+            </button>
+            <button
+              className={`badge clickable ${health?.embedding.ok ? "ok" : health?.embedding.ok === false ? "err" : ""}`}
+              title="Открыть настройки эмбеддера"
+              onClick={() => selectTab("embeddings")}
+            >
               <span className="dot" />
               Эмбеддер: {health?.embedding.provider ?? "…"}
               {health?.embedding.ok === false ? " (ошибка)" : ""}
-            </span>
-            <span className={`badge ${health?.collection.exists ? "ok" : "warn"}`}>
+            </button>
+            <button
+              className={`badge clickable ${health?.collection.exists ? "ok" : "warn"}`}
+              title="Открыть поиск по коллекции"
+              onClick={() => selectTab("search")}
+            >
               <span className="dot" />
               Коллекция: {health?.collection.exists ? `${health.collection.pointsCount ?? 0} точек` : "не создана"}
-            </span>
+            </button>
             {running && (
               <span className="badge warn">
                 <span className="dot" /> Индексация идёт…
