@@ -1,10 +1,7 @@
-
-
-<p align="center">
-  <img src="image/RAGHive-logo.png" alt="Логотип RAGHive" width="140" /> 
-</p>
-
-# RAGHive
+<h1 align="center">
+  <img src="image/RAGHive-logo.png" alt="Логотип RAGHive" width="80" align="absmiddle" />
+  RAGHive
+</h1>
  
 Локальная веб-консоль для личной RAG-базы: **выбор папок и отдельных файлов → нарезка → эмбеддинги → Qdrant → поиск → opencode через MCP**. Чёрный интерфейс с золотом. Работает целиком на вашей машине; при желании можно подключить облачный эмбеддер.
 
