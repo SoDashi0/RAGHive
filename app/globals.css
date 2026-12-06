@@ -770,6 +770,38 @@ textarea.input {
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
 }
 
+/* Версия кликабельна: клик скрывает сообщение проверки. */
+.version-text {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-family: var(--mono);
+  color: var(--gold-2);
+  cursor: pointer;
+}
+
+/* Сообщение проверки: плавно съезжает вниз и сворачивается. */
+.version-info {
+  overflow: hidden;
+  max-height: 160px;
+  opacity: 1;
+  transform: translateY(0);
+  margin-top: 6px;
+  transition:
+    max-height 0.35s ease,
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    margin-top 0.35s ease;
+}
+
+.version-info.hiding {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(8px);
+  margin-top: 0;
+}
+
 /* ---------- Вкладка «Начало» ---------- */
 
 .setup-item {

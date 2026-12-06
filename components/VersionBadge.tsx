@@ -5,11 +5,14 @@
 // «Обновить RAGHive» проверяет GitHub (git fetch), и если есть новая версия,
 // предлагает «Обновить сейчас» (git pull --ff-only + npm install при нужде).
 // Встроенный индикатор Next в этом углу отключён (next.config.ts).
+//
+// Сообщение о проверке плавно скрывается само через 10 секунд, если обновы нет,
+// или сразу по клику на версию (левую часть плашки).
 // =============================================================================
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fetchJson } from "./lib-client";
 
 interface UpdateInfo {
@@ -21,26 +24,64 @@ interface UpdateInfo {
   message: string;
 }
 
+/** Сколько миллисекунд сообщение висит, если действия не требуется. */
+const AUTO_HIDE_MS = 10_000;
+/** Длительность анимации скрытия (должна совпадать с CSS). */
+const HIDE_ANIM_MS = 380;
+
 export function VersionBadge() {
   const [version, setVersion] = useState("…");
   const [info, setInfo] = useState<UpdateInfo | null>(null);
+  const [hiding, setHiding] = useState(false);
   const [busy, setBusy] = useState<"check" | "apply" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const autoHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hideAnimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Версия — сразу при загрузке страницы (без git fetch).
   useEffect(() => {
     void fetchJson<{ version: string }>("/api/version")
       .then((r) => setVersion(r.version))
       .catch(() => setVersion("?"));
+    return () => {
+      if (autoHideTimer.current) clearTimeout(autoHideTimer.current);
+      if (hideAnimTimer.current) clearTimeout(hideAnimTimer.current);
+    };
   }, []);
+
+  /** Плавно убрать сообщение (клик по версии или таймер). */
+  function beginHide() {
+    if (autoHideTimer.current) {
+      clearTimeout(autoHideTimer.current);
+      autoHideTimer.current = null;
+    }
+    setHiding(true);
+    if (hideAnimTimer.current) clearTimeout(hideAnimTimer.current);
+    hideAnimTimer.current = setTimeout(() => {
+      setInfo(null);
+      setHiding(false);
+    }, HIDE_ANIM_MS);
+  }
+
+  /** Запланировать автоскрытие, если от пользователя ничего не требуется. */
+  function scheduleAutoHide(canUpdate: boolean) {
+    if (autoHideTimer.current) clearTimeout(autoHideTimer.current);
+    if (!canUpdate) autoHideTimer.current = setTimeout(beginHide, AUTO_HIDE_MS);
+  }
 
   /** Проверить, есть ли новая версия на GitHub. */
   async function check() {
     setBusy("check");
     setError(null);
     setInfo(null);
+    setHiding(false);
+    // Гасим и незакончившуюся анимацию скрытия, чтобы она не стёрла новый результат.
+    if (autoHideTimer.current) clearTimeout(autoHideTimer.current);
+    if (hideAnimTimer.current) clearTimeout(hideAnimTimer.current);
     try {
-      setInfo(await fetchJson<UpdateInfo>("/api/update/check"));
+      const data = await fetchJson<UpdateInfo>("/api/update/check");
+      setInfo(data);
+      scheduleAutoHide(data.canUpdate);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -57,6 +98,7 @@ export function VersionBadge() {
         method: "POST",
       });
       setInfo((prev) => (prev ? { ...prev, canUpdate: false, message: res.message } : prev));
+      scheduleAutoHide(false);
       // Могли обновиться файлы package.json — перечитаем версию.
       void fetchJson<{ version: string }>("/api/version")
         .then((r) => setVersion(r.version))
@@ -71,9 +113,13 @@ export function VersionBadge() {
   return (
     <div className="version-badge">
       <div className="row between" style={{ gap: 10 }}>
-        <span className="mono small" style={{ color: "var(--gold-2)" }}>
+        <button
+          className="version-text mono small"
+          title="Скрыть сообщение"
+          onClick={beginHide}
+        >
           v{version}
-        </span>
+        </button>
         <button
           className="btn small"
           title="Проверить новые версии на GitHub"
@@ -85,11 +131,8 @@ export function VersionBadge() {
       </div>
 
       {info && (
-        <div>
-          <div
-            className="small"
-            style={{ color: info.canUpdate ? "var(--warn)" : "var(--muted)", marginTop: 6 }}
-          >
+        <div className={`version-info ${hiding ? "hiding" : ""}`}>
+          <div className="small" style={{ color: info.canUpdate ? "var(--warn)" : "var(--muted)" }}>
             {info.message}
           </div>
           {info.canUpdate && (
