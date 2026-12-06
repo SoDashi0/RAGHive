@@ -11,8 +11,7 @@
 
 "use client";
 
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   CleanupResponse,
   CollectionResponse,
@@ -81,64 +80,11 @@ export function IndexingTab({
   /** Окно импорта (⤒). */
   const [importOpen, setImportOpen] = useState(false);
 
-  // --- Двухколоночный экран: ширина левой колонки (перетаскивается) ---
-  const layoutRef = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
-  const [leftWidth, setLeftWidth] = useState(620);
-
-  // --- Фильтры лога ---
-  const [logLevel, setLogLevel] = useState<"all" | "ok" | "err" | "warn" | "info">("all");
-  const [logText, setLogText] = useState("");
-  const [autoScroll, setAutoScroll] = useState(true);
-  const logRef = useRef<HTMLDivElement>(null);
-
   // --- Фильтры истории ---
   const [histFrom, setHistFrom] = useState("");
   const [histTo, setHistTo] = useState("");
   const [histStatus, setHistStatus] = useState("all");
   const [histText, setHistText] = useState("");
-
-  // Ширину колонок запоминаем между запусками.
-  useEffect(() => {
-    try {
-      const saved = Number(localStorage.getItem("raghive:indexLeftWidth"));
-      if (Number.isFinite(saved) && saved >= 320) setLeftWidth(saved);
-    } catch {
-      // не критично
-    }
-  }, []);
-
-  // Автоскролл лога вниз, если включён.
-  useEffect(() => {
-    if (autoScroll && logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
-    }
-  }, [status?.log?.length, autoScroll, logLevel, logText]);
-
-  /** Начали тянуть разделитель. */
-  function onDividerDown(e: ReactPointerEvent<HTMLDivElement>) {
-    dragging.current = true;
-    e.currentTarget.setPointerCapture(e.pointerId);
-  }
-
-  /** Тянем: левая колонка следует за курсором в пределах разумного. */
-  function onDividerMove(e: ReactPointerEvent<HTMLDivElement>) {
-    if (!dragging.current || !layoutRef.current) return;
-    const rect = layoutRef.current.getBoundingClientRect();
-    const next = Math.min(Math.max(320, e.clientX - rect.left), rect.width - 340);
-    setLeftWidth(next);
-  }
-
-  /** Отпустили: запоминаем ширину. */
-  function onDividerUp() {
-    if (!dragging.current) return;
-    dragging.current = false;
-    try {
-      localStorage.setItem("raghive:indexLeftWidth", String(Math.round(leftWidth)));
-    } catch {
-      // не критично
-    }
-  }
 
   const running = status?.status === "running";
   const percent =
@@ -313,20 +259,6 @@ export function IndexingTab({
     }
   }
 
-  /** Лог с учётом фильтров (уровень + текст). */
-  const filteredLog = (status?.log ?? []).filter((line) => {
-    if (logText && !line.toLowerCase().includes(logText.toLowerCase())) return false;
-    if (logLevel === "all") return true;
-    const kind = line.startsWith("+")
-      ? "ok"
-      : line.startsWith("!")
-        ? "err"
-        : line.startsWith("-")
-          ? "warn"
-          : "info";
-    return kind === logLevel;
-  });
-
   /** История с учётом фильтров (даты, статус, текст). */
   const filteredEntries = (history?.entries ?? []).filter((e) => {
     if (histStatus !== "all" && e.status !== histStatus) return false;
@@ -347,8 +279,6 @@ export function IndexingTab({
     <div>
       {/* Две колонки: слева настройки/история, справа живой лог.
           Разделитель можно тянуть, ширина запоминается. */}
-      <div className="index-layout" ref={layoutRef}>
-        <div className="index-left" style={{ width: leftWidth }}>
       {/* --- Кнопки запуска --- */}
       <div className="card">
         <div className="row between">
@@ -360,7 +290,8 @@ export function IndexingTab({
               Инкрементально: только изменённые файлы.
             </p>
           </div>
-          <div className="row">
+          {/* Кнопки при нехватке ширины переносятся вниз, а не уходят под лог. */}
+          <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
             {running ? (
               <button
                 className="btn danger"
@@ -858,92 +789,6 @@ export function IndexingTab({
         </p>
       </div>
 
-        </div>
-        <div
-          className="index-divider"
-          title="Потяни, чтобы изменить ширину колонок"
-          onPointerDown={onDividerDown}
-          onPointerMove={onDividerMove}
-          onPointerUp={onDividerUp}
-        />
-        <div className="index-right">
-          {/* --- Лог-терминал с фильтрами --- */}
-          <div className="card" style={{ marginBottom: 0 }}>
-            <div className="row between" style={{ marginBottom: 8 }}>
-              <h3 className="card-title" style={{ marginBottom: 0 }}>
-                Лог
-              </h3>
-              <span className="hint">
-                {filteredLog.length} из {status?.log?.length ?? 0}
-              </span>
-            </div>
-            <div className="row" style={{ flexWrap: "wrap", marginBottom: 8 }}>
-              <select
-                className="input"
-                style={{ width: 140 }}
-                title="Фильтр по типу строки"
-                value={logLevel}
-                onChange={(e) => setLogLevel(e.target.value as typeof logLevel)}
-              >
-                <option value="all">Все строки</option>
-                <option value="ok">Успех (+)</option>
-                <option value="err">Ошибки (!)</option>
-                <option value="warn">Предупреждения (−)</option>
-                <option value="info">Инфо</option>
-              </select>
-              <input
-                className="input"
-                style={{ flex: 1, minWidth: 140 }}
-                title="Показать только строки с этим текстом"
-                placeholder="Поиск по логу…"
-                value={logText}
-                onChange={(e) => setLogText(e.target.value)}
-              />
-              <label
-                className="check-row"
-                style={{ padding: 0, whiteSpace: "nowrap" }}
-                title="Прокручивать лог вниз автоматически"
-              >
-                <input
-                  type="checkbox"
-                  checked={autoScroll}
-                  onChange={(e) => setAutoScroll(e.target.checked)}
-                />
-                автоскролл
-              </label>
-            </div>
-            <div
-              className="terminal"
-              id="index-log"
-              ref={logRef}
-              style={{ maxHeight: "calc(100vh - 280px)" }}
-            >
-              {filteredLog.length
-                ? filteredLog.map((line, i) => (
-                    <div
-                      key={i}
-                      className={
-                        line.startsWith("+")
-                          ? "log-ok"
-                          : line.startsWith("!")
-                            ? "log-err"
-                            : line.startsWith("-")
-                              ? "log-warn"
-                              : line.startsWith("===") || line.startsWith("Готово")
-                                ? "log-gold"
-                                : undefined
-                      }
-                    >
-                      {line}
-                    </div>
-                  ))
-                : status?.log?.length
-                  ? "Под фильтр ничего не попало."
-                  : "Лог появится здесь после запуска индексации."}
-            </div>
-          </div>
-        </div>
-      </div>
 
       {/* --- Окно экспорта чанков (поверх вкладки, с крестиком) --- */}
       {exportOpen && (

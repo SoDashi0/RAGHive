@@ -396,13 +396,14 @@ body::before {
 /* Контент справа от меню. */
 .main-area {
   flex: 1;
-  min-width: 0;
-  padding: 22px 26px 90px;
+  /* Защита от «дурака»: кнопки запуска не должны уходить под лог. */
+  min-width: 420px;
+  padding: 16px 0 60px;
 }
 
 .main-inner {
-  max-width: 1080px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 /* Плавный переход между вкладками: контент гаснет и проявляется. */
@@ -1125,35 +1126,27 @@ textarea.input {
   padding: 10px 14px !important;
 }
 
-/* ---------- Двухколоночный экран «Индексации» ---------- */
+/* ---------- Каркас контента: ручки, глобальный лог справа ---------- */
 
-.index-layout {
-  display: flex;
-  align-items: flex-start;
-}
-
-.index-left {
-  min-width: 0;
+/* Тонкая ручка: тянется мышкой, меняет отступ или ширину лога. */
+.drag-handle {
   flex: none;
-}
-
-.index-right {
-  flex: 1;
-  min-width: 0;
-  position: sticky;
-  top: 20px;
-}
-
-/* Разделитель: тянем мышкой, ширина колонок запоминается. */
-.index-divider {
   width: 10px;
-  flex: none;
   align-self: stretch;
+  min-height: 100vh;
   cursor: col-resize;
+  touch-action: none;
+}
+
+.drag-handle:hover {
+  background: var(--gold-dim);
+}
+
+/* Разделитель контент/лог: видимая полоска-подсказка. */
+.index-divider {
   display: flex;
   align-items: center;
   justify-content: center;
-  touch-action: none;
 }
 
 .index-divider::after {
@@ -1169,19 +1162,49 @@ textarea.input {
   background: var(--gold-border);
 }
 
-/* На узком экране колонки просто встают друг под другом. */
+/* Лог: sticky-колонка справа на всю высоту экрана, видна на всех вкладках. */
+.log-dock {
+  flex: none;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 12px;
+  border-left: 1px solid var(--border);
+  background: rgba(15, 15, 19, 0.6);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+
+.log-dock-terminal {
+  flex: 1;
+  max-height: none;
+  min-height: 0;
+}
+
+[data-theme="light"] .log-dock {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* На узком экране ручки прячутся, лог встаёт снизу. */
 @media (max-width: 900px) {
-  .index-layout {
-    display: block;
-  }
-  .index-divider {
+  .drag-handle {
     display: none;
   }
-  .index-left {
-    width: auto !important;
+  .app-shell {
+    flex-wrap: wrap;
   }
-  .index-right {
+  .main-area {
+    min-width: 0;
+  }
+  .log-dock {
     position: static;
+    width: 100% !important;
+    height: 320px;
+    margin: 0 !important;
+    border-left: none;
+    border-top: 1px solid var(--border);
   }
 }
 

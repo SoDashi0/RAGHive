@@ -24,8 +24,54 @@ import { IndexingTab } from "@/components/tabs/IndexingTab";
 import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
+import { LogDock } from "@/components/LogDock";
 import { Sidebar } from "@/components/Sidebar";
 import { comboFromEvent, loadHotkeys, saveHotkeys } from "@/lib/hotkeys";
+
+/**
+ * Тонкая ручка для перетаскивания (отступы, ширина лога).
+ * invert нужен, когда ручка справа: рост значения при движении влево.
+ */
+function DragHandle({
+  className,
+  title,
+  value,
+  min,
+  max,
+  invert = false,
+  onChange,
+  onCommit,
+}: {
+  className?: string;
+  title: string;
+  value: number;
+  min: number;
+  max: number;
+  invert?: boolean;
+  onChange: (value: number) => void;
+  onCommit?: () => void;
+}) {
+  const start = useRef<{ x: number; value: number } | null>(null);
+  return (
+    <div
+      className={`drag-handle ${className ?? ""}`}
+      title={title}
+      onPointerDown={(e) => {
+        start.current = { x: e.clientX, value };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (!start.current) return;
+        const dx = (e.clientX - start.current.x) * (invert ? -1 : 1);
+        onChange(Math.min(max, Math.max(min, start.current.value + dx)));
+      }}
+      onPointerUp={() => {
+        start.current = null;
+        onCommit?.();
+      }}
+    />
+  );
+}
 
 export default function Home() {
   const [tab, setTab] = useState<string>("overview");
@@ -149,10 +195,55 @@ export default function Home() {
     if (fadeTimer.current) clearTimeout(fadeTimer.current);
   }, []);
 
+  // --- Каркас: отступы и ширина лога (тянутся мышкой, запоминаются) ---
+  const [leftGap, setLeftGap] = useState(16);
+  const [logWidth, setLogWidth] = useState(420);
+  const [rightGap, setRightGap] = useState(16);
+
+  // Восстанавливаем раскладку из прошлого раза.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem("raghive:layout");
+      if (!raw) return;
+      const saved = JSON.parse(raw) as { leftGap?: number; logWidth?: number; rightGap?: number };
+      if (typeof saved.leftGap === "number") setLeftGap(saved.leftGap);
+      if (typeof saved.logWidth === "number") setLogWidth(saved.logWidth);
+      if (typeof saved.rightGap === "number") setRightGap(saved.rightGap);
+    } catch {
+      // не критично
+    }
+  }, []);
+
+  /** Запомнить раскладку (по окончании перетаскивания). */
+  function saveLayout() {
+    try {
+      localStorage.setItem("raghive:layout", JSON.stringify({ leftGap, logWidth, rightGap }));
+    } catch {
+      // не критично
+    }
+  }
+
+  /** Ширина лога с защитой: контент не сжимается меньше, чем нужно кнопкам. */
+  function setLogWidthClamped(value: number) {
+    const max = Math.max(280, window.innerWidth - leftGap - rightGap - 460);
+    setLogWidth(Math.min(value, max));
+  }
+
   return (
     <div className="app-shell">
       {/* --- Боковое меню: статичное, сворачивается по клику на соту --- */}
       <Sidebar tab={tab} onSelect={selectTab} />
+
+      {/* Отступ меню -> контент: тянется мышкой. */}
+      <DragHandle
+        className="gap-handle"
+        title="Потяни: отступ между меню и контентом"
+        value={leftGap}
+        min={0}
+        max={320}
+        onChange={setLeftGap}
+        onCommit={saveLayout}
+      />
 
       {/* --- Контент выбранной вкладки --- */}
       <main className="main-area">
@@ -238,9 +329,37 @@ export default function Home() {
           </div>
         </div>
 
-        {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
-        <ImportProgress />
       </main>
+
+      {/* Разделитель контент/лог: тянем, чтобы задать ширину лога. */}
+      <DragHandle
+        className="index-divider"
+        title="Потяни: ширина лога"
+        value={logWidth}
+        min={280}
+        max={1200}
+        invert
+        onChange={setLogWidthClamped}
+        onCommit={saveLayout}
+      />
+
+      {/* Лог виден на всех вкладках. */}
+      <LogDock log={status?.log ?? []} width={logWidth} marginRight={rightGap} />
+
+      {/* Отступ лога от правого края: тянется мышкой. */}
+      <DragHandle
+        className="gap-handle"
+        title="Потяни: отступ лога от края"
+        value={rightGap}
+        min={0}
+        max={320}
+        invert
+        onChange={setRightGap}
+        onCommit={saveLayout}
+      />
+
+      {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
+      <ImportProgress />
     </div>
   );
 }
