@@ -65,6 +65,28 @@ function SliderRow({
   );
 }
 
+/** Иконка открытой папки. */
+function OpenFolderIcon() {
+  return (
+    <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v1H3z" />
+      <path d="M3 10h17l-2.2 8.2a2 2 0 0 1-1.9 1.4H5a2 2 0 0 1-2-2z" />
+    </svg>
+  );
+}
+
+/** Открыть папку с найденным файлом в проводнике (через локальный сервер). */
+async function openInExplorer(source: string, relPath: string): Promise<void> {
+  try {
+    await fetchJson("/api/open-path", {
+      method: "POST",
+      body: JSON.stringify({ source, relPath }),
+    });
+  } catch {
+    // Не критично: проводник мог не открыться, файл всё равно виден по пути.
+  }
+}
+
 export function SearchTab({ config, reload }: { config: ConfigResponse | null; reload: () => void }) {
   const [query, setQuery] = useState("");
   const [collection, setCollection] = useState("");
@@ -245,14 +267,38 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <div className="results-scroll">
               <div className="result-grid">
                 {result.results.map((r, i) => (
-                  <button key={i} className="tile" title="Открыть кусок целиком" onClick={() => setOpenIndex(i)}>
+                  <div
+                    key={i}
+                    className="tile"
+                    role="button"
+                    tabIndex={0}
+                    title="Открыть кусок целиком"
+                    onClick={() => setOpenIndex(i)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        setOpenIndex(i);
+                      }
+                    }}
+                  >
                     <div className="row between" style={{ marginBottom: 4 }}>
                       <span className="score-num" style={{ minWidth: 0, textAlign: "left" }}>
                         {r.score.toFixed(3)}
                       </span>
-                      <span className="result-path" style={{ fontSize: 11 }}>
+                      <span className="result-path" style={{ fontSize: 11, flex: 1, textAlign: "right", marginRight: 6 }}>
                         {r.relPath}
                       </span>
+                      <button
+                        className="tile-action"
+                        title="Открыть папку с файлом в проводнике"
+                        aria-label="Открыть в проводнике"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void openInExplorer(r.source, r.relPath);
+                        }}
+                      >
+                        <OpenFolderIcon />
+                      </button>
                     </div>
                     {result.hybrid !== "off" && (
                       <div className="hint" style={{ margin: "0 0 4px" }}>
@@ -260,7 +306,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                       </div>
                     )}
                     <div className="tile-text">{r.text}</div>
-                  </button>
+                  </div>
                 ))}
               </div>
             </div>

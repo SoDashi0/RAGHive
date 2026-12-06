@@ -113,3 +113,37 @@ export async function launchOpenCode(exePaths: string[]): Promise<{ opened: stri
   spawn(app, [], { detached: true, stdio: "ignore" }).unref();
   return { opened: [app] };
 }
+
+/**
+ * Поднять окно opencode на передний план (если он запущен).
+ * Через user32: приложение Electron может висеть свёрнутым или позади.
+ */
+export async function focusOpenCode(): Promise<boolean> {
+  if (process.platform !== "win32") return false;
+  const script = `
+Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class NativeWin {
+  [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+  [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+}
+"@
+$p = Get-Process OpenCode -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
+if ($p) {
+  # 9 = SW_RESTORE: разворачивает, если окно свёрнуто.
+  [NativeWin]::ShowWindow($p.MainWindowHandle, 9) | Out-Null
+  [NativeWin]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
+  Write-Output 'ok'
+} else { Write-Output 'no-window' }
+`;
+  try {
+    const { stdout } = await run("powershell.exe", ["-NoProfile", "-Command", script], {
+      windowsHide: true,
+      timeout: 15_000,
+    });
+    return stdout.trim() === "ok";
+  } catch {
+    return false;
+  }
+}

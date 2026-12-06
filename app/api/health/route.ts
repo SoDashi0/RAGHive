@@ -8,6 +8,7 @@ import { NextResponse } from "next/server";
 import { loadConfig } from "@/lib/config";
 import { QdrantClient } from "@/lib/qdrant";
 import { loadCollectionMeta } from "@/lib/collection-meta";
+import { findOpenCodeProcesses } from "@/lib/opencode-process";
 
 export const dynamic = "force-dynamic";
 
@@ -102,5 +103,7 @@ export async function GET() {
     qdrant: { ok: qdrantOk, version: qdrantVersion, url: config.qdrant.url },
     embedding,
     collection,
+    // Запущен ли opencode: бейдж в шапке открывает/выводит его.
+    opencode: { running: (await findOpenCodeProcesses()).length > 0 },
   });
 }

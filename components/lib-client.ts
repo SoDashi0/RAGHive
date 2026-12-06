@@ -73,6 +73,8 @@ export interface HealthResponse {
     error?: string;
     meta?: { provider: string; model: string; dim: number; createdAt: string } | null;
   };
+  /** Запущен ли opencode (бейдж в шапке). */
+  opencode?: { running: boolean };
 }
 
 /** Ответ GET /api/index/status. */

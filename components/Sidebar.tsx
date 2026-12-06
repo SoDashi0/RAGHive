@@ -20,7 +20,6 @@ export const TABS = [
   { id: "sources", label: "Источники" },
   { id: "embeddings", label: "Эмбеддер" },
   { id: "indexing", label: "Индексация" },
-  { id: "auto", label: "Авто" },
   { id: "search", label: "Поиск" },
   { id: "settings", label: "Настройки" },
 ] as const;
@@ -101,13 +100,6 @@ function TabIcon({ id }: { id: TabId }) {
           <ellipse cx="12" cy="6" rx="7" ry="3" />
           <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
           <path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
-        </svg>
-      );
-    case "auto": // часы
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="8" />
-          <path d="M12 8v4l3 2" />
         </svg>
       );
     case "search": // лупа

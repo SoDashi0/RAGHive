@@ -6,18 +6,20 @@
 
 "use client";
 
-import { CollectionResponse, HealthResponse, StatusResponse } from "../lib-client";
+import { CollectionResponse, ConfigResponse, HealthResponse, StatusResponse } from "../lib-client";
 
 export function OverviewTab({
   health,
   status,
   collection,
+  config,
   reload,
   onGo,
 }: {
   health: HealthResponse | null;
   status: StatusResponse | null;
   collection: CollectionResponse | null;
+  config: ConfigResponse | null;
   reload: () => void;
   onGo: (tab: string) => void;
 }) {
@@ -108,18 +110,61 @@ export function OverviewTab({
         )}
       </div>
 
-      {/* --- Шпаргалка: как это работает (чтобы не держать в голове) --- */}
+      {/* --- База: короткие цифры + путь в веб-панель Qdrant --- */}
       <div className="card">
-        <h3 className="card-title">Как этим пользоваться</h3>
-        <ol className="muted small" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.9 }}>
-          <li>«Папки» — добавь папки, тексты которых должны попасть в RAG.</li>
-          <li>«Эмбеддер» — выбери Ollama (локально) или API-ключ; нажми «Проверить».</li>
-          <li>«Индексация» — кнопка «Индексировать». Повторные запуски обновляют только изменённое.</li>
-          <li>«Поиск» — песочница: проверь, что база отвечает на твои вопросы.</li>
-          <li>
-            opencode подключается через MCP — инструкция в <b>README.md</b> проекта.
-          </li>
-        </ol>
+        <div className="row between" style={{ marginBottom: 10 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            База
+          </h3>
+          <button
+            className="btn small"
+            title="Открыть веб-панель Qdrant (список коллекций) в браузере"
+            onClick={() =>
+              window.open(
+                `${health?.qdrant.url ?? "http://localhost:6333"}/dashboard#/collections`,
+                "_blank",
+              )
+            }
+          >
+            <svg
+              width={14}
+              height={14}
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.8}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+              style={{ marginRight: 6 }}
+            >
+              <ellipse cx="12" cy="6" rx="7" ry="3" />
+              <path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6" />
+              <path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3" />
+            </svg>
+            Qdrant
+          </button>
+        </div>
+        <div className="grid-3">
+          <div>
+            <div className="stat-num" style={{ fontSize: 22 }}>
+              {config?.sources.length ?? "—"}
+            </div>
+            <div className="stat-label">источников</div>
+          </div>
+          <div>
+            <div className="stat-num" style={{ fontSize: 22 }}>
+              {collection?.collection ?? "—"}
+            </div>
+            <div className="stat-label">активная коллекция</div>
+          </div>
+          <div>
+            <div className="stat-num" style={{ fontSize: 22 }}>
+              {lastReport?.filesTotal ?? "—"}
+            </div>
+            <div className="stat-label">файлов в последнем прогоне</div>
+          </div>
+        </div>
       </div>
     </div>
   );

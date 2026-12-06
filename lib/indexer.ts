@@ -39,7 +39,7 @@ export interface IndexCallbacks {
 }
 
 /** Рекурсивный обход папки-источника с фильтрами (аналог rglob("*") в convert.py). */
-async function walkSource(source: AppConfig["sources"][number]): Promise<FoundFile[]> {
+export async function scanSource(source: AppConfig["sources"][number]): Promise<FoundFile[]> {
   const found: FoundFile[] = [];
   const exts = new Set(source.extensions.map((e) => e.toLowerCase()));
 
@@ -205,7 +205,7 @@ export async function runIndexing(
   cb.onPhase("Обход папок");
   const allFiles: { source: string; file: FoundFile }[] = [];
   for (const source of config.sources) {
-    const files = await walkSource(source);
+    const files = await scanSource(source);
     cb.onLog(`Источник ${source.path}: найдено ${files.length} файлов`);
     for (const file of files) allFiles.push({ source: source.path, file });
   }

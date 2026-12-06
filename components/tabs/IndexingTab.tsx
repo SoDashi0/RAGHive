@@ -25,6 +25,7 @@ import {
 } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { ImportModal } from "../ImportModal";
+import { AutoIndexTab } from "./AutoIndexTab";
 
 /** Человекочитаемый размер файла. */
 function formatBytes(bytes: number): string {
@@ -37,11 +38,13 @@ export function IndexingTab({
   status,
   collection,
   config,
+  reload,
   reloadStatus,
 }: {
   status: StatusResponse | null;
   collection: CollectionResponse | null;
   config: ConfigResponse | null;
+  reload: () => void;
   reloadStatus: () => void;
 }) {
   const [busy, setBusy] = useState<"start" | "fullClean" | "fullKeep" | "cancel" | null>(null);
@@ -553,6 +556,9 @@ export function IndexingTab({
             : "Лог появится здесь после запуска индексации."}
         </div>
       </div>
+
+      {/* --- Автоиндексация (перенесена из отдельной вкладки) --- */}
+      <AutoIndexTab config={config} reload={reload} />
 
       {/* --- История индексаций: журнал прогонов из data/history.json --- */}
       <div className="card">

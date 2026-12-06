@@ -916,6 +916,24 @@ textarea.input {
   word-break: break-word;
 }
 
+/* Кнопка-иконка внутри плитки (открыть файл в проводнике). */
+.tile-action {
+  appearance: none;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 2px;
+  border-radius: 6px;
+  display: inline-flex;
+  flex: none;
+}
+
+.tile-action:hover {
+  color: var(--gold-2);
+  background: var(--gold-dim);
+}
+
 /* ---------- Ползунки в настройках выдачи ---------- */
 
 .range {

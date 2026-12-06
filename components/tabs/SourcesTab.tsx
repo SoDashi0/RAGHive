@@ -12,6 +12,21 @@
 import { useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
 
+/** Человекочитаемый размер. */
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} Б`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+}
+
+/** Итог проверки источника (ответ /api/sources/scan). */
+interface ScanResult {
+  exists: boolean;
+  files: number;
+  bytes: number;
+  byExtension: Record<string, number>;
+}
+
 export function SourcesTab({
   config,
   reload,
@@ -22,6 +37,26 @@ export function SourcesTab({
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState<"folder" | "file" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Результаты «Посчитать файлы» по id источника.
+  const [scanning, setScanning] = useState<string | null>(null);
+  const [scanResults, setScanResults] = useState<Record<string, ScanResult>>({});
+
+  /** Посчитать, что реально попадёт в базу из источника. */
+  async function scanSourceCard(source: ConfigResponse["sources"][number]) {
+    setScanning(source.id);
+    setError(null);
+    try {
+      const res = await fetchJson<ScanResult>("/api/sources/scan", {
+        method: "POST",
+        body: JSON.stringify({ source }),
+      });
+      setScanResults((prev) => ({ ...prev, [source.id]: res }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setScanning(null);
+    }
+  }
 
   /** Сохранить список источников целиком. */
   async function saveSources(sources: ConfigResponse["sources"]) {
@@ -177,6 +212,28 @@ export function SourcesTab({
                 </div>
               </div>
             )}
+
+            {/* Что реально попадёт в базу: файлы, размер, расширения. */}
+            <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
+              <button
+                className="btn small"
+                title="Проверить, что попадёт в базу: файлы, размер, расширения"
+                onClick={() => void scanSourceCard(source)}
+                disabled={scanning !== null}
+              >
+                {scanning === source.id ? <span className="spinner" /> : "Посчитать файлы"}
+              </button>
+              {scanResults[source.id] && (
+                <span className="small muted">
+                  {scanResults[source.id].exists
+                    ? `${scanResults[source.id].files} файлов · ${formatBytes(scanResults[source.id].bytes)}` +
+                      Object.entries(scanResults[source.id].byExtension)
+                        .map(([ext, n]) => ` · ${ext}: ${n}`)
+                        .join("")
+                    : "путь не найден"}
+                </span>
+              )}
+            </div>
           </div>
         );
       })}

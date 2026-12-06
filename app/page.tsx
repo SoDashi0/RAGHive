@@ -21,7 +21,6 @@ import { SetupTab } from "@/components/tabs/SetupTab";
 import { SourcesTab } from "@/components/tabs/SourcesTab";
 import { EmbeddingsTab } from "@/components/tabs/EmbeddingsTab";
 import { IndexingTab } from "@/components/tabs/IndexingTab";
-import { AutoIndexTab } from "@/components/tabs/AutoIndexTab";
 import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
@@ -33,6 +32,8 @@ export default function Home() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [collection, setCollection] = useState<CollectionResponse | null>(null);
+  /** Ошибка действия с opencode (кратко, рядом с бейджами). */
+  const [openCodeError, setOpenCodeError] = useState<string | null>(null);
 
   /** Перечитать конфиг + здоровье. Вызывается вкладками после изменений. */
   const reload = useCallback(() => {
@@ -70,9 +71,24 @@ export default function Home() {
 
   // Авто-переключение фокуса на лог, когда задача стартовала из другой вкладки.
   useEffect(() => {
-    if (running && tab !== "indexing" && tab !== "search") setTab("indexing");
+    if (running && tab !== "indexing" && tab !== "search") selectTab("indexing");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
+
+  /** Бейдж opencode: закрыт -> открыть, запущен -> вывести окно поверх. */
+  async function handleOpenCode() {
+    setOpenCodeError(null);
+    try {
+      await fetchJson("/api/opencode-process", {
+        method: "POST",
+        body: JSON.stringify({ action: health?.opencode?.running ? "focus" : "open" }),
+      });
+      // Если открыли заново — состояние подтянется чуть позже.
+      window.setTimeout(reload, 2500);
+    } catch (err) {
+      setOpenCodeError((err as Error).message);
+    }
+  }
 
   // --- Плавный переход между вкладками ---
   // Сначала контент гаснет (150 мс), затем подменяется вкладка и он проявляется
@@ -131,9 +147,25 @@ export default function Home() {
               <span className="dot" />
               Коллекция: {health?.collection.exists ? `${health.collection.pointsCount ?? 0} точек` : "не создана"}
             </button>
+            <button
+              className={`badge clickable ${health?.opencode?.running ? "ok" : "err"}`}
+              title={
+                health?.opencode?.running
+                  ? "opencode запущен: вывести его окно поверх остальных"
+                  : "opencode закрыт: открыть его"
+              }
+              onClick={() => void handleOpenCode()}
+            >
+              <span className="dot" /> opencode {health?.opencode?.running ? "запущен" : "закрыт"}
+            </button>
             {running && (
               <span className="badge warn">
                 <span className="dot" /> Индексация идёт…
+              </span>
+            )}
+            {openCodeError && (
+              <span className="small" style={{ color: "var(--err)", alignSelf: "center" }}>
+                {openCodeError}
               </span>
             )}
           </div>
@@ -142,7 +174,14 @@ export default function Home() {
           <div className={`tab-content ${fading ? "fading" : ""}`}>
             {tab === "setup" && <SetupTab onGo={selectTab} />}
             {tab === "overview" && (
-              <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={selectTab} />
+              <OverviewTab
+              health={health}
+              status={status}
+              collection={collection}
+              config={config}
+              reload={reload}
+              onGo={selectTab}
+            />
             )}
             {tab === "sources" && <SourcesTab config={config} reload={reload} />}
             {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
@@ -151,10 +190,10 @@ export default function Home() {
                 status={status}
                 collection={collection}
                 config={config}
+                reload={reload}
                 reloadStatus={reloadStatus}
               />
             )}
-            {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
             {tab === "search" && <SearchTab config={config} reload={reload} />}
             {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
           </div>
