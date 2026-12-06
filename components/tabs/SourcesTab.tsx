@@ -79,7 +79,7 @@ export function SourcesTab({
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            Папки-источники ({config.sources.length})
+            Источники ({config.sources.length})
           </h3>
           <div className="row">
             <button
@@ -121,9 +121,11 @@ export function SourcesTab({
               </div>
               <button
                 className="btn danger small"
+                title="Убрать источник"
+                aria-label="Убрать источник"
                 onClick={() => void saveSources(config.sources.filter((s) => s.id !== source.id))}
               >
-                Убрать
+                ×
               </button>
             </div>
 

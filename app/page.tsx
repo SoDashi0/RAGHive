@@ -27,7 +27,7 @@ import { ImportProgress } from "@/components/ImportProgress";
 
 const TABS = [
   { id: "overview", label: "Обзор" },
-  { id: "sources", label: "Папки" },
+  { id: "sources", label: "Источники" },
   { id: "embeddings", label: "Эмбеддер" },
   { id: "indexing", label: "Индексация" },
   { id: "auto", label: "Авто" },

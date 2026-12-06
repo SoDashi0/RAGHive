@@ -31,21 +31,51 @@ export const DEFAULT_EXTENSIONS = [".txt", ".md", ".json", ".jsonl", ".docx", ".
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
- * Чтение текста с fallback кодировок.
- * Прямой аналог read_text_file из convert.py (utf-8 -> cp1251 -> replace).
+ * Чтение текста с определением кодировки.
+ * Порядок: BOM (UTF-8/UTF-16) -> эвристика UTF-16 без BOM -> строгий UTF-8 ->
+ * windows-1251 (русская лора с Windows) -> чтение с заменой битых символов.
+ *
  * Тонкость Node: Buffer.toString("utf-8") НИКОГДА не бросает ошибку —
- * молча подставляет U+FFFD. Поэтому строгая проверка utf-8 через
- * TextDecoder({ fatal: true }), а cp1251 — это его windows-1251.
+ * молча подставляет U+FFFD. Поэтому строгая проверка через TextDecoder(fatal).
+ * И отдельная тонкость UTF-16: текст в ней часто «валиден» как UTF-8
+ * (нулевые байты допустимы), поэтому нули проверяем ДО UTF-8.
  */
 async function readTextBuffer(raw: Buffer): Promise<string> {
+  // 1. BOM — самый надёжный признак.
+  if (raw.length >= 3 && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) {
+    return raw.subarray(3).toString("utf-8");
+  }
+  if (raw.length >= 2 && raw[0] === 0xff && raw[1] === 0xfe) {
+    return new TextDecoder("utf-16le").decode(raw.subarray(2));
+  }
+  if (raw.length >= 2 && raw[0] === 0xfe && raw[1] === 0xff) {
+    return new TextDecoder("utf-16be").decode(raw.subarray(2));
+  }
+
+  // 2. Без BOM: эвристика UTF-16 по «половине» байтов.
+  //    У UTF-16LE нечётные байты почти всегда < 0x20 (0x00 у ASCII, 0x04 у кириллицы),
+  //    у UTF-16BE — чётные. У обычного 8-битного текста такого перекоса нет.
+  const sample = raw.subarray(0, Math.min(raw.length, 4096));
+  const halfLooksLikeHighByte = (offset: number): boolean => {
+    let small = 0;
+    let total = 0;
+    for (let i = offset; i < sample.length; i += 2) {
+      total++;
+      if (sample[i] < 0x20) small++;
+    }
+    return total >= 8 && small / total > 0.9;
+  };
+  if (halfLooksLikeHighByte(1)) return new TextDecoder("utf-16le").decode(raw);
+  if (halfLooksLikeHighByte(0)) return new TextDecoder("utf-16be").decode(raw);
+
+  // 3. Строгий UTF-8, затем cp1251, затем «как есть» с заменой.
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(raw);
   } catch {
-    // Не UTF-8: почти наверняка cp1251 (ло́ра с Windows).
     try {
       return new TextDecoder("windows-1251").decode(raw);
     } catch {
-      return raw.toString("utf-8"); // крайний случай: с заменой битых символов
+      return raw.toString("utf-8");
     }
   }
 }

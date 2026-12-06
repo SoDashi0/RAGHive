@@ -21,6 +21,9 @@ export const dynamic = "force-dynamic";
 
 /** Владелец-форма: делает диалог поверх остальных окон, без лишних кнопок. */
 const OWNER_FORM = `
+# Кириллица в выбранном пути: powershell пишет в консольной кодировке (cp866),
+# а сервер читает stdout как UTF-8. Поэтому явно переводим вывод в UTF-8.
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Add-Type -AssemblyName System.Windows.Forms
 $owner = New-Object System.Windows.Forms.Form
 $owner.TopMost = $true
