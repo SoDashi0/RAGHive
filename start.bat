@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 > nul
-title RAG Console - запуск
+title OpenRAG - запуск
 setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   RAG Console - запуск окружения
+echo   OpenRAG - запуск окружения
 echo   Папка: %CD%
 echo ============================================================
 echo.

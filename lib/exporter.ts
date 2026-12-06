@@ -1,7 +1,7 @@
 // =============================================================================
 // lib/exporter.ts — выгрузка чанков из Qdrant в JSON-файлы.
 //
-// Формат файла (rag-console-chunks v1):
+// Формат файла (openrag-chunks v1):
 //   { format, version, exportedAt, collection, embedding, withVectors,
 //     count, chunks: [{ id, text, source, rel_path, chunk_index,
 //                       file_hash, indexed_at, vector? }] }
@@ -82,7 +82,7 @@ export async function exportCollections(req: ExportRequest): Promise<ExportFileR
 
     const file = await nextExportPath(req.destinationDir, collection);
     const body = JSON.stringify({
-      format: "rag-console-chunks",
+      format: "openrag-chunks",
       version: 1,
       exportedAt: new Date().toISOString(),
       collection,

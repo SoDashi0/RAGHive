@@ -282,7 +282,7 @@ export function IndexingTab({
                 </button>
                 <button
                   className="btn icon-btn"
-                  title="Экспорт чанков в JSON (формат rag-console-chunks)"
+                  title="Экспорт чанков в JSON (формат openrag-chunks)"
                   aria-label="Экспорт чанков в JSON"
                   onClick={() => void openExport()}
                   disabled={busy !== null}
@@ -291,7 +291,7 @@ export function IndexingTab({
                 </button>
                 <button
                   className="btn icon-btn"
-                  title="Импорт чанков из JSON (rag-console-chunks или старый chunks.json)"
+                  title="Импорт чанков из JSON (openrag-chunks или старый chunks.json)"
                   aria-label="Импорт чанков из JSON"
                   onClick={() => setImportOpen(true)}
                   disabled={busy !== null}
@@ -849,7 +849,7 @@ export function IndexingTab({
             </div>
             <div className="modal-foot">
               <span className="crumb">
-                {exportResult?.destinationDir ?? "Формат: JSON (rag-console-chunks v1)"}
+                {exportResult?.destinationDir ?? "Формат: JSON (openrag-chunks v1)"}
               </span>
               <button className="btn small" onClick={() => setExportOpen(false)} disabled={exporting}>
                 Закрыть

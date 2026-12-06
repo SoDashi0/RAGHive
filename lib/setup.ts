@@ -1,7 +1,7 @@
 // =============================================================================
 // lib/setup.ts — проверка окружения и «сделай за меня» для вкладки «Начало».
 //
-// Проверяем всё, что нужно связке «RAG Console + opencode»:
+// Проверяем всё, что нужно связке «OpenRAG + opencode»:
 //   node (на нём работает сама консоль) -> docker -> qdrant -> ollama
 //   -> эмбеддер -> источники -> индекс -> MCP-запись в opencode.json -> opencode.
 //
@@ -98,7 +98,7 @@ export async function findOpencodeConfigPath(): Promise<string | null> {
   return null;
 }
 
-/** Вписать MCP-сервер rag-console в объект конфига opencode (чистая функция). */
+/** Вписать MCP-сервер openrag в объект конфига opencode (чистая функция). */
 export function withMcpServer(
   config: Record<string, unknown>,
   command: string[],
@@ -107,7 +107,7 @@ export function withMcpServer(
   const next = JSON.parse(JSON.stringify(config ?? {})) as Record<string, any>;
   next.mcp = next.mcp ?? {};
   next.mcp.servers = next.mcp.servers ?? {};
-  next.mcp.servers["rag-console"] = { type: "local", command, enabled: true };
+  next.mcp.servers["openrag"] = { type: "local", command, enabled: true };
   return next;
 }
 
@@ -129,7 +129,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
       parsed?.mcp?.servers && typeof parsed.mcp.servers === "object"
         ? Object.keys(parsed.mcp.servers)
         : [];
-    const entry = parsed?.mcp?.servers?.["rag-console"];
+    const entry = parsed?.mcp?.servers?.["openrag"];
     const command = Array.isArray(entry?.command) ? entry.command.map(String) : [];
     const expected = mcpCommand();
     const same =
@@ -142,7 +142,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
         ? `запись есть: ${configPath}`
         : entry
           ? `запись есть, но путь другой: ${command.join(" ")}`
-          : `записи rag-console нет${servers.length ? ` (другие MCP: ${servers.join(", ")})` : ""}: ${configPath}`,
+          : `записи openrag нет${servers.length ? ` (другие MCP: ${servers.join(", ")})` : ""}: ${configPath}`,
     };
   } catch (err) {
     return {
@@ -332,7 +332,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     ok: mcp.configured,
     detail: mcp.detail,
     hint:
-      "Консоль сама впишет сервер rag-console в opencode.json (сделает бэкап файла). " +
+      "Консоль сама впишет сервер openrag в opencode.json (сделает бэкап файла). " +
       "После записи opencode можно перезапустить автоматически.",
     action: mcp.configured ? undefined : "mcp-write",
   });
@@ -377,7 +377,7 @@ async function startDetached(script: string): Promise<void> {
 
 /** Скачать установщик и открыть его окна пользователю. */
 async function downloadAndOpen(url: string, fileName: string): Promise<string> {
-  const dir = path.join(os.tmpdir(), "rag-console-setup");
+  const dir = path.join(os.tmpdir(), "openrag-setup");
   await fsp.mkdir(dir, { recursive: true });
   const file = path.join(dir, fileName);
   const quotedFile = file.replace(/'/g, "''");

@@ -1,4 +1,4 @@
-# RAG Console
+# OpenRAG
 
 Локальная веб-консоль для личной RAG-базы: **выбор папок → нарезка → эмбеддинги → Qdrant → поиск → opencode через MCP**. Чёрный интерфейс с золотом. Работает целиком на вашей машине.
 
@@ -14,7 +14,7 @@
 4. на вопрос считается вектор запроса, и база находит самые похожие куски;
 5. найденные куски вставляются в контекст модели, и она отвечает уже «по вашим файлам».
 
-RAG Console берёт на себя всё, кроме последнего шага: индексацию, хранение, поиск и выдачу. Саму модель запускает ваш агент (например, opencode), а консоль поставляет ему нужные куски через MCP.
+OpenRAG берёт на себя всё, кроме последнего шага: индексацию, хранение, поиск и выдачу. Саму модель запускает ваш агент (например, opencode), а консоль поставляет ему нужные куски через MCP.
 
 **Зачем консоль, а не скрипты:**
 
@@ -87,7 +87,7 @@ RAG Console берёт на себя всё, кроме последнего ш�
 ## Установка и первый запуск
 
 ```bash
-cd rag-console
+cd openrag
 npm install        # один раз
 npm run dev        # запуск веб-интерфейса (http://localhost:3000)
 ```
@@ -233,9 +233,9 @@ cutoff = max( minScore, top * relativeRatio, top - absoluteGap )
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "rag-console": {
+      "openrag": {
         "type": "local",
-        "command": ["node", "C:\\tools\\rag-console\\mcp\\search.mjs"],
+        "command": ["node", "C:\\tools\\openrag\\mcp\\search.mjs"],
         "enabled": true
       }
     }
@@ -248,7 +248,7 @@ cutoff = max( minScore, top * relativeRatio, top - absoluteGap )
 - **`rag_search`** — семантический поиск по базе (query, limit, source);
 - **`rag_status`** — состояние базы (жив ли Qdrant, сколько точек, под какую модель).
 
-Если веб-приложение живёт на другом порту: `"environment": { "RAG_CONSOLE_URL": "http://127.0.0.1:3001" }` в блоке сервера.
+Если веб-приложение живёт на другом порту: `"environment": { "OPENRAG_URL": "http://127.0.0.1:3001" }` в блоке сервера.
 
 ---
 
@@ -262,14 +262,14 @@ cutoff = max( minScore, top * relativeRatio, top - absoluteGap )
 | `npm run mcp` | ручной запуск MCP-сервера (для отладки; opencode запускает его сам) |
 | `npm run typecheck` | проверка типов TypeScript |
 
-Порт по умолчанию 3000. Другой: `PORT=3001 npm start` (и `RAG_CONSOLE_URL` в конфиге MCP).
+Порт по умолчанию 3000. Другой: `PORT=3001 npm start` (и `OPENRAG_URL` в конфиге MCP).
 
 ---
 
 ## Структура проекта
 
 ```
-rag-console/
+openrag/
 ├── app/
 │   ├── page.tsx              # оболочка UI: вкладки, polling статусов
 │   ├── layout.tsx, globals.css   # тема: вся палитра в переменных в шапке CSS

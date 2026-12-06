@@ -454,7 +454,7 @@ export function ImportModal({
           )}
         </div>
         <div className="modal-foot">
-          <span className="crumb">Формат: rag-console-chunks v1 или старый chunks.json</span>
+          <span className="crumb">Формат: openrag-chunks v1 или старый chunks.json</span>
           <button className="btn small" onClick={onClose} disabled={running}>
             Закрыть
           </button>

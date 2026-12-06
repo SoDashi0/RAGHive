@@ -5,7 +5,7 @@
 // КАК ЭТО РАБОТАЕТ:
 //   opencode запускает этот скрипт как дочерний процесс (stdio-транспорт)
 //   и общается с ним по протоколу MCP. Скрипт при каждом вызове инструмента
-//   обращается к HTTP-API RAG Console (той самой веб-морде) и возвращает
+//   обращается к HTTP-API OpenRAG (той самой веб-морде) и возвращает
 //   результат агенту. Поэтому ВАЖНО: веб-приложение должно быть запущено
 //   (`npm start`), иначе инструменты будут возвращать ошибку связи.
 //
@@ -14,9 +14,9 @@
 //     "$schema": "https://opencode.ai/config.json",
 //     "mcp": {
 //       "servers": {
-//         "rag-console": {
+//         "openrag": {
 //           "type": "local",
-//           "command": ["node", "C:\\rag-console\\mcp\\search.mjs"],
+//           "command": ["node", "C:\\openrag\\mcp\\search.mjs"],
 //           "enabled": true
 //         }
 //       }
@@ -26,23 +26,24 @@
 //    "servers" — попробуй вариант из README, раздел «Подключение opencode»)
 //
 // ПЕРЕМЕННЫЕ ОКРУЖЕНИЯ:
-//   RAG_CONSOLE_URL — адрес веб-приложения (по умолчанию http://127.0.0.1:3000)
+//   OPENRAG_URL — адрес веб-приложения (по умолчанию http://127.0.0.1:3000).
+//   Старое имя RAG_CONSOLE_URL тоже поддерживается.
 // =============================================================================
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const BASE_URL = (process.env.RAG_CONSOLE_URL ?? "http://127.0.0.1:3000").replace(/\/+$/, "");
+const BASE_URL = (process.env.OPENRAG_URL ?? process.env.RAG_CONSOLE_URL ?? "http://127.0.0.1:3000").replace(/\/+$/, "");
 
-/** HTTP-запрос к RAG Console с понятной ошибкой вместо молчаливого зависания. */
+/** HTTP-запрос к OpenRAG с понятной ошибкой вместо молчаливого зависания. */
 async function callApi(path) {
   let res;
   try {
     res = await fetch(`${BASE_URL}${path}`, { signal: AbortSignal.timeout(30_000) });
   } catch (err) {
     throw new Error(
-      `RAG Console не отвечает на ${BASE_URL}. Запусти веб-приложение: npm start (${err.message})`,
+      `OpenRAG не отвечает на ${BASE_URL}. Запусти веб-приложение: npm start (${err.message})`,
     );
   }
   const data = await res.json();
@@ -51,7 +52,7 @@ async function callApi(path) {
 }
 
 const server = new McpServer({
-  name: "rag-console",
+  name: "openrag",
   version: "1.0.0",
 });
 
@@ -69,7 +70,7 @@ server.tool(
   },
   async ({ query, limit, source }) => {
     // limit шлём только если агент его явно указал: иначе /api/search применит
-    // настройки из RAG Console (максимум кусков, порог, умную отсечку).
+    // настройки из OpenRAG (максимум кусков, порог, умную отсечку).
     const params = new URLSearchParams({ q: query });
     if (limit !== undefined) params.set("limit", String(limit));
     if (source) params.set("source", source);
@@ -85,7 +86,7 @@ server.tool(
         content: [
           {
             type: "text",
-            text: `По запросу «${query}» ничего не найдено.${details} Попробуй переформулировать или проверь настройки выдачи в RAG Console.`,
+            text: `По запросу «${query}» ничего не найдено.${details} Попробуй переформулировать или проверь настройки выдачи в OpenRAG.`,
           },
         ],
       };
@@ -116,7 +117,7 @@ server.tool(
       `Эмбеддер: ${health.embedding.provider}${health.embedding.ok ? "" : ` — ${health.embedding.error ?? "ошибка"}`}`,
       health.collection.exists
         ? `Коллекция: ${health.collection.pointsCount ?? 0} точек, dim=${health.collection.dim}`
-        : "Коллекция не создана — запусти индексацию в RAG Console.",
+        : "Коллекция не создана — запусти индексацию в OpenRAG.",
     ];
     return { content: [{ type: "text", text: lines.join("\n") }] };
   },

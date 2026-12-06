@@ -2,7 +2,7 @@
 // lib/importer.ts — импорт чанков из JSON (обратная операция экспорта).
 //
 // Поддерживаются:
-//   * наш формат rag-console-chunks v1;
+//   * наш формат openrag-chunks v1 (старое имя rag-console-chunks тоже принимаем);
 //   * старый массив chunks.json от convert.py ([{ id, memory, metadata }]).
 //
 // Логика:
@@ -137,7 +137,12 @@ export function parseImport(name: string, raw: string): ParsedImport {
       indexed_at: "",
       vector: it?.vector,
     }));
-  } else if (data && typeof data === "object" && (data as any).format === "rag-console-chunks") {
+  } else if (
+    data &&
+    typeof data === "object" &&
+    // Новое имя формата и старое (файлы ранних экспортов) одинаково валидны.
+    ["openrag-chunks", "rag-console-chunks"].includes(String((data as any).format))
+  ) {
     const head = data as any;
     if (Number(head.version) > 1) throw new Error(`версия формата ${head.version} не поддерживается`);
     collection = String(head.collection ?? "");
@@ -146,7 +151,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
       : null;
     items = Array.isArray(head.chunks) ? head.chunks : [];
   } else {
-    throw new Error("незнакомый формат: ждём rag-console-chunks или массив chunks.json");
+    throw new Error("незнакомый формат: ждём openrag-chunks или массив chunks.json");
   }
 
   if (!items.length) throw new Error("в файле нет кусков");

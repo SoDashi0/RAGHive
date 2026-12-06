@@ -88,7 +88,7 @@ export default function Home() {
     <div>
       {/* --- Шапка --- */}
       <div className="header">
-        <div className="logo">RAG Console</div>
+        <div className="logo">OpenRAG</div>
         <div className="subtitle">Qdrant · выбор папок · эмбеддер на твой выбор · MCP для opencode</div>
       </div>
 
