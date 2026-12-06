@@ -13,6 +13,7 @@
 import { AppConfig, HistoryEntry, IndexReport } from "./types";
 import { IndexOptions, runIndexing } from "./indexer";
 import { appendHistory } from "./history";
+import { findOpenCodeProcesses, launchOpenCode } from "./opencode-process";
 
 export interface IndexJob {
   status: "idle" | "running" | "done" | "error" | "cancelled";
@@ -144,6 +145,20 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
         errors: [],
         fatalError: err.message,
       });
+    })
+    .finally(() => {
+      // Если opencode закрывали перед индексацией — открываем его снова.
+      if (!options.reopenOpenCode?.length) return;
+      void (async () => {
+        try {
+          // Пользователь мог уже открыть его сам — второй экземпляр не нужен.
+          if ((await findOpenCodeProcesses()).length) return;
+          const { opened } = await launchOpenCode(options.reopenOpenCode!);
+          if (opened.length) job.log.push(`opencode снова запущен: ${opened.join(", ")}`);
+        } catch (err) {
+          job.log.push(`! не удалось открыть opencode: ${(err as Error).message}`);
+        }
+      })();
     });
 
   return { started: true };

@@ -51,6 +51,11 @@ export function IndexingTab({
   const [cleanupError, setCleanupError] = useState<string | null>(null);
   /** Подсказка в панели пересборки (например, «укажи путь к кэшу»). */
   const [panelNotice, setPanelNotice] = useState<string | null>(null);
+  /** opencode запущен: спрашиваем, закрыть его или продолжить. */
+  const [openCodeWarning, setOpenCodeWarning] = useState<{
+    body: { fullRebuild: boolean; cleanOpenCode: boolean };
+    processes: { pid: number; name: string }[];
+  } | null>(null);
   /** Журнал прошлых прогонов + настройки хранения. */
   const [history, setHistory] = useState<HistoryResponse | null>(null);
   /** id раскрытой записи журнала (null = все свёрнуты). */
@@ -107,15 +112,33 @@ export function IndexingTab({
     void start(true, true);
   }
 
-  async function start(fullRebuild: boolean, cleanOpenCode = false) {
+  async function start(
+    fullRebuild: boolean,
+    cleanOpenCode = false,
+    openCodeAction?: "close" | "ignore",
+  ) {
     setBusy(fullRebuild ? (cleanOpenCode ? "fullClean" : "fullKeep") : "start");
     setError(null);
     try {
-      await fetchJson("/api/index", {
+      // fetch вручную: на 409 с запущенным opencode нужно показать выбор,
+      // а не просто выбросить ошибку.
+      const res = await fetch("/api/index", {
         method: "POST",
-        body: JSON.stringify({ fullRebuild, cleanOpenCode }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fullRebuild, cleanOpenCode, openCodeAction }),
       });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data?.openCode?.running) {
+        setConfirmFull(false);
+        setOpenCodeWarning({
+          body: { fullRebuild, cleanOpenCode },
+          processes: data.openCode.processes ?? [],
+        });
+        return;
+      }
+      if (!res.ok) throw new Error(data?.error ?? `HTTP ${res.status}`);
       setConfirmFull(false);
+      setOpenCodeWarning(null);
       reloadStatus();
     } catch (err) {
       setError((err as Error).message);
@@ -351,6 +374,61 @@ export function IndexingTab({
               {busy === "fullKeep" ? <span className="spinner" /> : "Пересобрать без удаления"}
             </button>
             <button className="btn small" onClick={() => setConfirmFull(false)} disabled={busy !== null}>
+              Отмена
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* --- opencode запущен: закрыть его или продолжить --- */}
+      {openCodeWarning && !running && (
+        <div className="card" style={{ borderColor: "rgba(251,191,36,.45)" }}>
+          <h3 className="card-title" style={{ color: "var(--warn)" }}>
+            opencode сейчас запущен
+          </h3>
+          <p className="small muted" style={{ marginTop: 0 }}>
+            Найдено процессов: <b>{openCodeWarning.processes.length}</b>. opencode держит
+            открытыми файлы кэша/wiki и может мешать корректной работе базы во время
+            индексации. Закрой его вручную через диспетчер задач или разреши консоли
+            закрыть самой.
+          </p>
+          <p className="small muted">
+            Если закрыть сейчас,{" "}
+            <b style={{ color: "var(--gold-2)" }}>opencode откроется автоматически</b> после
+            завершения индексации.
+          </p>
+          <div className="row" style={{ flexWrap: "wrap" }}>
+            <button
+              className="btn danger"
+              onClick={() =>
+                void start(
+                  openCodeWarning.body.fullRebuild,
+                  openCodeWarning.body.cleanOpenCode,
+                  "close",
+                )
+              }
+              disabled={busy !== null}
+            >
+              Закрыть opencode и продолжить
+            </button>
+            <button
+              className="btn"
+              onClick={() =>
+                void start(
+                  openCodeWarning.body.fullRebuild,
+                  openCodeWarning.body.cleanOpenCode,
+                  "ignore",
+                )
+              }
+              disabled={busy !== null}
+            >
+              Продолжить, не закрывая
+            </button>
+            <button
+              className="btn small"
+              onClick={() => setOpenCodeWarning(null)}
+              disabled={busy !== null}
+            >
               Отмена
             </button>
           </div>
