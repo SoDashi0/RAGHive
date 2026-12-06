@@ -112,23 +112,17 @@ export function VersionBadge() {
 
   return (
     <div className="version-badge">
-      <div className="row between" style={{ gap: 10 }}>
-        <button
-          className="version-text mono small"
-          title="Скрыть сообщение"
-          onClick={beginHide}
-        >
-          v{version}
-        </button>
-        <button
-          className="btn small"
-          title="Проверить новые версии на GitHub"
-          onClick={() => void check()}
-          disabled={busy !== null}
-        >
-          {busy === "check" ? <span className="spinner" /> : "Обновить RAGHive"}
-        </button>
-      </div>
+      <button className="version-text mono small" title="Скрыть сообщение" onClick={beginHide}>
+        v{version}
+      </button>
+      <button
+        className="btn small"
+        title="Проверить новые версии на GitHub"
+        onClick={() => void check()}
+        disabled={busy !== null}
+      >
+        {busy === "check" ? <span className="spinner" /> : "Обновить RAGHive"}
+      </button>
 
       {info && (
         <div className={`version-info ${hiding ? "hiding" : ""}`}>

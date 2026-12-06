@@ -761,6 +761,10 @@ textarea.input {
   z-index: 55;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  /* Ширина — по самой широкой кнопке (обычно «Обновить RAGHive»). */
+  width: fit-content;
   max-width: 320px;
   padding: 8px 10px;
   background: rgba(20, 20, 25, 0.92);
@@ -779,6 +783,8 @@ textarea.input {
   font-family: var(--mono);
   color: var(--gold-2);
   cursor: pointer;
+  align-self: flex-start;
+  text-align: left;
 }
 
 /* Сообщение проверки: плавно съезжает вниз и сворачивается. */
