@@ -17,6 +17,7 @@ import {
   fetchJson,
 } from "@/components/lib-client";
 import { OverviewTab } from "@/components/tabs/OverviewTab";
+import { SetupTab } from "@/components/tabs/SetupTab";
 import { SourcesTab } from "@/components/tabs/SourcesTab";
 import { EmbeddingsTab } from "@/components/tabs/EmbeddingsTab";
 import { IndexingTab } from "@/components/tabs/IndexingTab";
@@ -26,6 +27,7 @@ import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
 
 const TABS = [
+  { id: "setup", label: "Начало" },
   { id: "overview", label: "Обзор" },
   { id: "sources", label: "Источники" },
   { id: "embeddings", label: "Эмбеддер" },
@@ -58,6 +60,16 @@ export default function Home() {
     reload();
     reloadStatus();
   }, [reload, reloadStatus]);
+
+  // При запуске проверяем окружение: если что-то критичное не готово,
+  // сразу открываем «Начало», чтобы не искать проблему по вкладкам.
+  useEffect(() => {
+    void fetchJson<{ allCriticalOk: boolean }>("/api/setup/status")
+      .then((s) => {
+        if (!s.allCriticalOk) setTab("setup");
+      })
+      .catch(() => undefined);
+  }, []);
 
   // Опрос статуса: пока индексация идёт — каждые 1.5с, потом каждые 8с.
   const running = status?.status === "running";
@@ -115,6 +127,7 @@ export default function Home() {
       </div>
 
       {/* --- Содержимое вкладок --- */}
+      {tab === "setup" && <SetupTab onGo={setTab} />}
       {tab === "overview" && (
         <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={setTab} />
       )}

@@ -752,8 +752,61 @@ textarea.input {
   padding: 10px 14px !important;
 }
 
-/* ---------- Плавающее окно прогресса импорта ---------- */
+/* ---------- Вкладка «Начало» ---------- */
 
+.setup-item {
+  border: 1px solid var(--border);
+  border-left-width: 4px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: var(--panel);
+}
+
+.setup-item.ok {
+  border-left-color: var(--ok);
+}
+
+.setup-item.bad {
+  border-left-color: var(--err);
+}
+
+.setup-item.warn {
+  border-left-color: var(--warn);
+}
+
+.setup-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 12px;
+  flex: none;
+}
+
+.setup-item.ok .setup-badge {
+  background: rgba(74, 222, 128, 0.15);
+  color: var(--ok);
+}
+
+.setup-item.bad .setup-badge {
+  background: rgba(248, 113, 113, 0.15);
+  color: var(--err);
+}
+
+.setup-item.warn .setup-badge {
+  background: rgba(251, 191, 36, 0.15);
+  color: var(--warn);
+}
+
+.setup-all-ok {
+  border-color: rgba(74, 222, 128, 0.4);
+}
+
+/* ---------- Плавающее окно прогресса импорта ---------- */
 .import-float {
   position: fixed;
   right: 18px;
