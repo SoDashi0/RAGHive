@@ -245,8 +245,99 @@ body::before {
   background: rgba(212, 175, 55, 0.06);
 }
 
-.theme-row .switch {
+.theme-row .glass-toggle {
   margin-left: auto;
+}
+
+/* ---------- Стеклянный тумблер темы (по мотивам референса) ----------
+   Вдавленная пилюля + приподнятая «монетка», которая скользит при клике.
+   База = тёмная тема (наш дефолт), светлая переопределяет снизу. */
+
+.glass-toggle {
+  position: relative;
+  width: 56px;
+  height: 28px;
+  flex: none;
+  border-radius: 14px;
+  background: #262627;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.67),
+    inset 0 -1px rgba(255, 255, 255, 0.08);
+  transition: background-color 0.5s ease, box-shadow 0.5s ease;
+}
+
+.glass-coin {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #303031;
+  color: var(--muted);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.84), 0 0 0 1.5px rgba(255, 255, 255, 0.05);
+  transition:
+    transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.3s ease,
+    background-color 0.5s ease;
+}
+
+.glass-toggle[data-on="on"] .glass-coin {
+  transform: translateX(28px);
+}
+
+.theme-row:hover .glass-coin {
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.96), 0 0 0 1.5px rgba(255, 255, 255, 0.05);
+}
+
+/* Маленькая золотая точка, появляется в положении «вкл» (как на референсе). */
+.glass-dot {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -2.5px;
+  border-radius: 50%;
+  background: var(--gold-2);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.glass-toggle[data-on="on"] .glass-dot {
+  opacity: 1;
+}
+
+[data-theme="light"] .glass-toggle {
+  background: #d3d3ce;
+  box-shadow:
+    inset 0 2px 3px rgba(0, 0, 0, 0.28),
+    inset 0 -1px rgba(255, 255, 255, 0.7);
+}
+
+[data-theme="light"] .glass-coin {
+  background: #f3f3f0;
+  color: #6e6a60;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35), 0 0 0 1.5px #fff;
+}
+
+[data-theme="light"] .theme-row:hover .glass-coin {
+  box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), 0 0 0 1.5px #fff;
+}
+
+/* Плавная смена темы: на полсекунды включаем цветовые переходы у всего. */
+.theme-transition *,
+.theme-transition *::before,
+.theme-transition *::after {
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease,
+    border-color 0.45s ease,
+    box-shadow 0.45s ease,
+    fill 0.45s ease,
+    stroke 0.45s ease !important;
 }
 
 .sidebar.collapsed .theme-row {
@@ -256,7 +347,7 @@ body::before {
 }
 
 .sidebar.collapsed .theme-row .nav-label,
-.sidebar.collapsed .theme-row .switch {
+.sidebar.collapsed .theme-row .glass-toggle {
   display: none;
 }
 
@@ -351,7 +442,7 @@ body::before {
     gap: 0;
   }
   .sidebar .theme-row .nav-label,
-  .sidebar .theme-row .switch {
+  .sidebar .theme-row .glass-toggle {
     display: none;
   }
   .main-area {

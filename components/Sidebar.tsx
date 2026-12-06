@@ -130,9 +130,9 @@ function TabIcon({ id }: { id: TabId }) {
 }
 
 /** Иконка солнца (светлая тема). */
-function SunIcon() {
+function SunIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
     </svg>
@@ -140,9 +140,9 @@ function SunIcon() {
 }
 
 /** Иконка луны (тёмная тема). */
-function MoonIcon() {
+function MoonIcon({ size = 18 }: { size?: number }) {
   return (
-    <svg width={18} height={18} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />
     </svg>
   );
@@ -177,6 +177,12 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
   function toggleTheme() {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
+      // Плавная смена темы: на полсекунды включаем цветовые переходы у всего.
+      document.documentElement.classList.add("theme-transition");
+      window.setTimeout(
+        () => document.documentElement.classList.remove("theme-transition"),
+        500,
+      );
       document.documentElement.dataset.theme = next;
       try {
         localStorage.setItem("raghive:theme", next);
@@ -241,7 +247,18 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         >
           <span className="nav-icon">{theme === "dark" ? <MoonIcon /> : <SunIcon />}</span>
           <span className="nav-label">Тема</span>
-          <span className={`switch ${theme === "light" ? "on" : ""}`} aria-hidden="true" />
+          {/* Стеклянный тумблер как на референсе: вдавленная пилюля + монетка.
+              Кликабельна вся строка, а не только кружок. */}
+          <span
+            className="glass-toggle"
+            data-on={theme === "light" ? "on" : "off"}
+            aria-hidden="true"
+          >
+            <span className="glass-dot" />
+            <span className="glass-coin">
+              {theme === "dark" ? <MoonIcon size={12} /> : <SunIcon size={12} />}
+            </span>
+          </span>
         </button>
       </nav>
 
