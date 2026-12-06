@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Иконка RAGHive: золотой улей-шестиугольник на чёрном -->
+  <rect width="64" height="64" rx="14" fill="#0a0a0d" />
+  <polygon
+    points="32,7 53,19.5 53,44.5 32,57 11,44.5 11,19.5"
+    fill="none"
+    stroke="#d4af37"
+    stroke-width="3"
+    stroke-linejoin="round"
+  />
+  <text
+    x="32"
+    y="41"
+    text-anchor="middle"
+    font-family="Segoe UI, Arial, sans-serif"
+    font-size="22"
+    font-weight="700"
+    fill="#f2c94c"
+  >R</text>
+</svg>
