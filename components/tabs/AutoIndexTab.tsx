@@ -120,6 +120,7 @@ export function AutoIndexTab({
           </div>
           <button
             className={`switch ${changesOn ? "on" : ""}`}
+            title="Слежение за папками: индексация после правок файлов (расписание при этом гаснет)"
             aria-label="Переключить режим по изменениям"
             aria-pressed={changesOn}
             disabled={busy}
@@ -136,6 +137,7 @@ export function AutoIndexTab({
           </div>
           <button
             className={`switch ${scheduleOn ? "on" : ""}`}
+            title="Индексация по таймеру (слежение за файлами при этом гаснет)"
             aria-label="Переключить режим по расписанию"
             aria-pressed={scheduleOn}
             disabled={busy}
@@ -149,6 +151,7 @@ export function AutoIndexTab({
               <label>Каждые</label>
               <input
                 className="input mono"
+                title="Через сколько единиц времени запускать индексацию"
                 type="number"
                 min={1}
                 defaultValue={config.autoIndex.schedule.every}
@@ -164,6 +167,7 @@ export function AutoIndexTab({
               <label>Единица</label>
               <select
                 className="input"
+                title="Единица интервала: минуты, часы или дни"
                 value={config.autoIndex.schedule.unit}
                 onChange={(e) => void patch({ autoIndex: { schedule: { unit: e.target.value } } })}
               >
@@ -239,6 +243,7 @@ export function AutoIndexTab({
             <label>Пауза после изменения, секунд</label>
             <input
               className="input mono"
+              title="Сколько ждать тишины после последней правки перед запуском индексации"
               type="number"
               min={1}
               defaultValue={Math.round(config.autoIndex.debounceMs / 1000)}

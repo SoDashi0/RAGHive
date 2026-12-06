@@ -97,6 +97,7 @@ export function SettingsTab({
             <label>URL</label>
             <input
               className="input mono"
+              title="Куда консоль обращается за векторами (REST API Qdrant)"
               defaultValue={config.qdrant.url}
               onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } })}
             />
@@ -106,6 +107,7 @@ export function SettingsTab({
             <label>Имя коллекции</label>
             <input
               className="input mono"
+              title="В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск"
               defaultValue={config.qdrant.collection}
               onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } })}
             />
@@ -116,6 +118,7 @@ export function SettingsTab({
           <label>API-ключ Qdrant (если задан в контейнере)</label>
           <input
             className="input mono"
+            title="Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key"
             type="password"
             placeholder="не задан"
             onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } })}
@@ -131,6 +134,7 @@ export function SettingsTab({
             <label>Размер куска, символов</label>
             <input
               className="input mono"
+              title="Длина одного куска текста в символах"
               type="number"
               defaultValue={config.chunking.size}
               onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
@@ -140,6 +144,7 @@ export function SettingsTab({
             <label>Перекрытие, символов</label>
             <input
               className="input mono"
+              title="Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе"
               type="number"
               defaultValue={config.chunking.overlap}
               onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
@@ -178,6 +183,7 @@ export function SettingsTab({
           <label>Пути кэша (по одному на строку)</label>
           <textarea
             className="input mono resizable"
+            title="Один путь на строку: папки кэша, которые можно удалить при полной пересборке"
             rows={4}
             wrap="off"
             value={pathsText}
@@ -196,11 +202,12 @@ export function SettingsTab({
         </div>
 
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
-          <button className="btn small" onClick={() => openBrowserAt(undefined)}>
+          <button className="btn small" title="Выбрать папку кэша в проводнике" onClick={() => openBrowserAt(undefined)}>
             + Добавить папку
           </button>
           <button
             className="btn small"
+            title="Глобально скрыть или разрешить чистку кэша OpenCodeRAG при пересборке"
             onClick={() =>
               void patch({ opencodeCleanup: { enabled: !config.opencodeCleanup.enabled } })
             }
@@ -284,15 +291,15 @@ export function SettingsTab({
             <span className="small" style={{ color: "var(--warn)" }}>
               Векторы будут удалены безвозвратно. Точно?
             </span>
-            <button className="btn danger small" onClick={() => void recreate()} disabled={saving}>
+            <button className="btn danger small" title="Удалить все векторы и создать коллекцию заново" onClick={() => void recreate()} disabled={saving}>
               Да, пересоздать
             </button>
-            <button className="btn small" onClick={() => setConfirmRecreate(false)}>
+            <button className="btn small" title="Ничего не делать" onClick={() => setConfirmRecreate(false)}>
               Отмена
             </button>
           </div>
         ) : (
-          <button className="btn danger small" onClick={() => setConfirmRecreate(true)}>
+          <button className="btn danger small" title="Очистить коллекцию и манифест: нужна при смене модели эмбеддера" onClick={() => setConfirmRecreate(true)}>
             Пересоздать коллекцию
           </button>
         )}

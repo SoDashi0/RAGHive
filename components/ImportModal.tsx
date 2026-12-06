@@ -198,7 +198,11 @@ export function ImportModal({
             }}
           />
           <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
-            <button className="btn small" onClick={() => fileInput.current?.click()}>
+            <button
+              className="btn small"
+              title="Открыть выбор JSON-файлов (можно несколько)"
+              onClick={() => fileInput.current?.click()}
+            >
               Выбрать JSON-файлы…
             </button>
             <span className="hint" style={{ margin: 0 }}>
@@ -225,6 +229,7 @@ export function ImportModal({
           <div className="row" style={{ marginTop: 8 }}>
             <input
               className="input mono"
+              title="Полный путь к JSON-файлу на диске"
               placeholder="или путь на диске: D:\backup\lora_exp_1.json"
               value={pathInput}
               onChange={(e) => setPathInput(e.target.value)}
@@ -238,6 +243,7 @@ export function ImportModal({
             />
             <button
               className="btn small"
+              title="Добавить этот путь к списку файлов импорта"
               onClick={() => {
                 const p = pathInput.trim();
                 if (!p) return;
@@ -266,7 +272,12 @@ export function ImportModal({
           ))}
 
           <div className="row" style={{ marginTop: 10 }}>
-            <button className="btn" onClick={() => void analyze()} disabled={analyzing}>
+            <button
+              className="btn"
+              title="Разобрать выбранные файлы: формат, куски, векторы, модель"
+              onClick={() => void analyze()}
+              disabled={analyzing}
+            >
               {analyzing ? <span className="spinner" /> : "Проверить файлы"}
             </button>
           </div>
@@ -306,13 +317,21 @@ export function ImportModal({
                 разных моделей несравнимы — поиск по ним будет врать.
               </p>
               <div className="row" style={{ flexWrap: "wrap" }}>
-                <button className="btn primary small" onClick={() => setPolicy("revectorize")}>
+                <button
+                  className="btn primary small"
+                  title="Пересчитать векторы текущим эмбеддером"
+                  onClick={() => setPolicy("revectorize")}
+                >
                   Перевекторизовать
                 </button>
-                <button className="btn small" onClick={() => setPolicy("as-is")}>
+                <button
+                  className="btn small"
+                  title="Залить векторы из файла как есть (поиск может врать)"
+                  onClick={() => setPolicy("as-is")}
+                >
                   Загрузить как есть
                 </button>
-                <button className="btn small" onClick={onClose}>
+                <button className="btn small" title="Не импортировать" onClick={onClose}>
                   Отмена
                 </button>
               </div>
@@ -329,6 +348,7 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-target"
+                  title="Создать новую коллекцию с заданным именем"
                   checked={effectiveTarget === "new"}
                   onChange={() => setTargetMode("new")}
                 />
@@ -338,6 +358,7 @@ export function ImportModal({
                 <div style={{ paddingLeft: 24, marginBottom: 6 }}>
                   <input
                     className="input mono"
+                    title="Имя новой коллекции в Qdrant"
                     placeholder="имя новой коллекции, например lora_import"
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
@@ -348,6 +369,7 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-target"
+                  title="Залить в уже существующие коллекции (можно несколько)"
                   checked={effectiveTarget === "existing"}
                   disabled={!existingAllowed}
                   onChange={() => setTargetMode("existing")}
@@ -373,6 +395,7 @@ export function ImportModal({
                       <label key={c.name} className="check-row">
                         <input
                           type="checkbox"
+                          title="Куда залить данные (можно несколько коллекций)"
                           checked={targets.includes(c.name)}
                           onChange={() =>
                             setTargets((prev) =>
@@ -399,6 +422,7 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-write"
+                  title="Существующие id перезапишутся, новые добавятся"
                   checked={writeMode === "merge"}
                   onChange={() => setWriteMode("merge")}
                 />
@@ -409,6 +433,7 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-write"
+                  title="Сначала стереть всё содержимое целевых коллекций"
                   checked={writeMode === "replace"}
                   onChange={() => setWriteMode("replace")}
                 />
@@ -419,6 +444,7 @@ export function ImportModal({
                 <label className="check-row" style={{ color: "var(--warn)" }}>
                   <input
                     type="checkbox"
+                    title="Подтверждение: данные в целевых коллекциях будут стёрты"
                     checked={confirmReplace}
                     onChange={(e) => setConfirmReplace(e.target.checked)}
                   />
@@ -429,6 +455,7 @@ export function ImportModal({
               <label className="check-row" style={{ marginTop: 6 }}>
                 <input
                   type="checkbox"
+                  title="Чтобы индексация знала, что импортированные файлы уже залиты"
                   checked={updateManifest}
                   onChange={(e) => setUpdateManifest(e.target.checked)}
                 />
@@ -439,7 +466,12 @@ export function ImportModal({
               </label>
 
               <div className="row" style={{ marginTop: 14 }}>
-                <button className="btn primary" onClick={() => void run()} disabled={running}>
+                <button
+                  className="btn primary"
+                  title="Запустить импорт в фоне: окно можно будет закрыть"
+                  onClick={() => void run()}
+                  disabled={running}
+                >
                   {running ? <span className="spinner" /> : "Начать"}
                 </button>
                 {running && <span className="small muted">Запускаю…</span>}
@@ -455,7 +487,7 @@ export function ImportModal({
         </div>
         <div className="modal-foot">
           <span className="crumb">Формат: raghive-chunks v1 или старый chunks.json</span>
-          <button className="btn small" onClick={onClose} disabled={running}>
+          <button className="btn small" title="Закрыть окно (импорт продолжится в фоне)" onClick={onClose} disabled={running}>
             Закрыть
           </button>
         </div>

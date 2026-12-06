@@ -82,10 +82,10 @@ export function OverviewTab({
             Последняя индексация
           </h3>
           <div className="row">
-            <button className="btn small" onClick={reload}>
+            <button className="btn small" title="Перечитать состояние базы и конфиг" onClick={reload}>
               Обновить
             </button>
-            <button className="btn primary small" onClick={() => onGo("indexing")}>
+            <button className="btn primary small" title="Перейти к запуску индексации" onClick={() => onGo("indexing")}>
               Индексировать
             </button>
           </div>

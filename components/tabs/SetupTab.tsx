@@ -125,7 +125,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   : "Есть незакрытые шаги"
                 : "Проверяю…"}
             </span>
-            <button className="btn small" onClick={() => void refresh()} disabled={busy !== null}>
+            <button className="btn small" title="Перепроверить всё окружение заново" onClick={() => void refresh()} disabled={busy !== null}>
               Обновить проверки
             </button>
           </div>
@@ -160,6 +160,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
             {check.action && check.id !== "ollama" && check.id !== "mcp" && (
               <button
                 className="btn small"
+                title="Выполнить это действие автоматически"
                 disabled={busy !== null}
                 onClick={() => void act(check.action!)}
               >
@@ -178,6 +179,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               {!check.ok && (
                 <button
                   className="btn small"
+                  title="Скачать официальный установщик Ollama и открыть его окна (необязательно)"
                   disabled={busy !== null}
                   onClick={() => void act("ollama-install")}
                   style={{ marginBottom: 8 }}
@@ -193,6 +195,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   <input
                     type="radio"
                     name="ollama-model"
+                    title="Какая эмбед-модель Ollama скачается по кнопке ниже"
                     checked={model === m.id}
                     onChange={() => setModel(m.id)}
                   />
@@ -223,6 +226,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 <label>Путь к opencode.json (пусто = найти автоматически)</label>
                 <input
                   className="input mono"
+                  title="Укажи путь к opencode.json, если автоматический поиск не нашёл нужный"
                   placeholder={status?.mcp.path ?? "C:\\Users\\<имя>\\.config\\opencode\\opencode.json"}
                   value={mcpPath}
                   onChange={(e) => setMcpPath(e.target.value)}
@@ -231,6 +235,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               <label className="check-row">
                 <input
                   type="checkbox"
+                  title="После записи конфига opencode будет закрыт и открыт заново"
                   checked={restartOpencode}
                   onChange={(e) => setRestartOpencode(e.target.checked)}
                 />
@@ -239,6 +244,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               </label>
               <button
                 className="btn primary small"
+                title="Вписать MCP-сервер raghive в конфиг opencode (сохранит бэкап .bak)"
                 disabled={busy !== null}
                 onClick={() =>
                   void act("mcp-write", {

@@ -139,6 +139,7 @@ export function SourcesTab({
                   <label>Расширения файлов (через запятую)</label>
                   <input
                     className="input mono"
+                    title="Какие расширения читать в этой папке (через запятую, например .txt, .md, .pdf)"
                     value={source.extensions.join(", ")}
                     onChange={(e) => {
                       const next = [...config.sources];
@@ -158,6 +159,7 @@ export function SourcesTab({
                   <label>Исключить имена с префиксом (через запятую)</label>
                   <input
                     className="input mono"
+                    title="Префиксы имён папок и файлов, которые пропускать при обходе (через запятую)"
                     value={source.excludeDirPrefixes.join(", ")}
                     onChange={(e) => {
                       const next = [...config.sources];

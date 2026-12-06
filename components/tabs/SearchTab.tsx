@@ -157,12 +157,18 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           <div className="row">
             <input
               className="input"
+              title="Вопрос своими словами: поиск идёт по смыслу, а не по точным словам"
               placeholder="Например: как настроить резервное копирование?"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void search()}
             />
-            <button className="btn primary" onClick={() => void search()} disabled={loading || !query.trim()}>
+            <button
+              className="btn primary"
+              title="Найти похожие куски в выбранной коллекции"
+              onClick={() => void search()}
+              disabled={loading || !query.trim()}
+            >
               {loading ? <span className="spinner" /> : "Найти"}
             </button>
           </div>
@@ -239,7 +245,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <div className="results-scroll">
               <div className="result-grid">
                 {result.results.map((r, i) => (
-                  <button key={i} className="tile" onClick={() => setOpenIndex(i)}>
+                  <button key={i} className="tile" title="Открыть кусок целиком" onClick={() => setOpenIndex(i)}>
                     <div className="row between" style={{ marginBottom: 4 }}>
                       <span className="score-num" style={{ minWidth: 0, textAlign: "left" }}>
                         {r.score.toFixed(3)}
@@ -449,7 +455,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               <span className="crumb">
                 {opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}
               </span>
-              <button className="btn small" onClick={() => setOpenIndex(null)}>
+              <button className="btn small" title="Закрыть" onClick={() => setOpenIndex(null)}>
                 Закрыть
               </button>
             </div>
