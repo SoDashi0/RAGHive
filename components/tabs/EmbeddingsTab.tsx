@@ -233,14 +233,56 @@ export function EmbeddingsTab({
     }
   }
 
-  /** Список моделей для <datalist>: начни вводить или выбери из подсказки. */
-  const modelList = (
-    <datalist id="embedding-models">
-      {models?.map((m) => (
-        <option key={m} value={m} />
-      ))}
-    </datalist>
-  );
+  /** Сохранить модель текущего провайдера. */
+  async function saveModel(model: string) {
+    if (provider === "ollama") await save({ embedding: { ollama: { model } } });
+    else await save({ embedding: { openai: { model } } });
+  }
+
+  /**
+   * Поле модели: пока список не загружен — обычный ввод вручную;
+   * после «Модели» — настоящий выпадающий список (как «часы/дни»),
+   * выбор сохраняется сразу. «✎» возвращает ручной ввод.
+   */
+  function modelControl(current: string) {
+    if (models && models.length > 0) {
+      return (
+        <div className="row">
+          <select
+            className="input"
+            value={current}
+            onChange={(e) => void saveModel(e.target.value)}
+          >
+            {!models.includes(current) && <option value={current}>{current}</option>}
+            {models.map((m) => (
+              <option key={m} value={m}>
+                {m}
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn small"
+            title="Ввести модель вручную"
+            aria-label="Ввести модель вручную"
+            onClick={() => setModels(null)}
+          >
+            ✎
+          </button>
+        </div>
+      );
+    }
+    return (
+      <input
+        key={`model-input-${provider}-${current}`}
+        className="input mono"
+        defaultValue={current}
+        onBlur={(e) => {
+          const value = e.target.value.trim();
+          if (value && value !== current) void saveModel(value);
+        }}
+      />
+    );
+  }
 
   /** Кнопка «Модели» + подпись результата (общая для локального и API). */
   const modelsRow = (
@@ -250,7 +292,7 @@ export function EmbeddingsTab({
       </button>
       {models && (
         <span className="hint" style={{ margin: 0 }}>
-          {models.length ? `доступно моделей: ${models.length} — выбери в поле выше` : "список пуст"}
+          {models.length ? `доступно моделей: ${models.length}` : "список пуст"}
         </span>
       )}
       {modelsError && (
@@ -300,18 +342,11 @@ export function EmbeddingsTab({
             </div>
             <div className="field">
               <label>Модель</label>
-              <input
-                key={`local-model-${cfg.embedding.ollama.model}`}
-                className="input mono"
-                list="embedding-models"
-                defaultValue={cfg.embedding.ollama.model}
-                onBlur={(e) => void save({ embedding: { ollama: { model: e.target.value.trim() } } })}
-              />
-              <div className="hint">У тебя обычно qwen3-embedding:4b. Можно не вводить руками:</div>
+              {modelControl(cfg.embedding.ollama.model)}
+              <div className="hint">Например: qwen3-embedding:4b. Можно не вводить руками:</div>
               {modelsRow}
             </div>
           </div>
-          {modelList}
         </div>
       )}
 
@@ -335,18 +370,11 @@ export function EmbeddingsTab({
             </div>
             <div className="field">
               <label>Модель</label>
-              <input
-                key={`api-model-${cfg.embedding.openai.model}`}
-                className="input mono"
-                list="embedding-models"
-                defaultValue={cfg.embedding.openai.model}
-                onBlur={(e) => void save({ embedding: { openai: { model: e.target.value.trim() } } })}
-              />
+              {modelControl(cfg.embedding.openai.model)}
               <div className="hint">Например: text-embedding-3-small, voyage-code-3</div>
               {modelsRow}
             </div>
           </div>
-          {modelList}
           <div className="field">
             <label>
               API-ключ {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>· ключ сохранён</span>}
