@@ -125,6 +125,10 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
   try {
     // stripJsonc работает и для обычного JSON, поэтому читаем оба формата.
     const parsed = JSON.parse(stripJsonc(await fsp.readFile(configPath, "utf-8")));
+    const servers =
+      parsed?.mcp?.servers && typeof parsed.mcp.servers === "object"
+        ? Object.keys(parsed.mcp.servers)
+        : [];
     const entry = parsed?.mcp?.servers?.["rag-console"];
     const command = Array.isArray(entry?.command) ? entry.command.map(String) : [];
     const expected = mcpCommand();
@@ -138,7 +142,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
         ? `запись есть: ${configPath}`
         : entry
           ? `запись есть, но путь другой: ${command.join(" ")}`
-          : `записи rag-console нет: ${configPath}`,
+          : `записи rag-console нет${servers.length ? ` (другие MCP: ${servers.join(", ")})` : ""}: ${configPath}`,
     };
   } catch (err) {
     return {
