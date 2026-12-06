@@ -20,6 +20,7 @@ export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
   const query = (searchParams.get("q") ?? "").trim();
   const source = searchParams.get("source") ?? undefined;
+  const collectionParam = searchParams.get("collection")?.trim();
 
   if (!query) {
     return NextResponse.json({ error: "Пустой запрос" }, { status: 400 });
@@ -39,18 +40,29 @@ export async function GET(req: Request) {
     const limit = Math.round(clamp(requested, 1, 100));
 
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
+
+    // Коллекция: по умолчанию настроенная в консоли, но можно выбрать другую
+    // (вкладка «Поиск»). Несуществующую не принимаем.
+    let collection = config.qdrant.collection;
+    if (collectionParam) {
+      const available = await qdrant.listCollections();
+      if (!available.includes(collectionParam)) {
+        return NextResponse.json(
+          { error: `Коллекция «${collectionParam}» не найдена` },
+          { status: 404 },
+        );
+      }
+      collection = collectionParam;
+    }
+
     // Берём top-limit БЕЗ порога: так видно лучший вес и сколько отсеяно
     // (а не молча пустую выдачу от Qdrant).
-    const hits = await qdrant.searchPoints(
-      config.qdrant.collection,
-      vector,
-      limit,
-      source || undefined,
-    );
+    const hits = await qdrant.searchPoints(collection, vector, limit, source || undefined);
     const { maxScore, cutoff, kept, dropped } = filterByCutoff(hits, config.retrieval);
 
     return NextResponse.json({
       query,
+      collection,
       dim: vector.length,
       maxScore,
       cutoff,

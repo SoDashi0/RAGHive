@@ -98,6 +98,8 @@ export interface StatusResponse {
 /** Ответ GET /api/search. */
 export interface SearchResponse {
   query: string;
+  /** Коллекция, в которой реально искали. */
+  collection: string;
   dim: number;
   /** Лучший вес среди кандидатов (до отсечки) — видно, насколько запрос вообще попал. */
   maxScore: number;

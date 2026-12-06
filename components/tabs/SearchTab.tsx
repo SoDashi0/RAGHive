@@ -13,7 +13,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
+import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
 
 /** Ползунок с подписью: значение применяется по отпусканию (или уходу фокуса). */
 function SliderRow({
@@ -63,7 +63,8 @@ function SliderRow({
 
 export function SearchTab({ config, reload }: { config: ConfigResponse | null; reload: () => void }) {
   const [query, setQuery] = useState("");
-  const [source, setSource] = useState("");
+  const [collection, setCollection] = useState("");
+  const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +100,26 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     }
   }
 
+  // Список коллекций Qdrant: в какой «векторной базе» искать.
+  useEffect(() => {
+    void fetchJson<CollectionsResponse>("/api/collections")
+      .then((r) => setCollections(r.collections))
+      .catch(() => setCollections([]));
+  }, []);
+
+  // По умолчанию выбираем коллекцию, настроенную в консоли.
+  useEffect(() => {
+    if (!collections?.length) return;
+    setCollection((prev) => {
+      if (prev && collections.some((c) => c.name === prev)) return prev;
+      const preferred = config?.qdrant.collection;
+      if (preferred && collections.some((c) => c.name === preferred)) return preferred;
+      return collections[0].name;
+    });
+  }, [collections, config]);
+
+  const selectedCollection = collections?.find((c) => c.name === collection);
+
   async function search() {
     if (!query.trim()) return;
     setLoading(true);
@@ -106,7 +127,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     setOpenIndex(null);
     try {
       const params = new URLSearchParams({ q: query });
-      if (source) params.set("source", source);
+      if (collection) params.set("collection", collection);
       setResult(await fetchJson<SearchResponse>(`/api/search?${params.toString()}`));
     } catch (err) {
       setError((err as Error).message);
@@ -138,16 +159,28 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           </div>
         </div>
         <div className="row" style={{ flexWrap: "wrap" }}>
-          <div className="field" style={{ flex: 1, marginBottom: 0, minWidth: 220 }}>
-            <label>Только источник (необязательно)</label>
-            <select className="input" value={source} onChange={(e) => setSource(e.target.value)}>
-              <option value="">Все источники</option>
-              {config?.sources.map((s) => (
-                <option key={s.id} value={s.path}>
-                  {s.path}
+          <div className="field" style={{ flex: 1, marginBottom: 0, minWidth: 260 }}>
+            <label>Коллекция</label>
+            <select className="input" value={collection} onChange={(e) => setCollection(e.target.value)}>
+              {collections === null && <option value="">Загружаю…</option>}
+              {collections?.map((c) => (
+                <option key={c.name} value={c.name}>
+                  {c.name}
                 </option>
               ))}
+              {collections?.length === 0 && <option value="">Коллекций нет</option>}
             </select>
+            {/* Серая справка: пишем то, что реально знаем.
+                Папки-источники известны только для текущей коллекции консоли. */}
+            {selectedCollection && (
+              <div className="hint">
+                {selectedCollection.pointsCount} точек
+                {selectedCollection.dim ? ` · dim ${selectedCollection.dim}` : ""}
+                {selectedCollection.name === config?.qdrant.collection && config.sources.length > 0
+                  ? ` · источники: ${config.sources.map((s) => s.path).join(", ")}`
+                  : ""}
+              </div>
+            )}
           </div>
         </div>
 
