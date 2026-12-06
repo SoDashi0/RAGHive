@@ -70,6 +70,8 @@ export function defaultConfig(): AppConfig {
     history: { maxEntries: 200, maxAgeValue: 0, maxAgeUnit: "days" },
     // Экспорт чанков: по умолчанию в загрузки, свои пути запоминаются.
     exportSettings: { destination: "downloads", customPath: "", lastPath: "" },
+    // Авто-бэкап настроек выключен, пока его не включат.
+    backup: { enabled: false, every: 1, unit: "days", path: "" },
   };
 }
 
@@ -115,6 +117,7 @@ export async function loadConfig(): Promise<AppConfig> {
       },
       history: { ...def.history, ...parsed.history },
       exportSettings: { ...def.exportSettings, ...parsed.exportSettings },
+      backup: { ...def.backup, ...parsed.backup },
     };
   } catch {
     return defaultConfig();
@@ -179,6 +182,7 @@ export function mergeConfig(
     },
     history: { ...current.history, ...patch.history },
     exportSettings: { ...current.exportSettings, ...patch.exportSettings },
+    backup: { ...current.backup, ...patch.backup },
   };
   // Обработка ключа: undefined = «не трогать», строка = «записать».
   if (patch.apiKeyUpdate !== undefined) {

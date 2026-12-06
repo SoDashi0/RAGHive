@@ -7,6 +7,7 @@
 "use client";
 
 import { CollectionResponse, ConfigResponse, HealthResponse, StatusResponse } from "../lib-client";
+import { HotkeysCard } from "../HotkeysCard";
 
 export function OverviewTab({
   health,
@@ -15,6 +16,8 @@ export function OverviewTab({
   config,
   reload,
   onGo,
+  hotkeys,
+  onHotkeysChange,
 }: {
   health: HealthResponse | null;
   status: StatusResponse | null;
@@ -22,6 +25,8 @@ export function OverviewTab({
   config: ConfigResponse | null;
   reload: () => void;
   onGo: (tab: string) => void;
+  hotkeys: Record<string, string> | null;
+  onHotkeysChange: (next: Record<string, string>) => void;
 }) {
   const meta = collection?.meta;
   const lastReport = status?.report;
@@ -166,6 +171,9 @@ export function OverviewTab({
           </div>
         </div>
       </div>
+
+      {/* Горячие клавиши: можно переназначить или сбросить. */}
+      {hotkeys && <HotkeysCard hotkeys={hotkeys} onChange={onHotkeysChange} />}
     </div>
   );
 }

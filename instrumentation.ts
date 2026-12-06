@@ -11,5 +11,7 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
     const { syncAutoIndex } = await import("./lib/watcher");
     await syncAutoIndex();
+    const { syncSettingsBackup } = await import("./lib/settings-backup");
+    await syncSettingsBackup();
   }
 }

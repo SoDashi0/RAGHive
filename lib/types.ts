@@ -188,6 +188,19 @@ export interface HistoryEntry {
   fatalError?: string;
 }
 
+/**
+ * Авто-бэкап файла настроек (data/config.json) по расписанию.
+ * Копии кладутся в выбранную папку с именем raghive-settings-<дата>.json.
+ */
+export interface BackupSettings {
+  enabled: boolean;
+  /** Как часто сохранять копию. */
+  every: number;
+  unit: "hours" | "days";
+  /** Папка для копий. */
+  path: string;
+}
+
 /** Вся конфигурация приложения. Хранится в data/config.json. */
 export interface AppConfig {
   qdrant: {
@@ -220,6 +233,8 @@ export interface AppConfig {
   history: HistorySettings;
   /** Куда сохраняется экспорт чанков. */
   exportSettings: ExportSettings;
+  /** Авто-бэкап файла настроек. */
+  backup: BackupSettings;
 }
 
 /** Одна порция текста, готовая к эмбеддингу и загрузке в Qdrant. */

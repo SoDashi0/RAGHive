@@ -25,6 +25,7 @@ import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
 import { Sidebar } from "@/components/Sidebar";
+import { comboFromEvent, loadHotkeys, saveHotkeys } from "@/lib/hotkeys";
 
 export default function Home() {
   const [tab, setTab] = useState<string>("overview");
@@ -95,9 +96,14 @@ export default function Home() {
   // снова (ещё ~180 мс CSS-переходом). Итого ~0.33 с — как выдвижение меню.
   const [fading, setFading] = useState(false);
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /** Текущая вкладка для обработчиков, которые не пересоздаются (горячие клавиши). */
+  const tabRef = useRef(tab);
+  useEffect(() => {
+    tabRef.current = tab;
+  }, [tab]);
 
   function selectTab(id: string) {
-    if (id === tab) return; // уже открыта
+    if (id === tabRef.current) return; // уже открыта
     if (fadeTimer.current) clearTimeout(fadeTimer.current);
     setFading(true);
     fadeTimer.current = setTimeout(() => {
@@ -106,6 +112,37 @@ export default function Home() {
       fadeTimer.current = null;
     }, 150);
   }
+
+  // --- Горячие клавиши (настраиваются в «Обзоре») ---
+  const [hotkeys, setHotkeys] = useState<Record<string, string> | null>(null);
+  useEffect(() => {
+    setHotkeys(loadHotkeys());
+  }, []);
+  const updateHotkeys = useCallback((next: Record<string, string>) => {
+    setHotkeys(next);
+    saveHotkeys(next);
+  }, []);
+  useEffect(() => {
+    if (!hotkeys) return;
+    function onKey(e: KeyboardEvent) {
+      const combo = comboFromEvent(e);
+      const action = Object.entries(hotkeys!).find(
+        ([, value]) => value && value === combo,
+      )?.[0];
+      if (!action) return;
+      e.preventDefault();
+      if (action.startsWith("tab:")) {
+        selectTab(action.slice(4));
+      } else if (action === "search-focus") {
+        selectTab("search");
+        window.setTimeout(() => document.getElementById("search-input")?.focus(), 220);
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // selectTab работает через tabRef, поэтому свежесть замыкания не важна.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hotkeys]);
 
   // Не оставляем висящий таймер при размонтировании.
   useEffect(() => () => {
@@ -181,6 +218,8 @@ export default function Home() {
               config={config}
               reload={reload}
               onGo={selectTab}
+              hotkeys={hotkeys}
+              onHotkeysChange={updateHotkeys}
             />
             )}
             {tab === "sources" && <SourcesTab config={config} reload={reload} />}

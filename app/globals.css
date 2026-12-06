@@ -1125,6 +1125,66 @@ textarea.input {
   padding: 10px 14px !important;
 }
 
+/* ---------- Двухколоночный экран «Индексации» ---------- */
+
+.index-layout {
+  display: flex;
+  align-items: flex-start;
+}
+
+.index-left {
+  min-width: 0;
+  flex: none;
+}
+
+.index-right {
+  flex: 1;
+  min-width: 0;
+  position: sticky;
+  top: 20px;
+}
+
+/* Разделитель: тянем мышкой, ширина колонок запоминается. */
+.index-divider {
+  width: 10px;
+  flex: none;
+  align-self: stretch;
+  cursor: col-resize;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+
+.index-divider::after {
+  content: "";
+  width: 3px;
+  height: 48px;
+  border-radius: 3px;
+  background: var(--border);
+  transition: background-color 0.15s ease;
+}
+
+.index-divider:hover::after {
+  background: var(--gold-border);
+}
+
+/* На узком экране колонки просто встают друг под другом. */
+@media (max-width: 900px) {
+  .index-layout {
+    display: block;
+  }
+  .index-divider {
+    display: none;
+  }
+  .index-left {
+    width: auto !important;
+  }
+  .index-right {
+    position: static;
+  }
+}
+
 /* ---------- Плашка версии (левый нижний угол, не скроллится) ---------- */
 
 .version-badge {

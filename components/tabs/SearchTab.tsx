@@ -178,6 +178,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           <label>Запрос по смыслу (не по словам — по значению)</label>
           <div className="row">
             <input
+              id="search-input"
               className="input"
               title="Вопрос своими словами: поиск идёт по смыслу, а не по точным словам"
               placeholder="Например: как настроить резервное копирование?"

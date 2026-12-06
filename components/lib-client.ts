@@ -58,6 +58,7 @@ export interface ConfigResponse {
     customPath: string;
     lastPath: string;
   };
+  backup: { enabled: boolean; every: number; unit: "hours" | "days"; path: string };
   apiKeySet: boolean;
 }
 

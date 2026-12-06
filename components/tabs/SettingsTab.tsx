@@ -26,12 +26,73 @@ export function SettingsTab({
   // Мини-редактор путей кэша OpenCodeRAG: текстовое поле + браузер папок.
   const [browserOpen, setBrowserOpen] = useState(false);
   const [browserStart, setBrowserStart] = useState<string | undefined>(undefined);
+  const [browserMode, setBrowserMode] = useState<"cleanup" | "manualBackup" | "autoBackup">("cleanup");
   const [pathsText, setPathsText] = useState("");
+  // Копии настроек: ручная и авто-бэкап.
+  const [manualBackupPath, setManualBackupPath] = useState("");
+  const [autoBackupPath, setAutoBackupPath] = useState("");
+  const [backupStatus, setBackupStatus] = useState<{
+    nextRunAt?: string;
+    lastFile?: string;
+    error?: string;
+  } | null>(null);
+  const [savingBackup, setSavingBackup] = useState(false);
 
   // Держим текстовое поле в синхронизации с сохранённым конфигом.
   useEffect(() => {
     setPathsText(config?.opencodeCleanup.paths.join("\n") ?? "");
   }, [config?.opencodeCleanup.paths]);
+
+  // Путь авто-бэкапа и статус таймера.
+  useEffect(() => {
+    setAutoBackupPath(config?.backup.path ?? "");
+  }, [config?.backup.path]);
+  useEffect(() => {
+    try {
+      setManualBackupPath(localStorage.getItem("raghive:manualBackupPath") ?? "");
+    } catch {
+      // не критично
+    }
+    void refreshBackupStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** Статус авто-бэкапа (следующий запуск, последний файл). */
+  async function refreshBackupStatus() {
+    try {
+      setBackupStatus(await fetchJson("/api/config/backup"));
+    } catch {
+      // не критично
+    }
+  }
+
+  /** Сохранить копию настроек прямо сейчас. */
+  async function saveBackupNow() {
+    if (!manualBackupPath.trim()) {
+      setError("Укажи папку для копии настроек");
+      return;
+    }
+    setSavingBackup(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetchJson<{ file: string }>("/api/config/backup", {
+        method: "POST",
+        body: JSON.stringify({ path: manualBackupPath }),
+      });
+      setNotice("Копия сохранена: " + res.file);
+      try {
+        localStorage.setItem("raghive:manualBackupPath", manualBackupPath);
+      } catch {
+        // не критично
+      }
+      await refreshBackupStatus();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setSavingBackup(false);
+    }
+  }
 
   async function patch(body: Record<string, unknown>) {
     setSaving(true);
@@ -47,7 +108,8 @@ export function SettingsTab({
   }
 
   /** Пересоздание коллекции: drop + create под текущий dim, сброс манифеста. */
-  async function recreate() {    setSaving(true);
+  async function recreate() {
+    setSaving(true);
     setError(null);
     setNotice(null);
     try {
@@ -70,9 +132,18 @@ export function SettingsTab({
     await patch({ opencodeCleanup: { paths } });
   }
 
-  /** Добавить папку, выбранную в браузере (дубликаты не добавляем). */
-  function addPath(picked: string) {
+  /** Что сделали с выбранной в браузере папкой (зависит от того, откуда открыли). */
+  function handlePicked(picked: string) {
     setBrowserOpen(false);
+    if (browserMode === "manualBackup") {
+      setManualBackupPath(picked);
+      return;
+    }
+    if (browserMode === "autoBackup") {
+      setAutoBackupPath(picked);
+      void patch({ backup: { path: picked } });
+      return;
+    }
     if (!config) return;
     if (config.opencodeCleanup.paths.some((p) => p.toLowerCase() === picked.toLowerCase())) {
       return;
@@ -80,8 +151,12 @@ export function SettingsTab({
     void savePaths([...config.opencodeCleanup.paths, picked]);
   }
 
-  /** Открыть браузер папок (можно сразу с нужной папки). */
-  function openBrowserAt(start?: string) {
+  /** Открыть браузер папок (для кэша, ручной копии или авто-бэкапа). */
+  function openBrowserAt(
+    mode: "cleanup" | "manualBackup" | "autoBackup",
+    start?: string,
+  ) {
+    setBrowserMode(mode);
     setBrowserStart(start);
     setBrowserOpen(true);
   }
@@ -90,6 +165,95 @@ export function SettingsTab({
 
   return (
     <div>
+      {/* --- Сохранение настроек (ручное и авто) --- */}
+      <div className="card">
+        <h3 className="card-title">Сохранение настроек</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Копия data/config.json в JSON-файл. Внимание: в копии есть и ключи API — храни файл
+          аккуратно.
+        </p>
+
+        {/* Ручная копия: путь + выбор папки + сохранить. */}
+        <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
+          <input
+            className="input mono"
+            style={{ flex: 1, minWidth: 220 }}
+            title="Папка, куда сохранить копию настроек"
+            placeholder="папка для копии"
+            value={manualBackupPath}
+            onChange={(e) => setManualBackupPath(e.target.value)}
+          />
+          <button className="btn small" title="Выбрать папку" onClick={() => openBrowserAt("manualBackup", manualBackupPath)}>
+            Выбрать
+          </button>
+          <button
+            className="btn primary small"
+            title="Сохранить копию настроек прямо сейчас"
+            onClick={() => void saveBackupNow()}
+            disabled={savingBackup}
+          >
+            {savingBackup ? <span className="spinner" /> : "Сохранить сейчас"}
+          </button>
+        </div>
+
+        {/* Авто-бэкап: тумблер + интервал + папка. */}
+        <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <button
+            className={`switch ${config.backup.enabled ? "on" : ""}`}
+            title="Включить или выключить авто-бэкап настроек"
+            aria-pressed={config.backup.enabled}
+            onClick={() => void patch({ backup: { enabled: !config.backup.enabled } })}
+          />
+          <span className="small">Авто: каждые</span>
+          <input
+            className="input mono"
+            style={{ width: 80 }}
+            type="number"
+            min={1}
+            title="Как часто сохранять копию настроек"
+            defaultValue={config.backup.every}
+            onBlur={(e) => {
+              const v = Math.max(1, Math.floor(Number(e.target.value) || 1));
+              if (v !== config.backup.every) void patch({ backup: { every: v } });
+            }}
+          />
+          <select
+            className="input"
+            style={{ width: 110 }}
+            title="Единица интервала: часы или дни"
+            value={config.backup.unit}
+            onChange={(e) => void patch({ backup: { unit: e.target.value } })}
+          >
+            <option value="hours">часы</option>
+            <option value="days">дни</option>
+          </select>
+          <input
+            className="input mono"
+            style={{ flex: 1, minWidth: 200 }}
+            title="Папка для авто-копий настроек"
+            placeholder="папка для авто-копий"
+            value={autoBackupPath}
+            onChange={(e) => setAutoBackupPath(e.target.value)}
+            onBlur={() => {
+              if (autoBackupPath !== config.backup.path) {
+                void patch({ backup: { path: autoBackupPath } });
+              }
+            }}
+          />
+          <button className="btn small" title="Выбрать папку" onClick={() => openBrowserAt("autoBackup", autoBackupPath)}>
+            Выбрать
+          </button>
+        </div>
+        <p className="hint" style={{ marginBottom: 0 }}>
+          Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.
+          {backupStatus?.lastFile ? ` Последний: ${backupStatus.lastFile}.` : ""}
+          {backupStatus?.nextRunAt
+            ? ` Следующий авто: ${new Date(backupStatus.nextRunAt).toLocaleString()}.`
+            : ""}
+          {backupStatus?.error ? ` Ошибка: ${backupStatus.error}.` : ""}
+        </p>
+      </div>
+
       <div className="card">
         <h3 className="card-title">Qdrant</h3>
         <div className="grid-2">
@@ -202,7 +366,7 @@ export function SettingsTab({
         </div>
 
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
-          <button className="btn small" title="Выбрать папку кэша в проводнике" onClick={() => openBrowserAt(undefined)}>
+          <button className="btn small" title="Выбрать папку кэша в проводнике" onClick={() => openBrowserAt("cleanup")}>
             + Добавить папку
           </button>
           <button
@@ -234,7 +398,7 @@ export function SettingsTab({
                   padding: 0,
                   flex: 1,
                 }}
-                onClick={() => openBrowserAt(p)}
+                onClick={() => openBrowserAt("cleanup", p)}
               >
                 {p}
               </button>
@@ -270,7 +434,7 @@ export function SettingsTab({
         {browserOpen && (
           <FolderBrowser
             initialPath={browserStart}
-            onPick={addPath}
+            onPick={handlePicked}
             onClose={() => setBrowserOpen(false)}
           />
         )}
