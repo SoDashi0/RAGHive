@@ -1,6 +1,6 @@
 {
   "name": "raghive",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "license": "SEE LICENSE IN LICENSE",
   "description": "Локальная консоль RAG: индексация папок в Qdrant с выбором эмбеддера (локальный Ollama или API-ключ) + веб-интерфейс + MCP-сервер для opencode.",
