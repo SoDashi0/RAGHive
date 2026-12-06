@@ -177,8 +177,9 @@ export function SettingsTab({
         <div className="field">
           <label>Пути кэша (по одному на строку)</label>
           <textarea
-            className="input mono"
+            className="input mono resizable"
             rows={4}
+            wrap="off"
             value={pathsText}
             onChange={(e) => setPathsText(e.target.value)}
             onBlur={() => {

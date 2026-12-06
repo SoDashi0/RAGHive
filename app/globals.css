@@ -606,6 +606,20 @@ textarea.input {
   font-size: 13px;
 }
 
+/* Поле ввода, которое можно растягивать, но НЕЛЬЗЯ вытащить за пределы
+   карточки: max-width держит отступы справа и слева одинаковыми.
+   Длинные пути не переносятся, а скроллятся по горизонтали (wrap="off").
+   Если поле уменьшили — оно остаётся по центру. */
+.input.resizable {
+  display: block;
+  margin: 0 auto;
+  resize: both;
+  max-width: 100%;
+  min-height: 64px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .hint {
   color: var(--faint);
   font-size: 12px;
