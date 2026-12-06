@@ -14,8 +14,15 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" suppressHydrationWarning>
       <body>
+        {/* Тема применяется ДО отрисовки, чтобы не мигало тёмным при светлой теме. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(localStorage.getItem('raghive:theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}",
+          }}
+        />
         {/* id нужен, чтобы глобальный фон из CSS вешался именно на контейнер */}
         <div id="root-wrapper">{children}</div>
       </body>

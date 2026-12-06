@@ -34,6 +34,26 @@
   --radius: 14px;
 }
 
+/* Светлая тема: те же переменные, другая палитра.
+   Золото темнее, чтобы читалось на белом, статусные цвета тоже контрастнее. */
+[data-theme="light"] {
+  --bg: #f7f5ef;
+  --panel: #ffffff;
+  --panel-2: #faf7f0;
+  --border: #e4ddca;
+  --border-soft: #ece7d9;
+  --text: #24221c;
+  --muted: #6e6a60;
+  --faint: #9c978a;
+  --gold: #a67c00;
+  --gold-2: #8a6400;
+  --gold-dim: rgba(166, 124, 0, 0.1);
+  --gold-border: rgba(166, 124, 0, 0.35);
+  --ok: #15803d;
+  --err: #b91c1c;
+  --warn: #b45309;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -199,6 +219,47 @@ body::before {
   justify-content: center;
 }
 
+/* Переключатель темы: та же геометрия, что у вкладки, но с тумблером справа. */
+.theme-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  background: none;
+  border: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+  text-align: left;
+  white-space: nowrap;
+  margin-top: 8px;
+  border-top: 1px solid var(--border-soft);
+  transition: color 0.2s ease, background 0.2s ease, padding 0.25s ease;
+}
+
+.theme-row:hover {
+  color: var(--text);
+  background: rgba(212, 175, 55, 0.06);
+}
+
+.theme-row .switch {
+  margin-left: auto;
+}
+
+.sidebar.collapsed .theme-row {
+  justify-content: center;
+  padding: 10px 0;
+  gap: 0;
+}
+
+.sidebar.collapsed .theme-row .nav-label,
+.sidebar.collapsed .theme-row .switch {
+  display: none;
+}
+
 .nav-label {
   transition: opacity 0.2s ease;
 }
@@ -283,6 +344,15 @@ body::before {
     justify-content: center;
     padding: 10px 0;
     gap: 0;
+  }
+  .sidebar .theme-row {
+    justify-content: center;
+    padding: 10px 0;
+    gap: 0;
+  }
+  .sidebar .theme-row .nav-label,
+  .sidebar .theme-row .switch {
+    display: none;
   }
   .main-area {
     padding: 16px 12px 90px;
@@ -1107,4 +1177,56 @@ textarea.input {
 
 ::-webkit-scrollbar-track {
   background: transparent;
+}
+
+/* =============================================================================
+   Светлая тема: точечные переопределения того, что было захардкожено под тёмную.
+   ========================================================================== */
+
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(900px 420px at 50% -180px, rgba(166, 124, 0, 0.08), transparent 65%),
+    radial-gradient(1400px 800px at 100% 120%, rgba(166, 124, 0, 0.05), transparent 60%);
+}
+
+[data-theme="light"] .sidebar {
+  background: rgba(255, 255, 255, 0.85);
+}
+
+[data-theme="light"] .sidebar-title {
+  background: linear-gradient(100deg, #b8912a, #a67c00 55%, #7a5800);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+[data-theme="light"] .nav-item.active::after {
+  box-shadow:
+    0 0 8px 0 rgba(166, 124, 0, 0.5),
+    0 0 16px 1px rgba(166, 124, 0, 0.2);
+}
+
+[data-theme="light"] .terminal {
+  background: #f5f2e9;
+  color: #3b382e;
+}
+
+[data-theme="light"] .history-detail {
+  background: #f7f4ea;
+}
+
+[data-theme="light"] .score-track {
+  background: #eee9db;
+}
+
+[data-theme="light"] .result-text,
+[data-theme="light"] .tile-text {
+  color: #3b382e;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #d8d2c0;
+}
+
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover {
+  background: #c8c1ab;
 }
