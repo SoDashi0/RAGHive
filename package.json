@@ -2,12 +2,14 @@
   "name": "raghive",
   "version": "0.6.0",
   "private": true,
+  "license": "MIT",
   "description": "Локальная консоль RAG: индексация папок в Qdrant с выбором эмбеддера (локальный Ollama или API-ключ) + веб-интерфейс + MCP-сервер для opencode.",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "mcp": "node mcp/search.mjs",
+    "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -23,6 +25,7 @@
     "@types/node": "^24.0.0",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
-    "typescript": "^5.9.0"
+    "typescript": "^5.9.0",
+    "vitest": "^4.1.12"
   }
 }

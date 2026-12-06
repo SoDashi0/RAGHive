@@ -37,7 +37,9 @@ export function effectiveCutoff(scores: number[], settings: RetrievalSettings): 
     cutoff = Math.max(cutoff, top * clamp(settings.smartCutoff.relativeRatio, 0, 1));
     cutoff = Math.max(cutoff, top - clamp(settings.smartCutoff.absoluteGap, 0, 1));
   }
-  return cutoff;
+  // Округление: 0.8 - 0.1 в JS = 0.7000000000000001, из-за этого кусок
+  // ровно на границе мог отсечься. 6 знаков более чем достаточно для score.
+  return Math.round(cutoff * 1e6) / 1e6;
 }
 
 /** Итог отбора: лучший вес, отсечка, прошедшие куски, сколько отсеяно. */

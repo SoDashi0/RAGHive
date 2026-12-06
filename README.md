@@ -271,6 +271,7 @@ cutoff = max( minScore, top * relativeRatio, top - absoluteGap )
 | `npm start` | запуск собранного (после build) |
 | `npm run mcp` | ручной запуск MCP-сервера (для отладки; opencode запускает его сам) |
 | `npm run typecheck` | проверка типов TypeScript |
+| `npm test` | тесты (vitest): нарезка, кодировки, отсечка, BM25, JSONC, импорт/экспорт, история |
 
 Порт по умолчанию 3000. Другой: `PORT=3001 npm start` (и `RAGHIVE_URL` в конфиге MCP).
 
