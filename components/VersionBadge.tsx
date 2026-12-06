@@ -29,7 +29,7 @@ const AUTO_HIDE_MS = 10_000;
 /** Длительность анимации скрытия (должна совпадать с CSS). */
 const HIDE_ANIM_MS = 380;
 
-export function VersionBadge() {
+export function VersionBadge({ compact = false }: { compact?: boolean }) {
   const [version, setVersion] = useState("…");
   const [info, setInfo] = useState<UpdateInfo | null>(null);
   const [hiding, setHiding] = useState(false);
@@ -108,6 +108,15 @@ export function VersionBadge() {
     } finally {
       setBusy(null);
     }
+  }
+
+  // В свёрнутом меню показываем только версию (для кнопки обновления нет места).
+  if (compact) {
+    return (
+      <div className="version-compact mono small" title={`RAGHive v${version}`}>
+        v{version}
+      </div>
+    );
   }
 
   return (

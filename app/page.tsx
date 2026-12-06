@@ -3,7 +3,7 @@
 //
 // Данные и единый polling живут здесь, вкладки — тупые компоненты,
 // которые получают пропсы. Так проще довайбкодить: новая вкладка =
-// новый файл в components/tabs + одна строка в массиве TABS ниже.
+// новый файл в components/tabs + одна строка в TABS (components/Sidebar.tsx).
 // =============================================================================
 
 "use client";
@@ -25,18 +25,7 @@ import { AutoIndexTab } from "@/components/tabs/AutoIndexTab";
 import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
-import { VersionBadge } from "@/components/VersionBadge";
-
-const TABS = [
-  { id: "setup", label: "Начало" },
-  { id: "overview", label: "Обзор" },
-  { id: "sources", label: "Источники" },
-  { id: "embeddings", label: "Эмбеддер" },
-  { id: "indexing", label: "Индексация" },
-  { id: "auto", label: "Авто" },
-  { id: "search", label: "Поиск" },
-  { id: "settings", label: "Настройки" },
-] as const;
+import { Sidebar } from "@/components/Sidebar";
 
 export default function Home() {
   const [tab, setTab] = useState<string>("overview");
@@ -86,71 +75,56 @@ export default function Home() {
   }, [running]);
 
   return (
-    <div>
-      {/* --- Шапка --- */}
-      <div className="header">
-        <div className="logo">RAGHive</div>
-        <div className="subtitle">Qdrant · выбор папок · эмбеддер на твой выбор · MCP для opencode</div>
-      </div>
+    <div className="app-shell">
+      {/* --- Боковое меню: статичное, сворачивается по клику на соту --- */}
+      <Sidebar tab={tab} onSelect={setTab} />
 
-      {/* --- Бейджи здоровья (тот же смысл, что проверки [0/6] в старом батнике) --- */}
-      <div className="badge-row">
-        <span className={`badge ${health?.qdrant.ok ? "ok" : "err"}`}>
-          <span className="dot" /> Qdrant {health?.qdrant.ok ? health.qdrant.version : "нет связи"}
-        </span>
-        <span className={`badge ${health?.embedding.ok ? "ok" : health?.embedding.ok === false ? "err" : ""}`}>
-          <span className="dot" />
-          Эмбеддер: {health?.embedding.provider ?? "…"}
-          {health?.embedding.ok === false ? " (ошибка)" : ""}
-        </span>
-        <span className={`badge ${health?.collection.exists ? "ok" : "warn"}`}>
-          <span className="dot" />
-          Коллекция: {health?.collection.exists ? `${health.collection.pointsCount ?? 0} точек` : "не создана"}
-        </span>
-        {running && (
-          <span className="badge warn">
-            <span className="dot" /> Индексация идёт…
-          </span>
-        )}
-      </div>
+      {/* --- Контент выбранной вкладки --- */}
+      <main className="main-area">
+        <div className="main-inner">
+          {/* Бейджи здоровья (тот же смысл, что проверки [0/6] в старом батнике) */}
+          <div className="badge-row">
+            <span className={`badge ${health?.qdrant.ok ? "ok" : "err"}`}>
+              <span className="dot" /> Qdrant {health?.qdrant.ok ? health.qdrant.version : "нет связи"}
+            </span>
+            <span className={`badge ${health?.embedding.ok ? "ok" : health?.embedding.ok === false ? "err" : ""}`}>
+              <span className="dot" />
+              Эмбеддер: {health?.embedding.provider ?? "…"}
+              {health?.embedding.ok === false ? " (ошибка)" : ""}
+            </span>
+            <span className={`badge ${health?.collection.exists ? "ok" : "warn"}`}>
+              <span className="dot" />
+              Коллекция: {health?.collection.exists ? `${health.collection.pointsCount ?? 0} точек` : "не создана"}
+            </span>
+            {running && (
+              <span className="badge warn">
+                <span className="dot" /> Индексация идёт…
+              </span>
+            )}
+          </div>
 
-      {/* --- Вкладки --- */}
-      <div className="tabs">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            className={`tab ${tab === t.id ? "active" : ""}`}
-            onClick={() => setTab(t.id)}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+          {tab === "setup" && <SetupTab onGo={setTab} />}
+          {tab === "overview" && (
+            <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={setTab} />
+          )}
+          {tab === "sources" && <SourcesTab config={config} reload={reload} />}
+          {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
+          {tab === "indexing" && (
+            <IndexingTab
+              status={status}
+              collection={collection}
+              config={config}
+              reloadStatus={reloadStatus}
+            />
+          )}
+          {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
+          {tab === "search" && <SearchTab config={config} reload={reload} />}
+          {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
+        </div>
 
-      {/* --- Содержимое вкладок --- */}
-      {tab === "setup" && <SetupTab onGo={setTab} />}
-      {tab === "overview" && (
-        <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={setTab} />
-      )}
-      {tab === "sources" && <SourcesTab config={config} reload={reload} />}
-      {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
-      {tab === "indexing" && (
-        <IndexingTab
-          status={status}
-          collection={collection}
-          config={config}
-          reloadStatus={reloadStatus}
-        />
-      )}
-      {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
-      {tab === "search" && <SearchTab config={config} reload={reload} />}
-      {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
-
-      {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
-      <ImportProgress />
-
-      {/* Плашка версии и обновления — фиксированная, в левом нижнем углу. */}
-      <VersionBadge />
+        {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
+        <ImportProgress />
+      </main>
     </div>
   );
 }
