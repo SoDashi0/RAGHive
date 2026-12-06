@@ -24,6 +24,7 @@ import {
   StatusResponse,
 } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
+import { ImportModal } from "../ImportModal";
 
 /** Человекочитаемый размер файла. */
 function formatBytes(bytes: number): string {
@@ -68,6 +69,8 @@ export function IndexingTab({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportResult, setExportResult] = useState<ExportResponse | null>(null);
+  /** Окно импорта (⤒). */
+  const [importOpen, setImportOpen] = useState(false);
 
   const running = status?.status === "running";
   const percent =
@@ -262,6 +265,15 @@ export function IndexingTab({
                   disabled={busy !== null}
                 >
                   ⤓
+                </button>
+                <button
+                  className="btn icon-btn"
+                  title="Импорт чанков из JSON (rag-console-chunks или старый chunks.json)"
+                  aria-label="Импорт чанков из JSON"
+                  onClick={() => setImportOpen(true)}
+                  disabled={busy !== null}
+                >
+                  ⤒
                 </button>
               </>
             )}
@@ -781,6 +793,9 @@ export function IndexingTab({
           onClose={() => setBrowserTarget(null)}
         />
       )}
+
+      {/* Окно импорта чанков. */}
+      {importOpen && <ImportModal onClose={() => setImportOpen(false)} />}
     </div>
   );
 }

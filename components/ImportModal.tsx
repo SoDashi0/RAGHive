@@ -1,0 +1,489 @@
+// =============================================================================
+// components/ImportModal.tsx — окно импорта чанков (кнопка ⤒).
+//
+// Шаги:
+//   1. Выбрать JSON-файлы: несколько через браузер И/ИЛИ пути на диске.
+//   2. «Проверить файлы» -> сводка: кусков, векторы, модель, размерность.
+//   3. Если модель векторов в файле не совпадает с подключённой — выбор:
+//      перевекторизовать / загрузить как есть (поиск может врать) / отмена.
+//   4. Куда: новая коллекция (с именем) или несколько существующих
+//      (существующие доступны, только когда модели совпадают).
+//   5. Как: добавить/обновить или заменить всё; обновлять ли манифест.
+//   6. «Начать» -> итог: точки, файлы, ошибки.
+// =============================================================================
+
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { CollectionsResponse, fetchJson } from "./lib-client";
+
+/** Сводка по одному файлу (ответ analyze). */
+interface Summary {
+  name: string;
+  ok: boolean;
+  error?: string;
+  collection?: string;
+  chunks: number;
+  hasVectors: boolean;
+  dim?: number;
+  model?: string;
+}
+
+interface AnalyzeResponse {
+  files: Summary[];
+  currentEmbedding: { provider: string; model: string };
+}
+
+interface ImportResult {
+  collections: string[];
+  pointsWritten: number;
+  filesImported: number;
+  filesFailed: number;
+  revectorizedChunks: number;
+  manifestUpdated: number;
+  errors: { file: string; message: string }[];
+}
+
+export function ImportModal({ onClose }: { onClose: () => void }) {
+  const fileInput = useRef<HTMLInputElement>(null);
+
+  // --- Выбранные входы ---
+  const [files, setFiles] = useState<File[]>([]);
+  const [paths, setPaths] = useState<string[]>([]);
+  const [pathInput, setPathInput] = useState("");
+
+  // --- Проверка файлов ---
+  const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const [policy, setPolicy] = useState<"revectorize" | "as-is" | null>(null);
+
+  // --- Цель и режим ---
+  const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
+  const [targetMode, setTargetMode] = useState<"new" | "existing">("new");
+  const [newName, setNewName] = useState("");
+  const [targets, setTargets] = useState<string[]>([]);
+  const [writeMode, setWriteMode] = useState<"merge" | "replace">("merge");
+  const [confirmReplace, setConfirmReplace] = useState(false);
+  const [updateManifest, setUpdateManifest] = useState(true);
+
+  // --- Запуск ---
+  const [running, setRunning] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<ImportResult | null>(null);
+
+  // Список коллекций нужен для выбора существующей цели.
+  useEffect(() => {
+    void fetchJson<CollectionsResponse>("/api/collections")
+      .then((r) => setCollections(r.collections))
+      .catch(() => setCollections([]));
+  }, []);
+
+  // Файлы с векторами от другой модели (или неизвестной).
+  const mismatchFiles = analysis
+    ? analysis.files.filter(
+        (f) =>
+          f.ok &&
+          f.hasVectors &&
+          f.model !== `${analysis.currentEmbedding.provider}/${analysis.currentEmbedding.model}`,
+      )
+    : [];
+  const hasMismatch = mismatchFiles.length > 0;
+  const policyResolved = !hasMismatch || policy !== null;
+  // Существующие коллекции предлагаем, только если векторы будут от текущей модели.
+  const existingAllowed = !hasMismatch || policy === "revectorize";
+  const effectiveTarget = existingAllowed ? targetMode : "new";
+
+  /** Собрать multipart-тело запроса. */
+  function buildForm(action: string): FormData {
+    const form = new FormData();
+    form.set("action", action);
+    for (const file of files) form.append("files", file, file.name);
+    for (const p of paths) form.append("paths", p);
+    form.set(
+      "options",
+      JSON.stringify({
+        target:
+          effectiveTarget === "new"
+            ? { mode: "new", name: newName }
+            : { mode: "existing", collections: targets },
+        writeMode,
+        updateManifest,
+        vectorPolicy: policy ?? "as-is",
+      }),
+    );
+    return form;
+  }
+
+  async function postForm(action: string): Promise<any> {
+    const res = await fetch("/api/import", { method: "POST", body: buildForm(action) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+    return data;
+  }
+
+  /** Шаг 1: проверить выбранное и показать сводку. */
+  async function analyze() {
+    if (!files.length && !paths.length) {
+      setError("Выбери хотя бы один JSON-файл.");
+      return;
+    }
+    setAnalyzing(true);
+    setError(null);
+    setAnalysis(null);
+    setPolicy(null);
+    setResult(null);
+    try {
+      setAnalysis(await postForm("analyze"));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setAnalyzing(false);
+    }
+  }
+
+  /** Шаг 2: залить. */
+  async function run() {
+    if (effectiveTarget === "new" && !newName.trim()) {
+      setError("Впиши имя новой коллекции.");
+      return;
+    }
+    if (effectiveTarget === "existing" && !targets.length) {
+      setError("Отметь хотя бы одну существующую коллекцию.");
+      return;
+    }
+    if (writeMode === "replace" && !confirmReplace) {
+      setError("Подтверди замену: данные в целевых коллекциях будут стёрты.");
+      return;
+    }
+    setRunning(true);
+    setError(null);
+    setResult(null);
+    try {
+      setResult(await postForm("run"));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setRunning(false);
+    }
+  }
+
+  const modelLabel = analysis
+    ? `${analysis.currentEmbedding.provider}/${analysis.currentEmbedding.model}`
+    : "…";
+
+  return (
+    <div className="modal-backdrop" onClick={() => !running && onClose()}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-head">
+          <span>Импорт чанков из JSON</span>
+          <button
+            className="modal-close"
+            title="Закрыть"
+            aria-label="Закрыть окно импорта"
+            disabled={running}
+            onClick={onClose}
+          >
+            ×
+          </button>
+        </div>
+        <div className="modal-body" style={{ padding: 16 }}>
+          {/* --- Шаг 0: что импортируем --- */}
+          <h3 className="card-title">Файлы</h3>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".json,application/json"
+            multiple
+            style={{ display: "none" }}
+            onChange={(e) => {
+              setFiles(Array.from(e.target.files ?? []));
+              setAnalysis(null);
+              setPolicy(null);
+            }}
+          />
+          <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
+            <button className="btn small" onClick={() => fileInput.current?.click()}>
+              Выбрать JSON-файлы…
+            </button>
+            <span className="hint" style={{ margin: 0 }}>
+              можно несколько сразу
+            </span>
+          </div>
+
+          {files.map((f) => (
+            <div key={f.name + f.size} className="row between small mono" style={{ padding: "2px 0" }}>
+              <span style={{ wordBreak: "break-all" }}>{f.name}</span>
+              <button
+                className="btn small"
+                title="Убрать файл"
+                onClick={() => {
+                  setFiles(files.filter((x) => x !== f));
+                  setAnalysis(null);
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+
+          <div className="row" style={{ marginTop: 8 }}>
+            <input
+              className="input mono"
+              placeholder="или путь на диске: D:\backup\lora_exp_1.json"
+              value={pathInput}
+              onChange={(e) => setPathInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== "Enter") return;
+                const p = pathInput.trim();
+                if (p && !paths.includes(p)) setPaths([...paths, p]);
+                setPathInput("");
+                setAnalysis(null);
+              }}
+            />
+            <button
+              className="btn small"
+              onClick={() => {
+                const p = pathInput.trim();
+                if (!p) return;
+                if (!paths.includes(p)) setPaths([...paths, p]);
+                setPathInput("");
+                setAnalysis(null);
+              }}
+            >
+              Добавить
+            </button>
+          </div>
+          {paths.map((p) => (
+            <div key={p} className="row between small mono" style={{ padding: "2px 0" }}>
+              <span style={{ wordBreak: "break-all" }}>{p}</span>
+              <button
+                className="btn small"
+                title="Убрать путь"
+                onClick={() => {
+                  setPaths(paths.filter((x) => x !== p));
+                  setAnalysis(null);
+                }}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+
+          <div className="row" style={{ marginTop: 10 }}>
+            <button className="btn" onClick={() => void analyze()} disabled={analyzing}>
+              {analyzing ? <span className="spinner" /> : "Проверить файлы"}
+            </button>
+          </div>
+
+          {/* --- Сводка по файлам --- */}
+          {analysis && (
+            <div style={{ marginTop: 12 }}>
+              {analysis.files.map((f) => (
+                <div key={f.name} className="small" style={{ marginBottom: 6 }}>
+                  <span className="mono" style={{ wordBreak: "break-all" }}>{f.name}</span>{" "}
+                  {f.ok ? (
+                    <span className="muted">
+                      · {f.chunks} кусков · векторы: {f.hasVectors ? `да (dim ${f.dim})` : "нет"} ·
+                      модель: {f.model ?? "неизвестна"}
+                      {f.collection ? ` · из «${f.collection}»` : ""}
+                    </span>
+                  ) : (
+                    <span style={{ color: "var(--err)" }}>· ошибка: {f.error}</span>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* --- Предупреждение о несовпадении моделей --- */}
+          {hasMismatch && policy === null && (
+            <div
+              className="card"
+              style={{ borderColor: "rgba(251,191,36,.45)", marginTop: 12, marginBottom: 0 }}
+            >
+              <h3 className="card-title" style={{ color: "var(--warn)", marginBottom: 6 }}>
+                Модель векторов не совпадает
+              </h3>
+              <p className="small muted" style={{ marginTop: 0 }}>
+                Подключённая модель: <b>{modelLabel}</b>. В файле:{" "}
+                <b>{mismatchFiles.map((f) => f.model ?? "неизвестна").join(", ")}</b>. Векторы
+                разных моделей несравнимы — поиск по ним будет врать.
+              </p>
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <button className="btn primary small" onClick={() => setPolicy("revectorize")}>
+                  Перевекторизовать
+                </button>
+                <button className="btn small" onClick={() => setPolicy("as-is")}>
+                  Загрузить как есть
+                </button>
+                <button className="btn small" onClick={onClose}>
+                  Отмена
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* --- Цель, режим, манифест --- */}
+          {analysis && policyResolved && (
+            <>
+              <h3 className="card-title" style={{ marginTop: 16 }}>
+                Куда импортировать
+              </h3>
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="import-target"
+                  checked={effectiveTarget === "new"}
+                  onChange={() => setTargetMode("new")}
+                />
+                <span>Новая коллекция</span>
+              </label>
+              {effectiveTarget === "new" && (
+                <div style={{ paddingLeft: 24, marginBottom: 6 }}>
+                  <input
+                    className="input mono"
+                    placeholder="имя новой коллекции, например lora_import"
+                    value={newName}
+                    onChange={(e) => setNewName(e.target.value)}
+                  />
+                </div>
+              )}
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="import-target"
+                  checked={effectiveTarget === "existing"}
+                  disabled={!existingAllowed}
+                  onChange={() => setTargetMode("existing")}
+                />
+                <span style={{ opacity: existingAllowed ? 1 : 0.5 }}>
+                  Существующая коллекция (можно несколько)
+                </span>
+              </label>
+              {!existingAllowed && (
+                <p className="hint" style={{ marginTop: 0 }}>
+                  Недоступно: векторы в файле от другой модели. Перевекторизуй, чтобы класть в
+                  существующую коллекцию.
+                </p>
+              )}
+              {effectiveTarget === "existing" && (
+                <div style={{ paddingLeft: 24, marginBottom: 6 }}>
+                  {collections === null ? (
+                    <span className="hint">Загружаю коллекции…</span>
+                  ) : collections.length === 0 ? (
+                    <span className="hint">Коллекций нет.</span>
+                  ) : (
+                    collections.map((c) => (
+                      <label key={c.name} className="check-row">
+                        <input
+                          type="checkbox"
+                          checked={targets.includes(c.name)}
+                          onChange={() =>
+                            setTargets((prev) =>
+                              prev.includes(c.name)
+                                ? prev.filter((n) => n !== c.name)
+                                : [...prev, c.name],
+                            )
+                          }
+                        />
+                        <span className="mono">{c.name}</span>
+                        <span className="muted small">
+                          {c.pointsCount} точек{c.dim ? ` · dim ${c.dim}` : ""}
+                        </span>
+                      </label>
+                    ))
+                  )}
+                </div>
+              )}
+
+              <h3 className="card-title" style={{ marginTop: 16 }}>
+                Как записывать
+              </h3>
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="import-write"
+                  checked={writeMode === "merge"}
+                  onChange={() => setWriteMode("merge")}
+                />
+                <span>Добавить/обновить</span>
+                <span className="muted small">совпавшие id перезапишутся, остальные добавятся</span>
+              </label>
+              <label className="check-row">
+                <input
+                  type="radio"
+                  name="import-write"
+                  checked={writeMode === "replace"}
+                  onChange={() => setWriteMode("replace")}
+                />
+                <span>Заменить всё</span>
+                <span className="muted small">сначала стереть выбранные коллекции</span>
+              </label>
+              {writeMode === "replace" && (
+                <label className="check-row" style={{ color: "var(--warn)" }}>
+                  <input
+                    type="checkbox"
+                    checked={confirmReplace}
+                    onChange={(e) => setConfirmReplace(e.target.checked)}
+                  />
+                  <span>Да, стереть данные в целевых коллекциях</span>
+                </label>
+              )}
+
+              <label className="check-row" style={{ marginTop: 6 }}>
+                <input
+                  type="checkbox"
+                  checked={updateManifest}
+                  onChange={(e) => setUpdateManifest(e.target.checked)}
+                />
+                <span>Обновить манифест</span>
+                <span className="muted small">
+                  индексация будет знать, что эти файлы уже залиты
+                </span>
+              </label>
+
+              <div className="row" style={{ marginTop: 14 }}>
+                <button className="btn primary" onClick={() => void run()} disabled={running}>
+                  {running ? <span className="spinner" /> : "Начать"}
+                </button>
+                {running && <span className="small muted">Заливаю… может занять время</span>}
+              </div>
+            </>
+          )}
+
+          {error && (
+            <p className="small" style={{ color: "var(--err)", marginBottom: 0 }}>
+              {error}
+            </p>
+          )}
+
+          {result && (
+            <div style={{ marginTop: 12 }}>
+              <h3 className="card-title">Готово</h3>
+              <p className="small muted" style={{ margin: "0 0 6px" }}>
+                Коллекции: <b>{result.collections.join(", ")}</b> · точек записано{" "}
+                <b>{result.pointsWritten}</b> · файлов {result.filesImported}
+                {result.filesFailed ? `, с ошибками ${result.filesFailed}` : ""}
+                {result.revectorizedChunks
+                  ? ` · перевекторизовано кусков ${result.revectorizedChunks}`
+                  : ""}
+                {result.manifestUpdated ? ` · манифест обновлён по ${result.manifestUpdated} файлам` : ""}
+              </p>
+              {result.errors.map((e, i) => (
+                <div key={i} className="small mono" style={{ color: "var(--err)", wordBreak: "break-word" }}>
+                  {e.file}: {e.message}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="modal-foot">
+          <span className="crumb">Формат: rag-console-chunks v1 или старый chunks.json</span>
+          <button className="btn small" onClick={onClose} disabled={running}>
+            Закрыть
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
