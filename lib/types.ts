@@ -117,6 +117,18 @@ export interface SmartCutoffSettings {
 }
 
 /**
+ * Гибридный поиск: смысл (векторы) + точные слова (BM25).
+ *   off - только смысл;
+ *   a   - быстро: переранжировать уже найденные куски по словам;
+ *   b   - качественнее: плюс полнотекстовый поиск по всей коллекции в Qdrant.
+ */
+export interface HybridSettings {
+  mode: "off" | "a" | "b";
+  /** Баланс: 1 = только смысл, 0 = только слова (по умолчанию 0.6). */
+  weight: number;
+}
+
+/**
  * Настройки выдачи поиска. Действуют и на вкладку «Поиск», и на MCP-инструмент
  * rag_search в opencode: что не прошло отсечку, в модель не попадёт.
  */
@@ -126,6 +138,7 @@ export interface RetrievalSettings {
   /** Абсолютный минимум cosine-score (0..1), по умолчанию 0.3. */
   minScore: number;
   smartCutoff: SmartCutoffSettings;
+  hybrid: HybridSettings;
 }
 
 /**

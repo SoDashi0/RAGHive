@@ -6,8 +6,8 @@
 //   * «отсечка» и «отсеяно» — что именно отбросили настройки.
 // Результаты показываем ПЛИТКОЙ в отдельном скроллящемся блоке фиксированной
 // высоты: 25 кусков не растягивают страницу, а плитку можно открыть целиком.
-// Ниже — детальные настройки (лимит, порог, умная отсечка) с пояснениями;
-// они же действуют на rag_search в opencode.
+// Ниже — детальные настройки: лимит, порог, умная отсечка и гибридный поиск
+// (смысл + точные слова). Всё это действует и на rag_search в opencode.
 // =============================================================================
 
 "use client";
@@ -19,6 +19,7 @@ import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "
 function SliderRow({
   label,
   hint,
+  tooltip,
   display,
   min,
   max,
@@ -29,6 +30,8 @@ function SliderRow({
 }: {
   label: string;
   hint: string;
+  /** Всплывающая подсказка (title) на самом ползунке. */
+  tooltip?: string;
   display: string;
   min: number;
   max: number;
@@ -48,6 +51,7 @@ function SliderRow({
       <input
         className="range"
         type="range"
+        title={tooltip}
         min={min}
         max={max}
         step={step}
@@ -78,6 +82,9 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   const [smartOn, setSmartOn] = useState(false);
   const [ratio, setRatio] = useState(0.7);
   const [gap, setGap] = useState(0.1);
+  // Гибридный поиск: режим (выкл / A / B) и баланс «смысл ↔ слова».
+  const [hybridMode, setHybridMode] = useState<"off" | "a" | "b">("off");
+  const [hybridWeight, setHybridWeight] = useState(0.6);
 
   // После сохранения конфиг перечитывается — синхронизируем локальные значения.
   useEffect(() => {
@@ -87,6 +94,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     setSmartOn(config.retrieval.smartCutoff.enabled);
     setRatio(config.retrieval.smartCutoff.relativeRatio);
     setGap(config.retrieval.smartCutoff.absoluteGap);
+    setHybridMode(config.retrieval.hybrid.mode);
+    setHybridWeight(config.retrieval.hybrid.weight);
   }, [config]);
 
   /** Сохранить правку настроек. */
@@ -176,7 +185,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               <div className="hint">
                 {selectedCollection.pointsCount} точек
                 {selectedCollection.dim ? ` · dim ${selectedCollection.dim}` : ""}
-                {selectedCollection.name === config?.qdrant.collection && config.sources.length > 0
+                {config && selectedCollection.name === config.qdrant.collection && config.sources.length > 0
                   ? ` · источники: ${config.sources.map((s) => s.path).join(", ")}`
                   : ""}
               </div>
@@ -190,8 +199,18 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <b className="mono" style={{ color: "var(--gold-2)" }}>
               {result.maxScore.toFixed(3)}
             </b>
+            {result.hybrid !== "off" && (
+              <>
+                {" · "}лучший по словам: <span className="mono">{result.maxLexical.toFixed(2)}</span>
+              </>
+            )}
             {" · "}отсечка: <span className="mono">{result.cutoff.toFixed(3)}</span>
             {" · "}отсеяно кусков: {result.dropped}
+          </p>
+        )}
+        {result?.note && (
+          <p className="hint" style={{ margin: "4px 0 0", color: "var(--warn)" }}>
+            {result.note}
           </p>
         )}
       </div>
@@ -221,7 +240,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               <div className="result-grid">
                 {result.results.map((r, i) => (
                   <button key={i} className="tile" onClick={() => setOpenIndex(i)}>
-                    <div className="row between" style={{ marginBottom: 6 }}>
+                    <div className="row between" style={{ marginBottom: 4 }}>
                       <span className="score-num" style={{ minWidth: 0, textAlign: "left" }}>
                         {r.score.toFixed(3)}
                       </span>
@@ -229,6 +248,11 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                         {r.relPath}
                       </span>
                     </div>
+                    {result.hybrid !== "off" && (
+                      <div className="hint" style={{ margin: "0 0 4px" }}>
+                        смысл {r.denseScore.toFixed(2)} · слова {r.lexicalScore.toFixed(2)}
+                      </div>
+                    )}
                     <div className="tile-text">{r.text}</div>
                   </button>
                 ))}
@@ -248,6 +272,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         <SliderRow
           label="Максимум кусков"
           display={`${limit}`}
+          tooltip="Сколько кусков максимум вернуть из базы"
           min={1}
           max={50}
           step={1}
@@ -262,6 +287,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         <SliderRow
           label="Минимальный вес куска"
           display={minScore.toFixed(2)}
+          tooltip="Кусок вставляется, только если его вес не ниже этого порога"
           min={0}
           max={1}
           step={0.01}
@@ -275,7 +301,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
         <div className="row between" style={{ marginTop: 4 }}>
           <div style={{ paddingRight: 16 }}>
-            <div className="small" style={{ fontWeight: 600 }}>
+            <div className="small" style={{ fontWeight: 600 }} title="Отбрасывает куски, заметно слабее лучшего результата">
               Умная отсечка
             </div>
             <div className="hint">
@@ -284,6 +310,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           </div>
           <button
             className={`switch ${smartOn ? "on" : ""}`}
+            title="Включить/выключить умную отсечку относительно лучшего результата"
             aria-label="Переключить умную отсечку"
             aria-pressed={smartOn}
             onClick={() => {
@@ -299,6 +326,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <SliderRow
               label="Не ниже доли от лучшего"
               display={`${Math.round(ratio * 100)}%`}
+              tooltip="Куски слабее этой доли от лучшего результата не вставляются"
               min={0}
               max={1}
               step={0.05}
@@ -314,6 +342,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <SliderRow
               label="Не дальше отрыва от лучшего"
               display={`−${gap.toFixed(2)}`}
+              tooltip="Куски, отставшие от лучшего больше чем на эту величину, не вставляются"
               min={0}
               max={1}
               step={0.01}
@@ -328,6 +357,74 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             />
           </div>
         )}
+      </div>
+
+      {/* --- Гибридный поиск: смысл + точные слова --- */}
+      <div className="card">
+        <h3 className="card-title">Гибридный поиск</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо
+          точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и
+          смешивает результаты. Выбери, что важнее: скорость или качество.
+        </p>
+
+        {(
+          [
+            ["off", "Выключен · только смысл", "Быстрее всего: только векторы, как раньше."],
+            ["a", "A · Быстро", "Переранжировать уже найденные куски по точным словам. Ничего не меняет в базе."],
+            ["b", "B · Качественнее", "Плюс полнотекстовый поиск по всей коллекции. Один раз создаст текстовый индекс в Qdrant."],
+          ] as const
+        ).map(([id, label, desc]) => (
+          <label key={id} className="check-row" title={desc}>
+            <input
+              type="radio"
+              name="hybrid-mode"
+              checked={hybridMode === id}
+              onChange={() => {
+                setHybridMode(id);
+                void patch({ retrieval: { hybrid: { mode: id } } });
+              }}
+            />
+            <span>{label}</span>
+            <span className="muted small">{desc}</span>
+          </label>
+        ))}
+
+        {hybridMode !== "off" && (
+          <div style={{ marginTop: 10 }}>
+            <SliderRow
+              label="Баланс: смысл ↔ слова"
+              display={`${Math.round(hybridWeight * 100)}% смысла`}
+              tooltip="Доля смыслового поиска в итоговом весе; остальное — точные слова"
+              min={0}
+              max={1}
+              step={0.05}
+              value={hybridWeight}
+              onChange={setHybridWeight}
+              onCommit={(v) => {
+                if (config && v !== config.retrieval.hybrid.weight) {
+                  void patch({ retrieval: { hybrid: { weight: v } } });
+                }
+              }}
+              hint="100% — решают только векторы, 0% — только точные слова. 60% — разумный старт."
+            />
+          </div>
+        )}
+
+        <div className="hint" style={{ marginTop: 6 }}>
+          Как проверить, что работает:
+        </div>
+        <ol className="muted small" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
+          <li>
+            Точное имя или редкий термин: введи его одним словом и сравни «Выключен» и «B» —
+            гибрид должен поднять куски с этим словом.
+          </li>
+          <li>
+            Перефраз: спроси своими словами, не используя слов из документов. Тут обычно
+            выигрывает чистый смысл.
+          </li>
+          <li>Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.</li>
+        </ol>
       </div>
 
       {/* --- Раскрытая плитка целиком (модалка) --- */}
@@ -349,7 +446,9 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               </div>
             </div>
             <div className="modal-foot">
-              <span className="crumb">{opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}</span>
+              <span className="crumb">
+                {opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}
+              </span>
               <button className="btn small" onClick={() => setOpenIndex(null)}>
                 Закрыть
               </button>

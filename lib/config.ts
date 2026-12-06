@@ -63,6 +63,7 @@ export function defaultConfig(): AppConfig {
       limit: 6,
       minScore: 0.3,
       smartCutoff: { enabled: false, relativeRatio: 0.7, absoluteGap: 0.1 },
+      hybrid: { mode: "off", weight: 0.6 },
     },
     // Журнал индексаций: 200 последних прогонов, по возрасту не чистим
     // (пользователь сам решает, ввести ли самоочистку).
@@ -110,6 +111,7 @@ export async function loadConfig(): Promise<AppConfig> {
         ...def.retrieval,
         ...parsed.retrieval,
         smartCutoff: { ...def.retrieval.smartCutoff, ...parsed.retrieval?.smartCutoff },
+        hybrid: { ...def.retrieval.hybrid, ...parsed.retrieval?.hybrid },
       },
       history: { ...def.history, ...parsed.history },
       exportSettings: { ...def.exportSettings, ...parsed.exportSettings },
@@ -173,6 +175,7 @@ export function mergeConfig(
       ...current.retrieval,
       ...patch.retrieval,
       smartCutoff: { ...current.retrieval.smartCutoff, ...patch.retrieval?.smartCutoff },
+      hybrid: { ...current.retrieval.hybrid, ...patch.retrieval?.hybrid },
     },
     history: { ...current.history, ...patch.history },
     exportSettings: { ...current.exportSettings, ...patch.exportSettings },

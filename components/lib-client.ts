@@ -50,6 +50,7 @@ export interface ConfigResponse {
     limit: number;
     minScore: number;
     smartCutoff: { enabled: boolean; relativeRatio: number; absoluteGap: number };
+    hybrid: { mode: "off" | "a" | "b"; weight: number };
   };
   history: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
   exportSettings: {
@@ -109,14 +110,25 @@ export interface SearchResponse {
   /** Коллекция, в которой реально искали. */
   collection: string;
   dim: number;
+  /** Какой гибридный режим применился. */
+  hybrid: "off" | "a" | "b";
   /** Лучший вес среди кандидатов (до отсечки) — видно, насколько запрос вообще попал. */
   maxScore: number;
+  /** Лучший словесный вес (0..1) в гибридном режиме. */
+  maxLexical: number;
   /** Эффективная отсечка, которая применилась к выдаче. */
   cutoff: number;
   /** Сколько кандидатов отсеялось. */
   dropped: number;
+  /** Заметка сервера (например, что полнотекстовый поиск недоступен). */
+  note?: string;
   results: {
+    /** Итоговый вес (по нему сортировка и отсечка). */
     score: number;
+    /** Чистый смысловой вес (косинус). */
+    denseScore: number;
+    /** Словесный вес (BM25, нормализованный 0..1). */
+    lexicalScore: number;
     text: string;
     source: string;
     relPath: string;

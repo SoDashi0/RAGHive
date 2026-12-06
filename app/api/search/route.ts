@@ -1,11 +1,15 @@
 // =============================================================================
-// app/api/search/route.ts — семантический поиск по базе (GET ?q=...&limit=&source=).
+// app/api/search/route.ts — семантический (и гибридный) поиск по базе.
+// GET ?q=...&limit=&source=&collection=
+//
 // Это тот самый инструмент, которым пользуется и песочница в UI,
 // и MCP-сервер для opencode — одна и та же логика, одинаковые результаты.
 //
-// Порог и умная отсечка берутся из настроек (вкладка «Поиск»), поэтому
-// настройка влияет и на то, что вставляет себе opencode через MCP.
-// limit можно переопределить параметром запроса (так делает MCP-агент).
+// Режимы из настроек (вкладка «Поиск»):
+//   off — только смысл (векторы);
+//   a   — плюс лексическое переранжирование найденных кусков (BM25, быстро);
+//   b   — плюс полнотекстовый поиск по всей коллекции в Qdrant (качественнее).
+// Порог и умная отсечка применяются к итоговому весу.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -13,8 +17,21 @@ import { loadConfig } from "@/lib/config";
 import { getEmbedder } from "@/lib/embeddings";
 import { QdrantClient } from "@/lib/qdrant";
 import { clamp, filterByCutoff } from "@/lib/retrieval";
+import { bm25Scores, fuseScores, normalizeScores, rawTokens } from "@/lib/hybrid";
 
 export const dynamic = "force-dynamic";
+
+/** Коллекции, у которых мы уже проверили/создали текстовый индекс (кэш на процесс). */
+const textIndexReady = new Set<string>();
+
+/** Один раз на коллекцию создаём полнотекстовый индекс по payload.text. */
+async function ensureTextIndex(qdrant: QdrantClient, collection: string): Promise<void> {
+  if (textIndexReady.has(collection)) return;
+  if (!(await qdrant.hasPayloadIndex(collection, "text"))) {
+    await qdrant.createPayloadTextIndex(collection, "text");
+  }
+  textIndexReady.add(collection);
+}
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -29,9 +46,9 @@ export async function GET(req: Request) {
   try {
     const config = await loadConfig();
     const embedder = getEmbedder(config);
+    const hybrid = config.retrieval.hybrid;
 
-    // Вектор запроса считаем ТЕМ ЖЕ эмбеддером, что индексировал базу —
-    // иначе сравнивать векторы бессмысленно (разные пространства).
+    // Вектор запроса считаем ТЕМ ЖЕ эмбеддером, что индексировал базу.
     const [vector] = await embedder.embed([query]);
 
     // Лимит: параметр запроса важнее настройки, но не выходим за 1..100.
@@ -41,8 +58,7 @@ export async function GET(req: Request) {
 
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-    // Коллекция: по умолчанию настроенная в консоли, но можно выбрать другую
-    // (вкладка «Поиск»). Несуществующую не принимаем.
+    // Коллекция: по умолчанию настроенная в консоли, но можно выбрать другую.
     let collection = config.qdrant.collection;
     if (collectionParam) {
       const available = await qdrant.listCollections();
@@ -55,20 +71,101 @@ export async function GET(req: Request) {
       collection = collectionParam;
     }
 
-    // Берём top-limit БЕЗ порога: так видно лучший вес и сколько отсеяно
-    // (а не молча пустую выдачу от Qdrant).
-    const hits = await qdrant.searchPoints(collection, vector, limit, source || undefined);
-    const { maxScore, cutoff, kept, dropped } = filterByCutoff(hits, config.retrieval);
+    // В гибридном режиме берём больше кандидатов: переранжированию нужно из чего выбирать.
+    const candidateLimit =
+      hybrid.mode === "off" ? limit : Math.min(100, Math.max(40, limit * 5));
+
+    // Берём top-N БЕЗ порога: так видно лучший вес и сколько отсеяно.
+    const dense = await qdrant.searchPoints(collection, vector, candidateLimit, source || undefined);
+    const maxScore = dense.length ? Math.max(...dense.map((hit) => hit.score)) : 0;
+
+    // Кандидаты: id -> payload + смысловой вес (словесный вес появится в гибриде).
+    const candidates = new Map<string, { payload: Record<string, unknown>; denseScore: number }>();
+    for (const hit of dense) candidates.set(hit.id, { payload: hit.payload, denseScore: hit.score });
+
+    let keywordNote: string | undefined;
+
+    // Режим B: добавляем точки, найденные по точным словам через полнотекстовый индекс.
+    if (hybrid.mode === "b") {
+      try {
+        await ensureTextIndex(qdrant, collection);
+        // По одному токену за запрос: не зависим от трактовки MatchText.
+        // Здесь БЕЗ стемминга: текстовый индекс Qdrant хранит слова как есть.
+        const tokens = [...new Set(rawTokens(query))].slice(0, 4);
+        for (const token of tokens) {
+          const points = await qdrant.scrollByText(collection, token, 15, source || undefined);
+          for (const point of points) {
+            const id = String(point.id);
+            if (!candidates.has(id)) {
+              candidates.set(id, { payload: point.payload ?? {}, denseScore: 0 });
+            }
+          }
+        }
+      } catch (err) {
+        // Текстовый префетч не должен валить весь поиск: работаем как режим A.
+        keywordNote = `полнотекстовый поиск недоступен: ${(err as Error).message}`;
+      }
+    }
+
+    // Сборка итоговых весов.
+    const list = [...candidates.entries()];
+    let maxLexical = 0;
+    let scored: {
+      id: string;
+      payload: Record<string, unknown>;
+      denseScore: number;
+      lexicalScore: number;
+      score: number;
+    }[];
+
+    if (hybrid.mode === "off") {
+      scored = list.map(([id, c]) => ({
+        id,
+        payload: c.payload,
+        denseScore: c.denseScore,
+        lexicalScore: 0,
+        score: c.denseScore,
+      }));
+    } else {
+      const lexicalRaw = bm25Scores(
+        query,
+        list.map(([, c]) => String(c.payload.text ?? "")),
+      );
+      const lexical = normalizeScores(lexicalRaw);
+      maxLexical = lexical.length ? Math.max(...lexical) : 0;
+      const fused = fuseScores(
+        list.map(([, c]) => c.denseScore),
+        lexical,
+        hybrid.weight,
+      );
+      scored = list.map(([id, c], i) => ({
+        id,
+        payload: c.payload,
+        denseScore: c.denseScore,
+        lexicalScore: lexical[i],
+        score: fused[i],
+      }));
+      scored.sort((a, b) => b.score - a.score);
+    }
+
+    // Сначала окно top-limit, потом отсечка — как и в обычном режиме.
+    const windowed = scored.slice(0, limit);
+    const { cutoff, kept, dropped } = filterByCutoff(windowed, config.retrieval);
 
     return NextResponse.json({
       query,
       collection,
       dim: vector.length,
+      hybrid: hybrid.mode,
       maxScore,
+      maxLexical,
       cutoff,
       dropped,
+      ...(keywordNote ? { note: keywordNote } : {}),
       results: kept.map((hit) => ({
         score: hit.score,
+        denseScore: hit.denseScore,
+        lexicalScore: hit.lexicalScore,
         text: String(hit.payload.text ?? ""),
         source: String(hit.payload.source ?? ""),
         relPath: String(hit.payload.rel_path ?? ""),

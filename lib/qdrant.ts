@@ -249,4 +249,44 @@ export class QdrantClient {
     } while (offset !== null);
     return total;
   }
+
+  /** Есть ли индекс по payload-полю (нужен для полнотекстового поиска). */
+  async hasPayloadIndex(name: string, field: string): Promise<boolean> {
+    const data = await this.request<any>("GET", `/collections/${encodeURIComponent(name)}`);
+    return Boolean(data?.result?.payload_schema?.[field]);
+  }
+
+  /** Создать полнотекстовый индекс по payload-полю (один раз на коллекцию). */
+  async createPayloadTextIndex(name: string, field: string): Promise<void> {
+    await this.request("PUT", `/collections/${encodeURIComponent(name)}/index?wait=true`, {
+      field_name: field,
+      field_schema: { type: "text", tokenizer: "word", lowercase: true, min_token_len: 2 },
+    });
+  }
+
+  /**
+   * Найти точки, где в поле text встречается токен (фильтр Qdrant, без вектора).
+   * По одному токену за запрос: так не зависим от того, как MatchText трактует
+   * строку из нескольких слов (ИЛИ / И).
+   */
+  async scrollByText(
+    name: string,
+    token: string,
+    limit: number,
+    source?: string,
+  ): Promise<QdrantRawPoint[]> {
+    const must: Record<string, unknown>[] = [{ key: "text", match: { text: token } }];
+    if (source) must.push({ key: "source", match: { value: source } });
+    const data = await this.request<any>(
+      "POST",
+      `/collections/${encodeURIComponent(name)}/points/scroll`,
+      {
+        limit,
+        with_payload: true,
+        with_vector: false,
+        filter: { must },
+      },
+    );
+    return data?.result?.points ?? [];
+  }
 }
