@@ -8,7 +8,7 @@
 
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   CollectionResponse,
   ConfigResponse,
@@ -74,10 +74,32 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
+  // --- Плавный переход между вкладками ---
+  // Сначала контент гаснет (150 мс), затем подменяется вкладка и он проявляется
+  // снова (ещё ~180 мс CSS-переходом). Итого ~0.33 с — как выдвижение меню.
+  const [fading, setFading] = useState(false);
+  const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function selectTab(id: string) {
+    if (id === tab) return; // уже открыта
+    if (fadeTimer.current) clearTimeout(fadeTimer.current);
+    setFading(true);
+    fadeTimer.current = setTimeout(() => {
+      setTab(id);
+      setFading(false);
+      fadeTimer.current = null;
+    }, 150);
+  }
+
+  // Не оставляем висящий таймер при размонтировании.
+  useEffect(() => () => {
+    if (fadeTimer.current) clearTimeout(fadeTimer.current);
+  }, []);
+
   return (
     <div className="app-shell">
       {/* --- Боковое меню: статичное, сворачивается по клику на соту --- */}
-      <Sidebar tab={tab} onSelect={setTab} />
+      <Sidebar tab={tab} onSelect={selectTab} />
 
       {/* --- Контент выбранной вкладки --- */}
       <main className="main-area">
@@ -103,23 +125,26 @@ export default function Home() {
             )}
           </div>
 
-          {tab === "setup" && <SetupTab onGo={setTab} />}
-          {tab === "overview" && (
-            <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={setTab} />
-          )}
-          {tab === "sources" && <SourcesTab config={config} reload={reload} />}
-          {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
-          {tab === "indexing" && (
-            <IndexingTab
-              status={status}
-              collection={collection}
-              config={config}
-              reloadStatus={reloadStatus}
-            />
-          )}
-          {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
-          {tab === "search" && <SearchTab config={config} reload={reload} />}
-          {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
+          {/* Контент вкладки: плавно гаснет и проявляется при переходе. */}
+          <div className={`tab-content ${fading ? "fading" : ""}`}>
+            {tab === "setup" && <SetupTab onGo={selectTab} />}
+            {tab === "overview" && (
+              <OverviewTab health={health} status={status} collection={collection} reload={reload} onGo={selectTab} />
+            )}
+            {tab === "sources" && <SourcesTab config={config} reload={reload} />}
+            {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
+            {tab === "indexing" && (
+              <IndexingTab
+                status={status}
+                collection={collection}
+                config={config}
+                reloadStatus={reloadStatus}
+              />
+            )}
+            {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
+            {tab === "search" && <SearchTab config={config} reload={reload} />}
+            {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
+          </div>
         </div>
 
         {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}

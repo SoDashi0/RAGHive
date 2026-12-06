@@ -245,6 +245,18 @@ body::before {
   margin: 0 auto;
 }
 
+/* Плавный переход между вкладками: контент гаснет и проявляется. */
+.tab-content {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.tab-content.fading {
+  opacity: 0;
+  transform: translateY(6px);
+}
+
 @media (max-width: 760px) {
   .sidebar {
     width: 64px;
