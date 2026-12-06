@@ -139,6 +139,12 @@ body::before {
   transition: opacity 0.2s ease;
 }
 
+.sidebar.collapsed .sidebar-logo {
+  justify-content: center;
+  gap: 0;
+  padding: 6px 0;
+}
+
 /* В свёрнутом виде остаются только иконки. */
 .sidebar.collapsed .sidebar-title,
 .sidebar.collapsed .sidebar-subtitle {
@@ -219,6 +225,8 @@ body::before {
 .sidebar.collapsed .nav-item {
   justify-content: center;
   padding: 10px 0;
+  /* Без gap: скрытая подпись больше не сдвигает иконку влево. */
+  gap: 0;
 }
 
 .sidebar.collapsed .nav-label {
@@ -274,6 +282,7 @@ body::before {
   .sidebar .nav-item {
     justify-content: center;
     padding: 10px 0;
+    gap: 0;
   }
   .main-area {
     padding: 16px 12px 90px;
