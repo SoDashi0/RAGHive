@@ -23,6 +23,7 @@ import { IndexingTab } from "@/components/tabs/IndexingTab";
 import { AutoIndexTab } from "@/components/tabs/AutoIndexTab";
 import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
+import { ImportProgress } from "@/components/ImportProgress";
 
 const TABS = [
   { id: "overview", label: "Обзор" },
@@ -130,6 +131,9 @@ export default function Home() {
       {tab === "auto" && <AutoIndexTab config={config} reload={reload} />}
       {tab === "search" && <SearchTab config={config} reload={reload} />}
       {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
+
+      {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
+      <ImportProgress />
     </div>
   );
 }

@@ -34,17 +34,14 @@ interface AnalyzeResponse {
   currentEmbedding: { provider: string; model: string };
 }
 
-interface ImportResult {
-  collections: string[];
-  pointsWritten: number;
-  filesImported: number;
-  filesFailed: number;
-  revectorizedChunks: number;
-  manifestUpdated: number;
-  errors: { file: string; message: string }[];
-}
-
-export function ImportModal({ onClose }: { onClose: () => void }) {
+export function ImportModal({
+  onClose,
+  onStarted,
+}: {
+  onClose: () => void;
+  /** Импорт запущен в фоне: окно можно закрыть, прогресс будет внизу справа. */
+  onStarted: () => void;
+}) {
   const fileInput = useRef<HTMLInputElement>(null);
 
   // --- Выбранные входы ---
@@ -69,7 +66,6 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
   // --- Запуск ---
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<ImportResult | null>(null);
 
   // Список коллекций нужен для выбора существующей цели.
   useEffect(() => {
@@ -131,7 +127,6 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     setError(null);
     setAnalysis(null);
     setPolicy(null);
-    setResult(null);
     try {
       setAnalysis(await postForm("analyze"));
     } catch (err) {
@@ -141,7 +136,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     }
   }
 
-  /** Шаг 2: залить. */
+  /** Шаг 2: запустить импорт в фоне. */
   async function run() {
     if (effectiveTarget === "new" && !newName.trim()) {
       setError("Впиши имя новой коллекции.");
@@ -157,9 +152,10 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
     }
     setRunning(true);
     setError(null);
-    setResult(null);
     try {
-      setResult(await postForm("run"));
+      await postForm("run");
+      // Работа ушла в фон: закрываем окно, следить будет маленькое окно внизу.
+      onStarted();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -446,7 +442,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
                 <button className="btn primary" onClick={() => void run()} disabled={running}>
                   {running ? <span className="spinner" /> : "Начать"}
                 </button>
-                {running && <span className="small muted">Заливаю… может занять время</span>}
+                {running && <span className="small muted">Запускаю…</span>}
               </div>
             </>
           )}
@@ -455,26 +451,6 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
             <p className="small" style={{ color: "var(--err)", marginBottom: 0 }}>
               {error}
             </p>
-          )}
-
-          {result && (
-            <div style={{ marginTop: 12 }}>
-              <h3 className="card-title">Готово</h3>
-              <p className="small muted" style={{ margin: "0 0 6px" }}>
-                Коллекции: <b>{result.collections.join(", ")}</b> · точек записано{" "}
-                <b>{result.pointsWritten}</b> · файлов {result.filesImported}
-                {result.filesFailed ? `, с ошибками ${result.filesFailed}` : ""}
-                {result.revectorizedChunks
-                  ? ` · перевекторизовано кусков ${result.revectorizedChunks}`
-                  : ""}
-                {result.manifestUpdated ? ` · манифест обновлён по ${result.manifestUpdated} файлам` : ""}
-              </p>
-              {result.errors.map((e, i) => (
-                <div key={i} className="small mono" style={{ color: "var(--err)", wordBreak: "break-word" }}>
-                  {e.file}: {e.message}
-                </div>
-              ))}
-            </div>
           )}
         </div>
         <div className="modal-foot">

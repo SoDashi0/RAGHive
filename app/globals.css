@@ -752,6 +752,22 @@ textarea.input {
   padding: 10px 14px !important;
 }
 
+/* ---------- Плавающее окно прогресса импорта ---------- */
+
+.import-float {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  width: 340px;
+  max-width: calc(100vw - 36px);
+  z-index: 60;
+  background: var(--panel);
+  border: 1px solid var(--gold-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
+}
+
 /* ---------- Прочее ---------- */
 
 .row {

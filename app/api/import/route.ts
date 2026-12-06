@@ -15,10 +15,10 @@ import { NextResponse } from "next/server";
 import fs from "fs/promises";
 import path from "path";
 import { loadConfig } from "@/lib/config";
-import { getEmbedder, resolveDim } from "@/lib/embeddings";
-import { QdrantClient } from "@/lib/qdrant";
+import { getEmbedder } from "@/lib/embeddings";
 import { getJob } from "@/lib/job";
-import { ImportOptions, parseImport, runImport, summarize } from "@/lib/importer";
+import { startImportJob } from "@/lib/import-job";
+import { ImportOptions, parseImport, summarize } from "@/lib/importer";
 
 export const dynamic = "force-dynamic";
 
@@ -83,21 +83,13 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Ни один файл не удалось разобрать" }, { status: 400 });
     }
 
-    // Размерность текущего эмбеддера нужна, только если что-то будет пересчитано.
-    const needsRevectorize =
-      parsed.some((f) => !f.withVectors) ||
-      (options.vectorPolicy === "revectorize" && parsed.some((f) => f.withVectors));
-    const currentDim = needsRevectorize ? await resolveDim(embedder) : 0;
-
-    const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
-    const result = await runImport({
-      qdrant,
-      embedder,
-      currentDim,
-      files: parsed,
-      options,
-    });
-    return NextResponse.json(result);
+    // Запускаем импорт в фоне: окно импорта можно закрыть, прогресс и
+    // пауза/отмена живут в маленьком окне (GET /api/import/status).
+    const started = startImportJob({ files: parsed, options, config });
+    if (!started.started) {
+      return NextResponse.json({ error: started.error }, { status: 409 });
+    }
+    return NextResponse.json({ started: true });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }

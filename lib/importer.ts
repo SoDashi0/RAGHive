@@ -20,10 +20,33 @@
 
 import crypto from "crypto";
 import path from "path";
-import { Embedder, embedInBatches } from "./embeddings";
+import { Embedder } from "./embeddings";
 import { QdrantClient, QdrantPoint } from "./qdrant";
 import { loadManifest, saveManifest } from "./manifest";
 import { Manifest } from "./types";
+
+/** Отмена импорта пользователем (отличаем от настоящей ошибки). */
+export class ImportCancelledError extends Error {
+  constructor() {
+    super("Импорт отменён");
+    this.name = "ImportCancelledError";
+  }
+}
+
+/** Хуки прогресса и паузы/отмены для фоновой задачи. */
+export interface ImportHooks {
+  /** Прогресс в «шагах работы»: куски при векторизации и куски при заливке. */
+  onProgress?: (p: {
+    phase: "start" | "embed" | "upsert";
+    file: string;
+    stepsDone: number;
+    stepsTotal: number;
+  }) => void;
+  /** Файл обработан (успешно или с ошибкой). */
+  onFileDone?: () => void;
+  /** Точка паузы/отмены: может подождать или бросить ImportCancelledError. */
+  checkpoint?: () => Promise<void>;
+}
 
 /** Один кусок после разбора файла. */
 export interface ParsedChunk {
@@ -191,8 +214,9 @@ export async function runImport(args: {
   currentDim: number;
   files: ParsedImport[];
   options: ImportOptions;
+  hooks?: ImportHooks;
 }): Promise<ImportResult> {
-  const { qdrant, embedder, currentDim, files, options } = args;
+  const { qdrant, embedder, currentDim, files, options, hooks } = args;
   const result: ImportResult = {
     collections: [],
     pointsWritten: 0,
@@ -245,33 +269,46 @@ export async function runImport(args: {
     for (const name of targets) await qdrant.deleteAllPoints(name);
   }
 
-  // --- 4. Файлы -------------------------------------------------------------
+  // --- 4. План работы: считаем шаги, чтобы прогресс был честным --------------
+  const plan = files.map((file) => {
+    const dim = finalDim(file);
+    const compatible = targets.filter((t) => collectionDims.get(t) === dim);
+    const needsEmbed = !(file.withVectors && options.vectorPolicy === "as-is");
+    const steps = compatible.length * file.chunks.length + (needsEmbed ? file.chunks.length : 0);
+    return { file, dim, compatible, needsEmbed, steps };
+  });
+  const stepsTotal = plan.reduce((sum, item) => sum + item.steps, 0);
+  let stepsDone = 0;
+  hooks?.onProgress?.({ phase: "start", file: "", stepsDone, stepsTotal });
+
   const manifest: Manifest | null = options.updateManifest ? await loadManifest() : null;
   const now = new Date().toISOString();
 
-  for (const file of files) {
-    const dim = finalDim(file);
-    const compatible = targets.filter((t) => collectionDims.get(t) === dim);
+  for (const { file, dim, compatible, needsEmbed } of plan) {
     if (!compatible.length) {
       result.errors.push({
         file: file.name,
         message: `размерность векторов ${dim || "?"} не совпадает ни с одной целевой коллекцией`,
       });
       result.filesFailed++;
+      hooks?.onFileDone?.();
       continue;
     }
 
     try {
-      let vectors: number[][];
-      if (file.withVectors && options.vectorPolicy === "as-is") {
-        vectors = file.chunks.map((c) => c.vector!);
-      } else {
-        vectors = await embedInBatches(
-          embedder,
-          file.chunks.map((c) => c.text),
-          32,
-        );
+      // --- Векторы: из файла или считаем пачками (между пачками можно встать на паузу)
+      const vectors: number[][] = [];
+      if (needsEmbed) {
+        for (let i = 0; i < file.chunks.length; i += 32) {
+          await hooks?.checkpoint?.();
+          const batch = file.chunks.slice(i, i + 32);
+          vectors.push(...(await embedder.embed(batch.map((c) => c.text))));
+          stepsDone += batch.length;
+          hooks?.onProgress?.({ phase: "embed", file: file.name, stepsDone, stepsTotal });
+        }
         result.revectorizedChunks += file.chunks.length;
+      } else {
+        for (const chunk of file.chunks) vectors.push(chunk.vector!);
       }
 
       const points: QdrantPoint[] = file.chunks.map((chunk, i) => ({
@@ -287,11 +324,19 @@ export async function runImport(args: {
         },
       }));
 
+      // --- Заливка: по 128 точек на коллекцию, тоже с точками паузы/отмены
       for (const target of compatible) {
-        await qdrant.upsertPoints(target, points);
+        for (let i = 0; i < points.length; i += 128) {
+          await hooks?.checkpoint?.();
+          const batch = points.slice(i, i + 128);
+          await qdrant.upsertPoints(target, batch);
+          stepsDone += batch.length;
+          hooks?.onProgress?.({ phase: "upsert", file: file.name, stepsDone, stepsTotal });
+        }
         result.pointsWritten += points.length;
       }
       result.filesImported++;
+      hooks?.onFileDone?.();
 
       // Манифест: группируем куски по исходному файлу на диске.
       if (manifest) {
@@ -317,8 +362,11 @@ export async function runImport(args: {
         }
       }
     } catch (err) {
+      // Отмена — не «ошибка файла»: пробрасываем наверх, чтобы задача стала cancelled.
+      if (err instanceof ImportCancelledError) throw err;
       result.errors.push({ file: file.name, message: (err as Error).message });
       result.filesFailed++;
+      hooks?.onFileDone?.();
     }
   }
 

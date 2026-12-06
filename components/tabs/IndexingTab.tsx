@@ -795,7 +795,12 @@ export function IndexingTab({
       )}
 
       {/* Окно импорта чанков. */}
-      {importOpen && <ImportModal onClose={() => setImportOpen(false)} />}
+      {importOpen && (
+        <ImportModal
+          onClose={() => setImportOpen(false)}
+          onStarted={() => setImportOpen(false)}
+        />
+      )}
     </div>
   );
 }
