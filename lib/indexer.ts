@@ -43,6 +43,19 @@ async function walkSource(source: AppConfig["sources"][number]): Promise<FoundFi
   const found: FoundFile[] = [];
   const exts = new Set(source.extensions.map((e) => e.toLowerCase()));
 
+  // Источник-файл: берём ровно его, без фильтров расширений и исключений
+  // (пользователь выбрал его явно).
+  try {
+    const stat = await fs.stat(source.path);
+    if (stat.isFile()) {
+      return stat.size > MAX_FILE_BYTES
+        ? []
+        : [{ abs: source.path, rel: path.basename(source.path), size: stat.size }];
+    }
+  } catch {
+    return []; // файла/папки нет — тихо ничего не индексируем
+  }
+
   async function walk(dir: string): Promise<void> {
     let entries;
     try {

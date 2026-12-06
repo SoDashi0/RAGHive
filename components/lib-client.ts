@@ -36,6 +36,7 @@ export interface ConfigResponse {
   sources: {
     id: string;
     path: string;
+    kind?: "folder" | "file";
     extensions: string[];
     excludeDirPrefixes: string[];
   }[];

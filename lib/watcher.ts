@@ -179,9 +179,14 @@ export async function syncAutoIndex(config?: AppConfig): Promise<void> {
   }
   for (const source of cfg.sources) {
     try {
-      const watcher = fs.watch(source.path, { recursive: true }, (_event, filename) => {
-        const rel = filename ? String(filename) : "";
-        if (!isRelevant(source, rel)) return;
+      // Папку слушаем рекурсивно, один файл — просто как файл.
+      const isDir = fs.statSync(source.path).isDirectory();
+      const watcher = fs.watch(source.path, isDir ? { recursive: true } : {}, (_event, filename) => {
+        if (isDir) {
+          const rel = filename ? String(filename) : "";
+          if (!isRelevant(source, rel)) return;
+        }
+        // Для источника-файла любое событие важно: он выбран явно.
         onFileChanged();
       });
       watcher.on("error", (err) => {
