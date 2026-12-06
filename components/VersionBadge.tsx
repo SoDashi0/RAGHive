@@ -121,7 +121,7 @@ export function VersionBadge() {
         onClick={() => void check()}
         disabled={busy !== null}
       >
-        {busy === "check" ? <span className="spinner" /> : "Обновить RAGHive"}
+        {busy === "check" ? <span className="spinner" /> : "Обновиться"}
       </button>
 
       {info && (

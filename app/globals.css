@@ -761,9 +761,9 @@ textarea.input {
   z-index: 55;
   display: flex;
   flex-direction: column;
-  align-items: stretch;
+  align-items: center;
   gap: 6px;
-  /* Ширина — по самой широкой кнопке (обычно «Обновить RAGHive»). */
+  /* Ширина определяется кнопкой и НЕ меняется от сообщений (см. .version-info). */
   width: fit-content;
   max-width: 320px;
   padding: 8px 10px;
@@ -772,6 +772,7 @@ textarea.input {
   border-radius: 10px;
   backdrop-filter: blur(4px);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+  text-align: center;
 }
 
 /* Версия кликабельна: клик скрывает сообщение проверки. */
@@ -783,13 +784,15 @@ textarea.input {
   font-family: var(--mono);
   color: var(--gold-2);
   cursor: pointer;
-  align-self: flex-start;
-  text-align: left;
+  text-align: center;
 }
 
-/* Сообщение проверки: плавно съезжает вниз и сворачивается. */
+/* Сообщение проверки: плавно съезжает вниз и сворачивается.
+   width:0 + min-width:100% — не расширяет плашку, а переносится внутри неё. */
 .version-info {
   overflow: hidden;
+  width: 0;
+  min-width: 100%;
   max-height: 160px;
   opacity: 1;
   transform: translateY(0);
