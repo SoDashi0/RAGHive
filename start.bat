@@ -1,11 +1,11 @@
 @echo off
 chcp 65001 > nul
-title OpenRAG - запуск
+title RAGHive - запуск
 setlocal
 cd /d "%~dp0"
 
 echo ============================================================
-echo   OpenRAG - запуск окружения
+echo   RAGHive - запуск окружения
 echo   Папка: %CD%
 echo ============================================================
 echo.

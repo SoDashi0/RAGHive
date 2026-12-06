@@ -252,7 +252,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               <div className="hint">В конфиг будет добавлено (старый файл сохранится как .bak):</div>
               <pre className="terminal" style={{ maxHeight: 140, margin: 0 }}>{`"mcp": {
   "servers": {
-    "openrag": {
+    "raghive": {
       "type": "local",
       "command": ["node", "<путь>\\\\mcp\\\\search.mjs"],
       "enabled": true

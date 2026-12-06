@@ -142,7 +142,7 @@ function entryText(entry: Record<string, unknown>, indent: string): string {
 }
 
 /**
- * Вставить или обновить mcp.servers["openrag"] в JSONC-тексте,
+ * Вставить или обновить mcp.servers["raghive"] в JSONC-тексте,
  * НЕ трогая комментарии и остальной файл.
  * Бросает понятную ошибку, если структура файла неожиданная.
  */
@@ -158,7 +158,7 @@ export function upsertMcpServerJsonc(
     if (last < 0) throw new Error("конфиг не похож на JSON-объект");
     const head = raw.slice(0, last).trimEnd();
     const comma = head.endsWith("{") || head.endsWith(",") ? "" : ",";
-    const body = `\n  "mcp": {\n    "servers": {\n      "openrag": ${entryText(entry, "      ")}\n    }\n  }`;
+    const body = `\n  "mcp": {\n    "servers": {\n      "raghive": ${entryText(entry, "      ")}\n    }\n  }`;
     return head + comma + body + "\n" + raw.slice(last);
   }
 
@@ -172,7 +172,7 @@ export function upsertMcpServerJsonc(
   if (serversPos < 0) {
     const insertAt = mcpPos + 1;
     const empty = raw.slice(insertAt).trimStart().startsWith("}");
-    const snippet = `\n    "servers": {\n      "openrag": ${entryText(entry, "      ")}\n    }${empty ? "\n  " : ","}`;
+    const snippet = `\n    "servers": {\n      "raghive": ${entryText(entry, "      ")}\n    }${empty ? "\n  " : ","}`;
     return raw.slice(0, insertAt) + snippet + raw.slice(insertAt);
   }
 
@@ -180,18 +180,18 @@ export function upsertMcpServerJsonc(
   const serversEnd = findMatchingBrace(raw, serversPos);
   if (serversEnd < 0) throw new Error("не удалось найти конец mcp.servers");
 
-  const existingPos = findKey(raw, "openrag", serversPos, serversEnd);
+  const existingPos = findKey(raw, "raghive", serversPos, serversEnd);
 
   // --- запись уже есть: заменяем значение целиком ---
   if (existingPos >= 0) {
     const valueEnd = raw[existingPos] === "{" ? findMatchingBrace(raw, existingPos) : -1;
-    if (valueEnd < 0) throw new Error("существующая запись openrag не в формате объекта");
+    if (valueEnd < 0) throw new Error("существующая запись raghive не в формате объекта");
     return raw.slice(0, existingPos) + entryText(entry, "      ") + raw.slice(valueEnd + 1);
   }
 
   // --- записи нет: вставляем в начало servers ---
   const insertAt = serversPos + 1;
   const empty = raw.slice(insertAt).trimStart().startsWith("}");
-  const snippet = `\n      "openrag": ${entryText(entry, "      ")}${empty ? "\n    " : ","}`;
+  const snippet = `\n      "raghive": ${entryText(entry, "      ")}${empty ? "\n    " : ","}`;
   return raw.slice(0, insertAt) + snippet + raw.slice(insertAt);
 }

@@ -81,7 +81,7 @@ export async function inspectCleanupTargets(paths: string[]): Promise<CleanupTar
 
 /**
  * Защита от катастрофы: удалять можно только достаточно глубокую папку.
- * Отказ будет при: корне диска, самом проекте OpenRAG, папке-предке проекта.
+ * Отказ будет при: корне диска, самом проекте RAGHive, папке-предке проекта.
  */
 function assertSafeTarget(raw: string): string {
   const target = path.resolve(raw);
@@ -91,7 +91,7 @@ function assertSafeTarget(raw: string): string {
   }
   const cwd = process.cwd();
   if (target === cwd || cwd.startsWith(target + path.sep)) {
-    throw new Error("эта папка содержит сам проект OpenRAG — отказ");
+    throw new Error("эта папка содержит сам проект RAGHive — отказ");
   }
   const depth = target
     .slice(parsed.root.length)

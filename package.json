@@ -1,6 +1,6 @@
 {
-  "name": "openrag",
-  "version": "0.5.0",
+  "name": "raghive",
+  "version": "0.6.0",
   "private": true,
   "description": "Локальная консоль RAG: индексация папок в Qdrant с выбором эмбеддера (локальный Ollama или API-ключ) + веб-интерфейс + MCP-сервер для opencode.",
   "scripts": {
