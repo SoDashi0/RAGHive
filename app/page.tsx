@@ -25,6 +25,7 @@ import { AutoIndexTab } from "@/components/tabs/AutoIndexTab";
 import { SearchTab } from "@/components/tabs/SearchTab";
 import { SettingsTab } from "@/components/tabs/SettingsTab";
 import { ImportProgress } from "@/components/ImportProgress";
+import { VersionBadge } from "@/components/VersionBadge";
 
 const TABS = [
   { id: "setup", label: "Начало" },
@@ -147,6 +148,9 @@ export default function Home() {
 
       {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
       <ImportProgress />
+
+      {/* Плашка версии и обновления — фиксированная, в левом нижнем углу. */}
+      <VersionBadge />
     </div>
   );
 }
