@@ -54,26 +54,52 @@ export async function findOpenCodeProcesses(): Promise<OpenCodeProcess[]> {
   }
 }
 
-/** Закрыть все найденные процессы opencode (деревом: Electron плодит дочерние). */
+/**
+ * Закрыть все найденные процессы opencode (деревом: Electron плодит дочерние).
+ *
+ * Тонкость: убив главный процесс с /T, дочерние умирают сами, и следующий
+ * taskkill по их PID отвечает «не удалось найти процесс». Это НЕ ошибка.
+ * Поэтому после попыток проверяем живость ИМЕННО этих PID, а не текст ошибки.
+ */
 export async function closeOpenCode(
   processes: OpenCodeProcess[],
 ): Promise<{ closed: number; failed: { pid: number; message: string }[] }> {
-  const result: { closed: number; failed: { pid: number; message: string }[] } = {
-    closed: 0,
-    failed: [],
-  };
-  for (const pid of [...new Set(processes.map((p) => p.pid))]) {
+  const pids = [...new Set(processes.map((p) => p.pid))];
+
+  for (const pid of pids) {
+    if (!isAlive(pid)) continue; // уже мёртв (убит вместе с родителем)
     try {
       await run("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true });
-      result.closed++;
-    } catch (err) {
-      const message = String((err as Error).message);
-      // Процесс уже умер сам (дерево убили раньше) — это не ошибка.
-      if (/not found|не найден/i.test(message)) continue;
-      result.failed.push({ pid, message });
+    } catch {
+      // Причину не разбираем: ниже проверим по факту, жив ли он.
     }
   }
-  return result;
+
+  // Завершение процесса асинхронное: даём Windows до ~1 секунды.
+  let survivors = pids.filter(isAlive);
+  for (let i = 0; i < 3 && survivors.length; i++) {
+    await sleep(400);
+    survivors = survivors.filter(isAlive);
+  }
+
+  return {
+    closed: pids.length - survivors.length,
+    failed: survivors.map((pid) => ({ pid, message: "процесс всё ещё работает" })),
+  };
+}
+
+/** Жив ли процесс с таким PID (проверка без убийства, signal 0). */
+function isAlive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
