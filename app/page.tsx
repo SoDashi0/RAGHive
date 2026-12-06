@@ -234,7 +234,8 @@ export default function Home() {
       {/* --- Боковое меню: статичное, сворачивается по клику на соту --- */}
       <Sidebar tab={tab} onSelect={selectTab} />
 
-      {/* Отступ меню -> контент: тянется мышкой. */}
+      {/* Отступ меню -> контент: пустое место, а ручка прилеплена к контенту. */}
+      <div className="layout-spacer" style={{ width: leftGap }} />
       <DragHandle
         className="gap-handle"
         title="Потяни: отступ между меню и контентом"
@@ -344,9 +345,9 @@ export default function Home() {
       />
 
       {/* Лог виден на всех вкладках. */}
-      <LogDock log={status?.log ?? []} width={logWidth} marginRight={rightGap} />
+      <LogDock log={status?.log ?? []} width={logWidth} marginRight={0} />
 
-      {/* Отступ лога от правого края: тянется мышкой. */}
+      {/* Отступ лога от правого края: ручка прилеплена к логу, место — за ней. */}
       <DragHandle
         className="gap-handle"
         title="Потяни: отступ лога от края"
@@ -357,6 +358,7 @@ export default function Home() {
         onChange={setRightGap}
         onCommit={saveLayout}
       />
+      <div className="layout-spacer" style={{ width: rightGap }} />
 
       {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
       <ImportProgress />

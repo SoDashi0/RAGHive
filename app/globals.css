@@ -1162,19 +1162,25 @@ textarea.input {
   background: var(--gold-border);
 }
 
-/* Лог: sticky-колонка справа на всю высоту экрана, видна на всех вкладках. */
+/* Лог: обычный закруглённый блок, sticky справа, виден на всех вкладках. */
 .log-dock {
   flex: none;
   position: sticky;
-  top: 0;
-  height: 100vh;
+  top: 16px;
+  height: calc(100vh - 32px);
+  margin-top: 16px;
   display: flex;
   flex-direction: column;
-  padding: 16px 12px;
-  border-left: 1px solid var(--border);
-  background: rgba(15, 15, 19, 0.6);
-  backdrop-filter: blur(6px);
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--panel);
   overflow: hidden;
+}
+
+/* Пустое место для регулируемых отступов (сама ручка — .drag-handle). */
+.layout-spacer {
+  flex: none;
 }
 
 .log-dock-terminal {
@@ -1192,6 +1198,9 @@ textarea.input {
   .drag-handle {
     display: none;
   }
+  .layout-spacer {
+    width: 0 !important;
+  }
   .app-shell {
     flex-wrap: wrap;
   }
@@ -1202,9 +1211,8 @@ textarea.input {
     position: static;
     width: 100% !important;
     height: 320px;
-    margin: 0 !important;
-    border-left: none;
-    border-top: 1px solid var(--border);
+    margin: 10px 0;
+    border-left: 1px solid var(--border);
   }
 }
 
