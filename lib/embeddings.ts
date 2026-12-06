@@ -6,12 +6,14 @@
 // mock, завтра ты можешь довайбкодить любой другой — добавляется один кейс ниже.
 //
 // Три провайдера:
-//   ollama — локально, POST {base}/api/embed {model, input:[...]} -> {embeddings:[[..]]}
-//   openai — OpenAI-совместимый POST {base}/embeddings {model, input} -> {data:[{embedding}]}
-//            (OpenAI, Voyage, Jina, Gemini compat, LM Studio, vLLM, llama-swap...)
+//   ollama («локальный сервер») — сначала нативный POST {base}/api/embed
+//            (Ollama), при 404 пробуем OpenAI-совместимый {base}/v1/embeddings
+//            (vLLM, LM Studio, llama.cpp и т.п.) -> {data:[{embedding}]}
+//   openai («облачный API»)    — OpenAI-совместимый POST {base}/embeddings
+//            (OpenAI, Voyage, Jina, Gemini compat, ...)
 //   mock   — детерминированный вектор из sha256(текста), без сети.
 //            Нужен, чтобы проверить ВЕСЬ пайплайн (чанкование, Qdrant, поиск),
-//            не тратя ключей и не требуя Ollama. Смысла в векторах нет.
+//            не тратя ключей и не требуя локального сервера. Смысла в векторах нет.
 // =============================================================================
 
 import crypto from "crypto";
@@ -71,30 +73,57 @@ function normalize(vec: number[]): number[] {
   return vec.map((v) => v / norm);
 }
 
-/** Провайдер Ollama. */
-class OllamaEmbedder implements Embedder {
+/**
+ * Провайдер «локальный сервер».
+ * Понимает и Ollama (/api/embed), и любой OpenAI-совместимый сервер
+ * (vLLM, LM Studio, llama.cpp): при 404 от /api/embed пробует /v1/embeddings.
+ */
+class LocalEmbedder implements Embedder {
   readonly providerId = "ollama";
   constructor(private config: AppConfig) {}
   get model() {
     return this.config.embedding.ollama.model;
   }
   get dim() {
-    // Размерность Ollama узнаём только фактически: после первого запроса.
-    // Поэтому dim объявлен здесь как «заполняется при первом embed» через кеш.
     if (this._dim) return this._dim;
-    throw new Error("Размерность Ollama ещё неизвестна — сначала вызовите probeDim()");
+    throw new Error("Размерность ещё неизвестна — сначала вызовите probeDim()");
   }
   private _dim?: number;
+
+  /** Разбор ответа OpenAI-совместимого /embeddings. */
+  private static parseOpenAI(data: any, texts: string[]): number[][] {
+    const items = data?.data;
+    if (!Array.isArray(items) || items.length !== texts.length) {
+      throw new Error(`Сервер вернул неожиданный формат: ${JSON.stringify(data).slice(0, 200)}`);
+    }
+    // Некоторые API возвращают куски не по порядку — сортируем по index.
+    items.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
+    return items.map((it: any) => it.embedding as number[]);
+  }
+
   async embed(texts: string[]): Promise<number[][]> {
     const { baseUrl, model } = this.config.embedding.ollama;
-    const data = await postJson(`${baseUrl.replace(/\/+$/, "")}/api/embed`, {
-      model,
-      input: texts,
-    });
-    const vectors = data?.embeddings;
-    if (!Array.isArray(vectors) || vectors.length !== texts.length) {
-      throw new Error(`Ollama вернула неожиданный формат ответа: ${JSON.stringify(data).slice(0, 200)}`);
+    const base = baseUrl.replace(/\/+$/, "");
+    let vectors: number[][];
+
+    try {
+      // Нативный путь Ollama.
+      const data = await postJson(`${base}/api/embed`, { model, input: texts });
+      const emb = data?.embeddings;
+      if (!Array.isArray(emb) || emb.length !== texts.length) {
+        throw new Error(
+          `Ollama вернула неожиданный формат ответа: ${JSON.stringify(data).slice(0, 200)}`,
+        );
+      }
+      vectors = emb;
+    } catch (err) {
+      // Не Ollama (vLLM / LM Studio / llama.cpp): /api/embed даёт 404.
+      if (!/HTTP 404/.test((err as Error).message)) throw err;
+      const apiBase = base.endsWith("/v1") ? base : `${base}/v1`;
+      const data = await postJson(`${apiBase}/embeddings`, { model, input: texts });
+      vectors = LocalEmbedder.parseOpenAI(data, texts);
     }
+
     if (!this._dim) this._dim = vectors[0].length;
     return vectors.map(normalize);
   }
@@ -173,7 +202,7 @@ class MockEmbedder implements Embedder {
 export function getEmbedder(config: AppConfig): Embedder {
   switch (config.embedding.provider) {
     case "ollama":
-      return new OllamaEmbedder(config);
+      return new LocalEmbedder(config);
     case "openai":
       return new OpenAIEmbedder(config);
     case "mock":
@@ -190,7 +219,7 @@ export function getEmbedder(config: AppConfig): Embedder {
  */
 export async function resolveDim(embedder: Embedder): Promise<number> {
   if (embedder.providerId === "mock") return embedder.dim;
-  return (embedder as OllamaEmbedder | OpenAIEmbedder).probeDim();
+  return (embedder as LocalEmbedder | OpenAIEmbedder).probeDim();
 }
 
 /** Нарезка текстов на батчи с прогрессом — чтобы UI видел движение. */

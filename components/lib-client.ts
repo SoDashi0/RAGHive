@@ -24,6 +24,13 @@ export interface ConfigResponse {
     ollama: { baseUrl: string; model: string };
     openai: { baseUrl: string; apiKey: string; model: string };
     mock: { dim: number };
+    savedConnections: {
+      id: string;
+      name: string;
+      provider: "ollama" | "openai" | "mock";
+      baseUrl: string;
+      model: string;
+    }[];
   };
   chunking: { size: number; overlap: number };
   sources: {
@@ -115,6 +122,13 @@ export interface SearchResponse {
     chunkIndex: number;
     indexedAt: string;
   }[];
+}
+
+/** Ответ POST /api/embeddings/models. */
+export interface ModelsResponse {
+  models: string[];
+  via: "ollama" | "openai" | "mock" | null;
+  error?: string;
 }
 
 /** Ответ GET /api/collection. */

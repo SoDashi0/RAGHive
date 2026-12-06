@@ -41,6 +41,7 @@ export function defaultConfig(): AppConfig {
         model: "text-embedding-3-small",
       },
       mock: { dim: 256 },
+      savedConnections: [],
     },
     chunking: { size: 1000, overlap: 100 },
     sources: [],
@@ -87,6 +88,9 @@ export async function loadConfig(): Promise<AppConfig> {
         ollama: { ...def.embedding.ollama, ...parsed.embedding?.ollama },
         openai: { ...def.embedding.openai, ...parsed.embedding?.openai },
         mock: { ...def.embedding.mock, ...parsed.embedding?.mock },
+        savedConnections: Array.isArray(parsed.embedding?.savedConnections)
+          ? parsed.embedding.savedConnections
+          : [],
       },
       chunking: { ...def.chunking, ...parsed.chunking },
       sources: Array.isArray(parsed.sources) ? parsed.sources : [],
@@ -147,6 +151,9 @@ export function mergeConfig(
         ...patch.embedding?.openai,
       },
       mock: { ...current.embedding.mock, ...patch.embedding?.mock },
+      savedConnections: Array.isArray(patch.embedding?.savedConnections)
+        ? patch.embedding.savedConnections
+        : current.embedding.savedConnections,
     },
     chunking: { ...current.chunking, ...patch.chunking },
     sources: Array.isArray(patch.sources) ? patch.sources : current.sources,
@@ -217,9 +224,9 @@ export function normalizeSource(raw: Partial<SourceConfig>): SourceConfig | null
 export function providerLabel(id: EmbeddingProviderId): string {
   switch (id) {
     case "ollama":
-      return "Ollama (локально)";
+      return "Локальный сервер (Ollama/vLLM)";
     case "openai":
-      return "OpenAI-совместимый API";
+      return "Облачный API";
     case "mock":
       return "Тестовый (без сети)";
   }

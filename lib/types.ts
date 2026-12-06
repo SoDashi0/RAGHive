@@ -32,6 +32,21 @@ export interface MockSettings {
   dim: number;
 }
 
+/**
+ * Сохранённое подключение эмбеддера: подпись + тип + адрес + модель.
+ * Ключ API здесь НЕ хранится (он один общий у облачного провайдера),
+ * зато можно держать сколько угодно «одна url, разные модели».
+ */
+export interface SavedConnection {
+  id: string;
+  /** Подпись, которую видит пользователь (например «Ollama · qwen3-embedding:4b»). */
+  name: string;
+  /** Тип сервера: локальный (ollama/vLLM/...) или облачный API. */
+  provider: EmbeddingProviderId;
+  baseUrl: string;
+  model: string;
+}
+
 /** Один источник индексации = одна папка, которую ты выбрала в UI. */
 export interface SourceConfig {
   /** Уникальный id источника (генерируем при добавлении). */
@@ -170,6 +185,8 @@ export interface AppConfig {
     ollama: OllamaSettings;
     openai: OpenAISettings;
     mock: MockSettings;
+    /** Сохранённые подключения (список в «Эмбеддере»). */
+    savedConnections: SavedConnection[];
   };
   chunking: {
     /** Размер куска в символах (как CHUNK_SIZE=1000 в convert.py). */

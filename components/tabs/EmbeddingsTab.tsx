@@ -1,19 +1,26 @@
 // =============================================================================
-// components/tabs/EmbeddingsTab.tsx — «Эмбеддер»: локально или API-ключ.
+// components/tabs/EmbeddingsTab.tsx — «Эмбеддер»: чем считать векторы.
 //
-// Это та самая фича, которой не хватало готовым Qdrant-утилитам для opencode:
-// пользователь сам решает, ЧЕМ считать векторы.
-//   ollama — приватно и бесплатно, но нужен запущенный Ollama;
-//   openai — любой OpenAI-совместимый сервис (ключ в config.json, маскируется в UI);
-//   mock   — проверка пайплайна без сети (векторы без смысла!).
-// Кнопка «Проверить» шлёт настройки на /api/embeddings/test и НЕ сохраняет их —
-// можно пробовать варианты до сохранения.
+// Три варианта в выпадающем списке:
+//   * Локальный сервер — Ollama (нативный /api/embed) ИЛИ любой
+//     OpenAI-совместимый сервер: vLLM, LM Studio, llama.cpp (/v1/embeddings).
+//     Консоль сама понимает оба протокола;
+//   * Облачный API — любой OpenAI-совместимый сервис: OpenAI, Voyage, Jina…
+//     (Base URL + модель + ключ, ключ хранится в data/config.json и скрыт);
+//   * Тестовый — проверка пайплайна без сети (векторы без смысла!).
+//
+// «Сохранённые подключения»: можно держать набор «url + модель» под разными
+// именами (даже если url один и тот же) и переключаться одним кликом.
+// Ключ API в подключениях не хранится — он общий у облачного провайдера.
+//
+// Список моделей подгружается с самого сервера (кнопка «Модели»):
+// Ollama /api/tags, иначе /v1/models; для облака /v1/models с ключом.
 // =============================================================================
 
 "use client";
 
 import { useState } from "react";
-import { ConfigResponse, fetchJson } from "../lib-client";
+import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
 
 interface TestResult {
   ok: boolean;
@@ -24,6 +31,19 @@ interface TestResult {
 }
 
 type ProviderId = ConfigResponse["embedding"]["provider"];
+type SavedConnection = ConfigResponse["embedding"]["savedConnections"][number];
+
+/** Короткая подпись типа сервера (не тянем серверный lib/config в клиент). */
+function providerLabel(id: ProviderId): string {
+  switch (id) {
+    case "ollama":
+      return "Локальный сервер";
+    case "openai":
+      return "Облачный API";
+    case "mock":
+      return "Тестовый";
+  }
+}
 
 export function EmbeddingsTab({
   config,
@@ -37,33 +57,127 @@ export function EmbeddingsTab({
   const [test, setTest] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState("");
+  // Список моделей, подгруженный с сервера (для выпадающего списка).
+  const [models, setModels] = useState<string[] | null>(null);
+  const [modelsError, setModelsError] = useState<string | null>(null);
+  const [loadingModels, setLoadingModels] = useState(false);
+  // Подпись нового сохраняемого подключения.
+  const [connectionName, setConnectionName] = useState("");
 
   // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
-  const cfg = config;
-  if (!cfg) return <div className="empty">Загрузка…</div>;
+  if (!config) return <div className="empty">Загрузка…</div>;
+  const cfg: ConfigResponse = config;
 
   const provider = cfg.embedding.provider;
+  const currentModel =
+    provider === "ollama"
+      ? cfg.embedding.ollama.model
+      : provider === "openai"
+        ? cfg.embedding.openai.model
+        : "mock-hash";
+  const currentBaseUrl =
+    provider === "ollama"
+      ? cfg.embedding.ollama.baseUrl
+      : provider === "openai"
+        ? cfg.embedding.openai.baseUrl
+        : "";
 
-  /** Переключение провайдера: сохраняем сразу и перезагружаем конфиг. */
-  async function switchProvider(id: ProviderId) {
+  /** Сохранить кусок конфига и перечитать. */
+  async function save(patch: Record<string, unknown>) {
     setError(null);
     try {
-      await fetchJson("/api/config", {
-        method: "PUT",
-        body: JSON.stringify({ embedding: { provider: id } }),
-      });
+      await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(patch) });
       reload();
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
+  /** Переключение провайдера в выпадающем списке. */
+  async function switchProvider(id: ProviderId) {
+    setModels(null);
+    setModelsError(null);
+    await save({ embedding: { provider: id } });
+  }
+
+  /** Подтянуть список моделей с текущего сервера. */
+  async function loadModels() {
+    setLoadingModels(true);
+    setModels(null);
+    setModelsError(null);
+    try {
+      const res = await fetchJson<ModelsResponse>("/api/embeddings/models", {
+        method: "POST",
+        body: JSON.stringify({
+          provider,
+          baseUrl: currentBaseUrl,
+          apiKey: apiKeyInput || undefined,
+        }),
+      });
+      setModels(res.models);
+      if (res.error) setModelsError(res.error);
+    } catch (err) {
+      setModelsError((err as Error).message);
+    } finally {
+      setLoadingModels(false);
+    }
+  }
+
+  /** Сохранить текущее подключение в список. */
+  async function saveConnection() {
+    if (provider === "mock") {
+      setError("Тестовому провайдеру подключение не нужно.");
+      return;
+    }
+    // Дубликаты не плодим: тот же тип + url + модель.
+    const exists = cfg.embedding.savedConnections.some(
+      (c) => c.provider === provider && c.baseUrl === currentBaseUrl && c.model === currentModel,
+    );
+    if (exists) {
+      setError("Такое подключение уже сохранено.");
+      return;
+    }
+    const name = connectionName.trim() || `${providerLabel(provider)} · ${currentModel}`;
+    await save({
+      embedding: {
+        savedConnections: [
+          ...cfg.embedding.savedConnections,
+          {
+            id: "conn_" + Math.random().toString(36).slice(2, 10),
+            name,
+            provider,
+            baseUrl: currentBaseUrl,
+            model: currentModel,
+          },
+        ],
+      },
+    });
+    setConnectionName("");
+  }
+
+  /** Применить сохранённое подключение (URL + модель + тип). */
+  async function applyConnection(conn: SavedConnection) {
+    const patch =
+      conn.provider === "ollama"
+        ? { embedding: { provider: "ollama", ollama: { baseUrl: conn.baseUrl, model: conn.model } } }
+        : { embedding: { provider: "openai", openai: { baseUrl: conn.baseUrl, model: conn.model } } };
+    await save(patch);
+  }
+
+  /** Удалить подключение из списка. */
+  async function removeConnection(conn: SavedConnection) {
+    await save({
+      embedding: {
+        savedConnections: cfg.embedding.savedConnections.filter((c) => c.id !== conn.id),
+      },
+    });
+  }
+
   /**
    * Сохранение настроек текущего провайдера.
    * Ключ отправляем ТОЛЬКО если он введён в поле — иначе сервер «не трогает» старый.
    */
-  async function save() {
-    if (!cfg) return;
+  async function saveSettings() {
     setSaving(true);
     setError(null);
     try {
@@ -90,7 +204,6 @@ export function EmbeddingsTab({
 
   /** Пробный запрос: один короткий текст -> dim и задержка. */
   async function runTest() {
-    if (!cfg) return;
     setTesting(true);
     setTest(null);
     try {
@@ -120,26 +233,49 @@ export function EmbeddingsTab({
     }
   }
 
+  /** Список моделей для <datalist>: начни вводить или выбери из подсказки. */
+  const modelList = (
+    <datalist id="embedding-models">
+      {models?.map((m) => (
+        <option key={m} value={m} />
+      ))}
+    </datalist>
+  );
+
+  /** Кнопка «Модели» + подпись результата (общая для локального и API). */
+  const modelsRow = (
+    <div className="row" style={{ marginTop: 6 }}>
+      <button className="btn small" onClick={() => void loadModels()} disabled={loadingModels}>
+        {loadingModels ? <span className="spinner" /> : "Модели"}
+      </button>
+      {models && (
+        <span className="hint" style={{ margin: 0 }}>
+          {models.length ? `доступно моделей: ${models.length} — выбери в поле выше` : "список пуст"}
+        </span>
+      )}
+      {modelsError && (
+        <span className="small" style={{ color: "var(--err)" }}>
+          {modelsError}
+        </span>
+      )}
+    </div>
+  );
+
   return (
     <div>
+      {/* --- Провайдер: выпадающий список --- */}
       <div className="card">
         <h3 className="card-title">Провайдер эмбеддингов</h3>
-        <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
-          {(
-            [
-              ["ollama", "Локально · Ollama"],
-              ["openai", "API-ключ · OpenAI-совместимый"],
-              ["mock", "Тестовый · без сети"],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              className={provider === id ? "btn primary small" : "btn small"}
-              onClick={() => void switchProvider(id)}
-            >
-              {label}
-            </button>
-          ))}
+        <div className="field" style={{ maxWidth: 420 }}>
+          <select
+            className="input"
+            value={provider}
+            onChange={(e) => void switchProvider(e.target.value as ProviderId)}
+          >
+            <option value="ollama">Локальный сервер · Ollama / vLLM / LM Studio</option>
+            <option value="openai">Облачный API · OpenAI-совместимый</option>
+            <option value="mock">Тестовый · без сети</option>
+          </select>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
           Сменишь модель эмбеддингов — размерность векторов изменится, и коллекцию придётся
@@ -147,92 +283,73 @@ export function EmbeddingsTab({
         </p>
       </div>
 
+      {/* --- Локальный сервер --- */}
       {provider === "ollama" && (
         <div className="card">
-          <h3 className="card-title">Настройки Ollama</h3>
+          <h3 className="card-title">Настройки локального сервера</h3>
           <div className="grid-2">
             <div className="field">
               <label>Base URL</label>
               <input
+                key={`local-url-${cfg.embedding.ollama.baseUrl}`}
                 className="input mono"
                 defaultValue={cfg.embedding.ollama.baseUrl}
-                onBlur={(e) =>
-                  void fetchJson("/api/config", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                      embedding: { ollama: { baseUrl: e.target.value.trim() } },
-                    }),
-                  })
-                }
+                onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } })}
               />
-              <div className="hint">Обычно http://localhost:11434</div>
+              <div className="hint">Ollama: http://localhost:11434 · vLLM: http://localhost:8000/v1</div>
             </div>
             <div className="field">
               <label>Модель</label>
               <input
+                key={`local-model-${cfg.embedding.ollama.model}`}
                 className="input mono"
+                list="embedding-models"
                 defaultValue={cfg.embedding.ollama.model}
-                onBlur={(e) =>
-                  void fetchJson("/api/config", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                      embedding: { ollama: { model: e.target.value.trim() } },
-                    }),
-                  })
-                }
+                onBlur={(e) => void save({ embedding: { ollama: { model: e.target.value.trim() } } })}
               />
-              <div className="hint">
-                У тебя стоит qwen3-embedding:4b. Проверить: <code>ollama list</code>
-              </div>
+              <div className="hint">У тебя обычно qwen3-embedding:4b. Можно не вводить руками:</div>
+              {modelsRow}
             </div>
           </div>
+          {modelList}
         </div>
       )}
 
+      {/* --- Облачный API --- */}
       {provider === "openai" && (
         <div className="card">
-          <h3 className="card-title">Настройки API</h3>
+          <h3 className="card-title">Настройки облачного API</h3>
           <div className="grid-2">
             <div className="field">
               <label>Base URL (OpenAI-совместимый)</label>
               <input
+                key={`api-url-${cfg.embedding.openai.baseUrl}`}
                 className="input mono"
                 defaultValue={cfg.embedding.openai.baseUrl}
-                onBlur={(e) =>
-                  void fetchJson("/api/config", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                      embedding: { openai: { baseUrl: e.target.value.trim() } },
-                    }),
-                  })
-                }
+                onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } })}
               />
               <div className="hint">
                 OpenAI: https://api.openai.com/v1 · Voyage: https://api.voyageai.com/v1 · Jina:
-                https://api.jina.ai/v1 · локальные LM Studio / vLLM — свой URL
+                https://api.jina.ai/v1
               </div>
             </div>
             <div className="field">
               <label>Модель</label>
               <input
+                key={`api-model-${cfg.embedding.openai.model}`}
                 className="input mono"
+                list="embedding-models"
                 defaultValue={cfg.embedding.openai.model}
-                onBlur={(e) =>
-                  void fetchJson("/api/config", {
-                    method: "PUT",
-                    body: JSON.stringify({
-                      embedding: { openai: { model: e.target.value.trim() } },
-                    }),
-                  })
-                }
+                onBlur={(e) => void save({ embedding: { openai: { model: e.target.value.trim() } } })}
               />
               <div className="hint">Например: text-embedding-3-small, voyage-code-3</div>
+              {modelsRow}
             </div>
           </div>
+          {modelList}
           <div className="field">
             <label>
-              API-ключ{" "}
-              {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>· ключ сохранён</span>}
+              API-ключ {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>· ключ сохранён</span>}
             </label>
             <input
               className="input mono"
@@ -248,6 +365,7 @@ export function EmbeddingsTab({
         </div>
       )}
 
+      {/* --- Тестовый провайдер --- */}
       {provider === "mock" && (
         <div className="card">
           <h3 className="card-title">Тестовый провайдер</h3>
@@ -257,11 +375,58 @@ export function EmbeddingsTab({
           </div>
           <p className="hint" style={{ marginBottom: 0 }}>
             Векторы считаются из sha256 текста: детерминированные, но БЕЗ смыслового поиска.
-            Годится только чтобы проверить пайплайн (чанкование, Qdrant, поиск) без Ollama и без ключа.
+            Годится только чтобы проверить пайплайн (чанкование, Qdrant, поиск) без сервера и без ключа.
           </p>
         </div>
       )}
 
+      {/* --- Сохранённые подключения --- */}
+      <div className="card">
+        <h3 className="card-title">Сохранённые подключения ({cfg.embedding.savedConnections.length})</h3>
+        <p className="small muted" style={{ marginTop: 0 }}>
+          Наборы «сервер + модель» под своими подписями: даже с одним URL можно держать разные
+          модели. Ключ API тут не хранится — он один общий у облачного провайдера.
+        </p>
+        <div className="row" style={{ marginBottom: 10 }}>
+          <input
+            className="input"
+            placeholder="подпись (необязательно), например «Лора · qwen3-embedding»"
+            value={connectionName}
+            onChange={(e) => setConnectionName(e.target.value)}
+          />
+          <button className="btn small" onClick={() => void saveConnection()} disabled={provider === "mock"}>
+            Сохранить текущее
+          </button>
+        </div>
+        {cfg.embedding.savedConnections.length === 0 ? (
+          <div className="empty">Пока ничего не сохранено.</div>
+        ) : (
+          cfg.embedding.savedConnections.map((conn) => (
+            <div className="source-item" key={conn.id} style={{ padding: "8px 10px", marginBottom: 6 }}>
+              <div style={{ flex: 1 }}>
+                <div className="small" style={{ fontWeight: 600 }}>
+                  {conn.name}
+                </div>
+                <div className="mono small muted" style={{ wordBreak: "break-all" }}>
+                  {providerLabel(conn.provider)} · {conn.baseUrl} · {conn.model}
+                </div>
+              </div>
+              <button className="btn small" onClick={() => void applyConnection(conn)}>
+                Применить
+              </button>
+              <button
+                className="btn danger small"
+                title="Удалить подключение"
+                onClick={() => void removeConnection(conn)}
+              >
+                ×
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+
+      {/* --- Проверка и сохранение --- */}
       <div className="card">
         <div className="row between">
           <div>
@@ -277,7 +442,7 @@ export function EmbeddingsTab({
             <button className="btn small" onClick={() => void runTest()} disabled={testing}>
               {testing ? <span className="spinner" /> : "Проверить"}
             </button>
-            <button className="btn primary small" onClick={() => void save()} disabled={saving}>
+            <button className="btn primary small" onClick={() => void saveSettings()} disabled={saving}>
               Сохранить
             </button>
           </div>

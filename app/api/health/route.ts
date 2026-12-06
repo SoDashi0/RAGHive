@@ -11,27 +11,42 @@ import { loadCollectionMeta } from "@/lib/collection-meta";
 
 export const dynamic = "force-dynamic";
 
-/** Проверка Ollama: жива ли и есть ли нужная модель в ollama list. */
-async function checkOllama(baseUrl: string, model: string) {
+/** Проверка локального сервера: Ollama (/api/tags) или OpenAI-совместимый (/v1/models). */
+async function checkLocal(baseUrl: string, model: string) {
+  const base = baseUrl.replace(/\/+$/, "");
+  // 1. Ollama?
   try {
-    const res = await fetch(`${baseUrl.replace(/\/+$/, "")}/api/tags`, {
-      signal: AbortSignal.timeout(5000),
-    });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      const models: string[] = (data?.models ?? []).map((m: { name: string }) => m.name);
+      // Ollama дописывает ":latest" к моделям без тега — учитываем оба варианта.
+      const wanted = model.split(":")[0];
+      const found = models.some((m) => m === model || m.split(":")[0] === wanted);
+      return {
+        ok: found,
+        models,
+        error: found ? undefined : `Модель «${model}» не найдена. Скачай: ollama pull ${model}`,
+      };
+    }
+  } catch {
+    // Не Ollama (или не запущен) — пробуем OpenAI-совместимый список моделей.
+  }
+  // 2. vLLM / LM Studio / llama.cpp?
+  try {
+    const apiBase = base.endsWith("/v1") ? base : `${base}/v1`;
+    const res = await fetch(`${apiBase}/models`, { signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return { ok: false, error: `HTTP ${res.status} от ${apiBase}/models` };
     const data = await res.json();
-    const models: { name: string }[] = data?.models ?? [];
-    // Ollama дописывает ":latest" к моделям без тега — учитываем оба варианта.
-    const base = model.split(":")[0];
-    const found = models.some(
-      (m) => m.name === model || m.name.split(":")[0] === base,
-    );
+    const models: string[] = (data?.data ?? []).map((m: { id: string }) => m.id);
+    const found = models.includes(model);
     return {
       ok: found,
-      models: models.map((m) => m.name),
-      error: found ? undefined : `Модель «${model}» не найдена. Скачай: ollama pull ${model}`,
+      models,
+      error: found ? undefined : `Модель «${model}» не найдена на локальном сервере.`,
     };
   } catch (err) {
-    return { ok: false, error: `Ollama не отвечает: ${(err as Error).message}` };
+    return { ok: false, error: `Локальный сервер не отвечает: ${(err as Error).message}` };
   }
 }
 
@@ -68,7 +83,7 @@ export async function GET() {
   if (config.embedding.provider === "ollama") {
     embedding = {
       provider: "ollama",
-      ...await checkOllama(config.embedding.ollama.baseUrl, config.embedding.ollama.model),
+      ...await checkLocal(config.embedding.ollama.baseUrl, config.embedding.ollama.model),
     };
   } else if (config.embedding.provider === "mock") {
     embedding = { provider: "mock", ok: true };
