@@ -143,13 +143,20 @@ export function ImportProgress() {
         </div>
       )}
 
-      {state.status === "done" && (
-        <div className="small" style={{ color: "var(--ok)" }}>
-          Всё ок: записано {state.result?.pointsWritten ?? 0} точек
-          {state.result?.collections.length ? ` в ${state.result.collections.join(", ")}` : ""}.
-          {state.result?.filesFailed ? ` Файлов с ошибками: ${state.result.filesFailed}.` : ""}
-        </div>
-      )}
+      {state.status === "done" &&
+        (state.result && state.result.filesFailed > 0 ? (
+          <div className="small" style={{ color: "var(--warn)" }}>
+            Завершено с ошибками: записано {state.result.pointsWritten} точек, файлов с
+            ошибками {state.result.filesFailed}. Подробности — в логе сервера.
+          </div>
+        ) : (
+          <div className="small" style={{ color: "var(--ok)" }}>
+            Всё ок: записано {state.result?.pointsWritten ?? 0} точек
+            {state.result?.collections.length
+              ? ` в ${state.result.collections.join(", ")}`
+              : ""}.
+          </div>
+        ))}
       {state.status === "error" && (
         <div className="small" style={{ color: "var(--err)" }}>
           Ошибка: {state.error}

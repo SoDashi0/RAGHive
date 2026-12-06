@@ -14,12 +14,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const job = getImportJob();
+  // Честный процент: если часть файлов упала, 100% не показываем.
   const percent =
-    job.status === "done"
-      ? 100
-      : job.stepsTotal > 0
-        ? Math.min(100, Math.round((job.stepsDone / job.stepsTotal) * 100))
-        : 0;
+    job.stepsTotal > 0 ? Math.min(100, Math.round((job.stepsDone / job.stepsTotal) * 100)) : 0;
   return NextResponse.json({
     status: job.status,
     phase: job.phase,

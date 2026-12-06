@@ -77,6 +77,31 @@ export interface ParsedImport {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * Эмбеддинги пачки с ретраем: при сбое делим пачку пополам и пробуем снова.
+ * Часто падает не весь сервис, а конкретная большая пачка (или Ollama на
+ * секунду умерла) — дробление лечит оба случая. Ошибки 4xx (кроме 429)
+ * не ретраим: это неверный ключ/запрос, дробление не поможет.
+ */
+async function embedWithRetry(embedder: Embedder, texts: string[]): Promise<number[][]> {
+  try {
+    return await embedder.embed(texts);
+  } catch (err) {
+    const message = (err as Error).message ?? "";
+    if (texts.length === 1) throw err;
+    if (/HTTP 4\d\d/.test(message) && !/HTTP 429/.test(message)) throw err;
+    await sleep(400);
+    const mid = Math.ceil(texts.length / 2);
+    const left = await embedWithRetry(embedder, texts.slice(0, mid));
+    const right = await embedWithRetry(embedder, texts.slice(mid));
+    return [...left, ...right];
+  }
+}
+
 /** Привести id к виду, который примет Qdrant (UUID / uint64). */
 export function normalizeId(raw: unknown, text: string): string {
   const value = String(raw ?? "");
@@ -249,6 +274,8 @@ export async function runImport(args: {
     f.withVectors && options.vectorPolicy === "as-is" ? (f.dim ?? 0) : currentDim;
 
   // --- 3. Подготовка коллекций ----------------------------------------------
+  // Новую коллекцию создаём ЛЕНИВО, при первой реальной записи: если импорт
+  // упадёт раньше, пустая коллекция не останется в Qdrant.
   const collectionDims = new Map<string, number>();
   for (const name of targets) {
     if (existing.includes(name)) {
@@ -259,14 +286,16 @@ export async function runImport(args: {
   if (options.target.mode === "new") {
     const dim = finalDim(files[0]);
     if (!dim) throw new Error("Не удалось определить размерность векторов");
-    await qdrant.createCollection(targets[0], dim);
     collectionDims.set(targets[0], dim);
   }
-  result.collections.push(...targets);
+  const readyCollections = new Set(targets.filter((t) => existing.includes(t)));
+  const usedCollections = new Set<string>();
 
-  // «Заменить всё»: чистим каждую цель один раз до заливки.
+  // «Заменить всё»: чистим существующие цели один раз до заливки.
   if (options.writeMode === "replace") {
-    for (const name of targets) await qdrant.deleteAllPoints(name);
+    for (const name of targets) {
+      if (existing.includes(name)) await qdrant.deleteAllPoints(name);
+    }
   }
 
   // --- 4. План работы: считаем шаги, чтобы прогресс был честным --------------
@@ -302,7 +331,7 @@ export async function runImport(args: {
         for (let i = 0; i < file.chunks.length; i += 32) {
           await hooks?.checkpoint?.();
           const batch = file.chunks.slice(i, i + 32);
-          vectors.push(...(await embedder.embed(batch.map((c) => c.text))));
+          vectors.push(...(await embedWithRetry(embedder, batch.map((c) => c.text))));
           stepsDone += batch.length;
           hooks?.onProgress?.({ phase: "embed", file: file.name, stepsDone, stepsTotal });
         }
@@ -328,8 +357,14 @@ export async function runImport(args: {
       for (const target of compatible) {
         for (let i = 0; i < points.length; i += 128) {
           await hooks?.checkpoint?.();
+          // Создаём новую коллекцию ровно перед первой записью.
+          if (!readyCollections.has(target)) {
+            await qdrant.createCollection(target, collectionDims.get(target) ?? 0);
+            readyCollections.add(target);
+          }
           const batch = points.slice(i, i + 128);
           await qdrant.upsertPoints(target, batch);
+          usedCollections.add(target);
           stepsDone += batch.length;
           hooks?.onProgress?.({ phase: "upsert", file: file.name, stepsDone, stepsTotal });
         }
@@ -371,5 +406,6 @@ export async function runImport(args: {
   }
 
   if (manifest) await saveManifest(manifest);
+  result.collections = [...usedCollections];
   return result;
 }

@@ -49,6 +49,14 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error(`Таймаут запроса к ${url}`);
     }
+    // undici прячет настоящую причину в err.cause (ECONNREFUSED, ECONNRESET...).
+    // Без этого пользователь видит бесполезное «fetch failed».
+    const cause = (err as { cause?: { code?: string; message?: string } }).cause;
+    if (cause) {
+      throw new Error(
+        `Не удалось связаться с ${url}: ${[cause.code, cause.message].filter(Boolean).join(" ")}`,
+      );
+    }
     throw err;
   } finally {
     clearTimeout(timer);
