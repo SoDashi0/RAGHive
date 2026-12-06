@@ -45,8 +45,8 @@ export function SettingsTab({
 
   // Путь авто-бэкапа и статус таймера.
   useEffect(() => {
-    setAutoBackupPath(config?.backup.path ?? "");
-  }, [config?.backup.path]);
+    setAutoBackupPath(config?.backup?.path ?? "");
+  }, [config?.backup?.path]);
   useEffect(() => {
     try {
       setManualBackupPath(localStorage.getItem("raghive:manualBackupPath") ?? "");
@@ -199,10 +199,10 @@ export function SettingsTab({
         {/* Авто-бэкап: тумблер + интервал + папка. */}
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
           <button
-            className={`switch ${config.backup.enabled ? "on" : ""}`}
+            className={`switch ${config.backup?.enabled ? "on" : ""}`}
             title="Включить или выключить авто-бэкап настроек"
-            aria-pressed={config.backup.enabled}
-            onClick={() => void patch({ backup: { enabled: !config.backup.enabled } })}
+            aria-pressed={config.backup?.enabled}
+            onClick={() => void patch({ backup: { enabled: !config.backup?.enabled } })}
           />
           <span className="small">Авто: каждые</span>
           <input
@@ -211,17 +211,17 @@ export function SettingsTab({
             type="number"
             min={1}
             title="Как часто сохранять копию настроек"
-            defaultValue={config.backup.every}
+            defaultValue={config.backup?.every ?? 1}
             onBlur={(e) => {
               const v = Math.max(1, Math.floor(Number(e.target.value) || 1));
-              if (v !== config.backup.every) void patch({ backup: { every: v } });
+              if (v !== config.backup?.every) void patch({ backup: { every: v } });
             }}
           />
           <select
             className="input"
             style={{ width: 110 }}
             title="Единица интервала: часы или дни"
-            value={config.backup.unit}
+            value={config.backup?.unit ?? "days"}
             onChange={(e) => void patch({ backup: { unit: e.target.value } })}
           >
             <option value="hours">часы</option>
@@ -235,7 +235,7 @@ export function SettingsTab({
             value={autoBackupPath}
             onChange={(e) => setAutoBackupPath(e.target.value)}
             onBlur={() => {
-              if (autoBackupPath !== config.backup.path) {
+              if (autoBackupPath !== config.backup?.path) {
                 void patch({ backup: { path: autoBackupPath } });
               }
             }}
