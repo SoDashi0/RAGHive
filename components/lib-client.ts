@@ -32,7 +32,7 @@ export interface ConfigResponse {
       model: string;
     }[];
   };
-  chunking: { size: number; overlap: number };
+  chunking: { size: number; overlap: number; unit: "tokens" };
   sources: {
     id: string;
     path: string;

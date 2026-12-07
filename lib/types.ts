@@ -219,10 +219,12 @@ export interface AppConfig {
     savedConnections: SavedConnection[];
   };
   chunking: {
-    /** Размер куска в символах (как CHUNK_SIZE=1000 в convert.py). */
+    /** Размер куска в ТОКЕНАХ (оценка по тексту). */
     size: number;
-    /** Перекрытие кусков в символах (как STEP=900 => перекрытие 100). */
+    /** Перекрытие кусков в токенах. */
     overlap: number;
+    /** Единица измерения. "tokens" — текущий формат (старые конфиги мигрируют при загрузке). */
+    unit: "tokens";
   };
   sources: SourceConfig[];
   /** Чистка кэша OpenCodeRAG при полной пересборке. */

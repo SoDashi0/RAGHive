@@ -7,7 +7,9 @@
 //   - тот же приём с JSON: парсим и вытаскиваем все строковые значения,
 //     а если не распарсилось — читаем файл как обычный текст
 //   - та же схема стабильного id: sha256("путь|индекс|превью")
-//   - то же окно: size/overlap (было CHUNK_SIZE=1000 / STEP=900 => overlap 100)
+//   - то же окно, что было в convert.py, но теперь в ТОКЕНАХ: size/overlap
+//     считаются как токены (оценка по языку текста), а не символы.
+//     RU: 1000 токенов ≈ 350–400 русских слов · EN: 1000 tokens ≈ 750 words.
 //
 // Что улучшено:
 //   1. .md режется по заголовкам сначала, окно применяется к крупным секциям —
@@ -190,25 +192,64 @@ function windowChunk(text: string, size: number, overlap: number): string[] {
 }
 
 /**
- * Нарезка текста файла на куски.
+ * Оценка «сколько символов в среднем на один токен».
+ *
+ * Точного токенизатора эмбеддинг-модели у нас нет (Ollama его не отдаёт),
+ * поэтому оцениваем по языку: латиница ~4 символа на токен, кириллица ~2.5
+ * (русский текст для BPE-токенизаторов «дороже»).
+ *
+ * Ориентир по словам:
+ *   RU: 1000 токенов ≈ 350–400 русских слов (слово ≈ 2.5–3 токена).
+ *   EN: 1000 tokens ≈ 750 English words (a word ≈ 1.3 tokens).
+ * Число слов на 1000 токенов: английский ≈ 750, русский ≈ 350–400.
+ */
+export function charsPerToken(text: string): number {
+  const sample = text.slice(0, 4000);
+  let cyrillic = 0;
+  let letters = 0;
+  for (const ch of sample) {
+    if (/[А-Яа-яЁё]/.test(ch)) {
+      cyrillic++;
+      letters++;
+    } else if (/[A-Za-z]/.test(ch)) {
+      letters++;
+    }
+  }
+  const share = letters ? cyrillic / letters : 0;
+  // 4 символа/токен для чистого английского, 2.5 для чистого русского.
+  return 4 - 1.5 * share;
+}
+
+/** Оценка числа токенов в тексте. */
+export function estimateTokens(text: string): number {
+  return Math.ceil(text.length / charsPerToken(text));
+}
+
+/**
+ * Нарезка текста на куски В ТОКЕНАХ (оценка).
  * Для .md — секции по заголовкам, крупные секции дополнительно режутся окном.
- * Для остального — простое окно, как в convert.py (для прозы это работает хорошо).
  */
 export function chunkText(text: string, size: number, overlap: number, isMarkdown: boolean): string[] {
+  // Переводим токены в символы под конкретный текст (язык влияет на оценку).
+  const factor = charsPerToken(text);
+  const charSize = Math.max(50, Math.round(size * factor));
+  const overlapTokens = Math.min(Math.max(0, overlap), Math.max(0, size - 1));
+  const charOverlap = Math.round(overlapTokens * factor);
+
   if (isMarkdown) {
     const sections = splitMarkdownSections(text);
     const pieces: string[] = [];
     for (const section of sections) {
-      if (section.length <= size) {
+      if (section.length <= charSize) {
         pieces.push(section);
       } else {
-        pieces.push(...windowChunk(section, size, overlap));
+        pieces.push(...windowChunk(section, charSize, charOverlap));
       }
     }
     // Совсем короткий файл без заголовков может склеиться в один кусок — ок.
     return pieces.filter((p) => p.trim());
   }
-  return windowChunk(text, size, overlap);
+  return windowChunk(text, charSize, charOverlap);
 }
 
 /** UUID-форма стабильного ключа (см. lib/qdrant.ts, почему UUID). */
@@ -219,6 +260,7 @@ function keyToUuid(key: string): string {
 
 /**
  * Файл -> список кусков со стабильными ключами.
+ * size/overlap задаются в ТОКЕНАХ (оценка), см. chunkText.
  * relPath — путь относительно корня источника, он попадает в ключ и в payload,
  * поэтому перенос папки-источника в другое место НЕ ломает инкрементальность.
  */

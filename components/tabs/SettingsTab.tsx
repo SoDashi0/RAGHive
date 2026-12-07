@@ -366,25 +366,28 @@ export function SettingsTab({
         </div>
         <div className="grid-2">
           <div className="field">
-            <label>{t("Размер куска, символов")}</label>
+            <label>{t("Размер куска, токенов")}</label>
             <input
               className="input mono"
-              title={t("Длина одного куска текста в символах")}
+              title={t("Длина одного куска текста в токенах")}
               type="number"
               defaultValue={config.chunking.size}
               onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
             />
           </div>
           <div className="field">
-            <label>{t("Перекрытие, символов")}</label>
+            <label>{t("Перекрытие, токенов")}</label>
             <input
               className="input mono"
-              title={t("Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе")}
+              title={t("Сколько токенов соседние куски делят между собой, чтобы не рвать смысл на границе")}
               type="number"
               defaultValue={config.chunking.overlap}
               onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
             />
-            <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
+            <div className="hint">
+              {t("Оценка: 1 русское слово ≈ 2–3 токена, 1 английское ≈ 1–2. Точное число зависит от модели.")}
+              { }{t("Перекрытие должно быть меньше размера куска.")}
+            </div>
           </div>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>

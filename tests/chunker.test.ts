@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
-import { chunkText, makeChunks, parseFileToText } from "../lib/chunker";
+import { charsPerToken, chunkText, makeChunks, parseFileToText } from "../lib/chunker";
 
 /** Сохранить содержимое во временный файл и вернуть путь. */
 async function tmpFile(name: string, content: Buffer | string): Promise<string> {
@@ -71,11 +71,17 @@ describe("чтение кодировок", () => {
 });
 
 describe("нарезка", () => {
-  it("окно с перекрытием", () => {
-    const chunks = chunkText("x".repeat(2500), 1000, 100, false);
-    expect(chunks.length).toBe(3); // 0..1000, 900..1900, 1800..2500
-    // перекрытие действительно есть: хвост первого = начало второго
-    expect(chunks[0].slice(900)).toBe(chunks[1].slice(0, 100));
+  it("окно в токенах с перекрытием", () => {
+    // Латиница: ~4 символа на токен -> 1000 токенов = ~4000 символов.
+    const text = "word ".repeat(2000); // 10000 символов
+    const chunks = chunkText(text, 1000, 100, false);
+    expect(chunks.length).toBe(3); // 0..4000, 3600..7600, 7200..10000
+    // перекрытие: хвост первого куска = начало второго (100 токенов = 400 символов)
+    expect(chunks[0].slice(-400)).toBe(chunks[1].slice(0, 400));
+  });
+
+  it("оценка токенов: кириллица дороже латиницы", () => {
+    expect(charsPerToken("привет мир")).toBeLessThan(charsPerToken("hello world"));
   });
 
   it("markdown режется по заголовкам", () => {

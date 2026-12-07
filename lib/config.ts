@@ -57,7 +57,7 @@ export function defaultConfig(): AppConfig {
       mock: { dim: 256 },
       savedConnections: [],
     },
-    chunking: { size: 1000, overlap: 100 },
+    chunking: { size: 350, overlap: 35, unit: "tokens" },
     sources: [],
     // Папки кэша OpenCodeRAG (если плагин используется): по умолчанию пусто,
     // пути задаются во вкладке «Настройки».
@@ -111,7 +111,16 @@ export async function loadConfig(): Promise<AppConfig> {
           ? parsed.embedding.savedConnections
           : [],
       },
-      chunking: { ...def.chunking, ...parsed.chunking },
+      // Миграция: старый конфиг хранил размер в СИМВОЛАХ. Оценка ~3 символа на
+      // токен переводит его в токены один раз (потом стоит unit: "tokens").
+      chunking:
+        parsed.chunking && parsed.chunking.unit !== "tokens"
+          ? {
+              size: Math.max(50, Math.round((parsed.chunking.size ?? 1000) / 3)),
+              overlap: Math.max(0, Math.round((parsed.chunking.overlap ?? 100) / 3)),
+              unit: "tokens",
+            }
+          : { ...def.chunking, ...parsed.chunking },
       sources: Array.isArray(parsed.sources) ? parsed.sources : [],
       opencodeCleanup: {
         ...def.opencodeCleanup,
