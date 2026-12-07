@@ -332,7 +332,7 @@ export default function Home() {
             )}
             {tab === "search" && <SearchTab config={config} reload={reload} />}
             {tab === "settings" && (
-              <SettingsTab config={config} collection={collection} reload={reload} onGo={selectTab} />
+              <SettingsTab config={config} collection={collection} reload={reload} />
             )}
           </div>
         </div>

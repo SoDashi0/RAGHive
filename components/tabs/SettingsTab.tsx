@@ -11,19 +11,17 @@ import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
 import { useLang } from "../LangContext";
-import { RestartOpencodeButton, GoToIndexingButton } from "../RestartOpencodeHint";
+import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
 export function SettingsTab({
   config,
   collection,
   reload,
-  onGo,
 }: {
   config: ConfigResponse | null;
   collection: CollectionResponse | null;
   reload: () => void;
   /** Переход на другую вкладку (например, в «Индексацию»). */
-  onGo: (tab: string) => void;
 }) {
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
@@ -35,7 +33,6 @@ export function SettingsTab({
     if (!config || baseline) return;
     setBaseline({
       qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
-      chunking: JSON.stringify([config.chunking.size, config.chunking.overlap]),
     });
   }, [config, baseline]);
   /** Отличаются ли настройки блока от исходных? */
@@ -140,7 +137,6 @@ export function SettingsTab({
     if (config) {
       setBaseline({
         qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
-        chunking: JSON.stringify([config.chunking.size, config.chunking.overlap]),
       });
     }
   }
@@ -357,41 +353,6 @@ export function SettingsTab({
         </div>
       </div>
 
-      <div className="card">
-        <div className="row between" style={{ marginBottom: 8 }}>
-          <h3 className="card-title" style={{ marginBottom: 0 }}>
-            {t("Чанкование")}
-          </h3>
-          <GoToIndexingButton show={changed("chunking", [config.chunking.size, config.chunking.overlap])} onGo={() => onGo("indexing")} />
-        </div>
-        <div className="grid-2">
-          <div className="field">
-            <label>{t("Размер куска, токенов")}</label>
-            <input
-              className="input mono"
-              title={t("Длина одного куска текста в токенах")}
-              type="number"
-              defaultValue={config.chunking.size}
-              onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
-            />
-            <div className="hint">{t("Оценка: 1 русское слово ≈ 2–4 токена")}</div>
-          </div>
-          <div className="field">
-            <label>{t("Перекрытие, токенов")}</label>
-            <input
-              className="input mono"
-              title={t("Сколько токенов соседние куски делят между собой, чтобы не рвать смысл на границе")}
-              type="number"
-              defaultValue={config.chunking.overlap}
-              onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
-            />
-            <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
-          </div>
-        </div>
-        <p className="hint" style={{ marginBottom: 0 }}>
-          {t("Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются — при желании сделай «Полную пересборку» на вкладке «Индексация».")}
-        </p>
-      </div>
 
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>

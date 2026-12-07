@@ -170,6 +170,16 @@ export function IndexingTab({
     }
   }
 
+  /** Сохранить настройки нарезки (они теперь в «Индексации»). */
+  async function saveChunking(body: Record<string, unknown>) {
+    try {
+      await fetchJson("/api/config", { method: "PUT", body: JSON.stringify({ chunking: body }) });
+      reload();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   /** Перечитать журнал индексаций (data/history.json). */
   const refreshHistory = useCallback(async () => {
     try {
@@ -552,6 +562,40 @@ export function IndexingTab({
       )}
 
       {/* --- Лог-терминал (фильтры; справа от настроек) --- */}
+      {/* --- Чанкование (перенесено из «Настроек») --- */}
+      {config && (
+        <div className="card">
+          <h3 className="card-title">{t("Чанкование")}</h3>
+          <div className="grid-2">
+            <div className="field">
+              <label>{t("Размер куска, токенов")}</label>
+              <input
+                className="input mono"
+                title={t("Длина одного куска текста в токенах")}
+                type="number"
+                defaultValue={config.chunking.size}
+                onBlur={(e) => void saveChunking({ size: Number(e.target.value) || 1000 })}
+              />
+              <div className="hint">{t("Оценка: 1 русское слово ≈ 2–4 токена")}</div>
+            </div>
+            <div className="field">
+              <label>{t("Перекрытие, токенов")}</label>
+              <input
+                className="input mono"
+                title={t("Сколько токенов соседние куски делят между собой, чтобы не рвать смысл на границе")}
+                type="number"
+                defaultValue={config.chunking.overlap}
+                onBlur={(e) => void saveChunking({ overlap: Number(e.target.value) || 100 })}
+              />
+              <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
+            </div>
+          </div>
+          <p className="hint" style={{ marginBottom: 0 }}>
+            {t("Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются — при желании сделай «Полную пересборку» на вкладке «Индексация».")}
+          </p>
+        </div>
+      )}
+
       {/* --- Автоиндексация (перенесена из отдельной вкладки) --- */}
       <AutoIndexTab config={config} reload={reload} />
 
