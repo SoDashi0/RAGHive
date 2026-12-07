@@ -43,7 +43,7 @@ async function callApi(path) {
     res = await fetch(`${BASE_URL}${path}`, { signal: AbortSignal.timeout(30_000) });
   } catch (err) {
     throw new Error(
-      `RAGHive не отвечает на ${BASE_URL}. Запусти веб-приложение: npm start (${err.message})`,
+      `RAGHive is not responding at ${BASE_URL}. Start the web app: npm start (${err.message})`,
     );
   }
   const data = await res.json();
@@ -90,11 +90,11 @@ async function takeBudget(requestedLimit) {
 // ---------------------------------------------------------------------------
 server.tool(
   "rag_search",
-  "Семантический поиск по личной базе знаний (Qdrant RAG). Ищи здесь, когда вопрос касается содержимого проиндексированных папок: лора, персонажи, факты, документы. Один вызов на вопрос: повторные вызовы подряд делят общий бюджет кусков, настроенный в RAGHive.",
+  "Semantic search over the personal knowledge base (Qdrant RAG). Use it when the question concerns the contents of indexed folders: lore, characters, facts, documents. One call per question: repeated calls share the chunk budget configured in RAGHive.",
   {
-    query: z.string().describe("Поисковый запрос на естественном языке"),
-    limit: z.number().int().min(1).max(25).optional().describe("Сколько кусков вернуть (не больше настроенного в RAGHive; по умолчанию - настройка)"),
-    source: z.string().optional().describe("Фильтр: искать только в файлах источника, чей путь содержит эту подстроку"),
+    query: z.string().describe("The search query in natural language"),
+    limit: z.number().int().min(1).max(25).optional().describe("How many chunks to return (capped by the RAGHive setting; defaults to it)"),
+    source: z.string().optional().describe("Filter: search only in files of the source whose path contains this substring"),
   },
   async ({ query, limit, source }) => {
     // Бюджет серии: несколько вызовов подряд не наберут больше настроенного.
@@ -104,7 +104,7 @@ server.tool(
         content: [
           {
             type: "text",
-            text: "Бюджет RAG на этот вопрос исчерпан (было несколько поисков подряд). Сформулируй один точный запрос или дождись следующего вопроса пользователя.",
+            text: "The RAG budget for this question is exhausted (several searches in a row). Formulate one precise query or wait for the next user question.",
           },
         ],
       };
@@ -115,19 +115,21 @@ server.tool(
     const data = await callApi(`/api/search?${params.toString()}`);
     // Потраченное списываем с бюджета серии.
     budget.left = Math.max(0, budget.left - data.results.length);
-    const note = `\n\n[бюджет RAG: вернулось ${data.results.length}, осталось ${Math.floor(budget.left)} до следующего вопроса]`;
+    const note = `
+
+[RAG budget: returned ${data.results.length}, ${Math.floor(budget.left)} left until the next question]`;
 
     if (!data.results.length) {
       // Показываем веса: агенту полезно понимать, что база ответила, но не прошла порог.
       const details =
         typeof data.maxScore === "number"
-          ? ` Лучший вес ${data.maxScore.toFixed(3)}, отсечка ${Number(data.cutoff ?? 0).toFixed(3)}.`
+          ? ` Best weight ${data.maxScore.toFixed(3)}, cutoff ${Number(data.cutoff ?? 0).toFixed(3)}.`
           : "";
       return {
         content: [
           {
             type: "text",
-            text: `По запросу «${query}» ничего не найдено.${details} Попробуй переформулировать или проверь настройки выдачи в RAGHive.${note}`,
+            text: `Nothing found for “${query}”.${details} Try rephrasing or check the retrieval settings in RAGHive.${note}`,
           },
         ],
       };
@@ -136,7 +138,7 @@ server.tool(
     // Формат ответа: агенту удобнее markdown с путями и score.
     const text = data.results
       .map((r, i) => {
-        const head = `### ${i + 1}. ${r.relPath} (кусок ${r.chunkIndex}, score ${r.score.toFixed(3)})`;
+        const head = `### ${i + 1}. ${r.relPath} (chunk ${r.chunkIndex}, score ${r.score.toFixed(3)})`;
         return `${head}\n\`\`\`\n${r.text}\n\`\`\``;
       })
       .join("\n\n");
@@ -149,16 +151,16 @@ server.tool(
 // ---------------------------------------------------------------------------
 server.tool(
   "rag_status",
-  "Статус базы RAG: жив ли Qdrant, сколько точек, под какую модель.",
+  "RAG base status: is Qdrant alive, how many points, under which model.",
   {},
   async () => {
     const health = await callApi("/api/health");
     const lines = [
-      `Qdrant: ${health.qdrant.ok ? `ok (${health.qdrant.version})` : "НЕДОСТУПЕН"}`,
-      `Эмбеддер: ${health.embedding.provider}${health.embedding.ok ? "" : ` — ${health.embedding.error ?? "ошибка"}`}`,
+      `Qdrant: ${health.qdrant.ok ? `ok (${health.qdrant.version})` : "UNAVAILABLE"}`,
+      `Embedder: ${health.embedding.provider}${health.embedding.ok ? "" : ` — ${health.embedding.error ?? "error"}`}`,
       health.collection.exists
-        ? `Коллекция: ${health.collection.pointsCount ?? 0} точек, dim=${health.collection.dim}`
-        : "Коллекция не создана — запусти индексацию в RAGHive.",
+        ? `Collection: ${health.collection.pointsCount ?? 0} points, dim=${health.collection.dim}`
+        : "Collection not created — run indexing in RAGHive.",
     ];
     return { content: [{ type: "text", text: lines.join("\n") }] };
   },
