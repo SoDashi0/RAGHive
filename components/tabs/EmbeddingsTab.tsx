@@ -21,7 +21,7 @@
 
 import { t } from "@/lib/i18n";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
 import { GoToIndexingButton } from "../RestartOpencodeHint";
 
@@ -69,8 +69,23 @@ export function EmbeddingsTab({
   const [loadingModels, setLoadingModels] = useState(false);
   // Подпись нового сохраняемого подключения.
   const [connectionName, setConnectionName] = useState("");
-  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
-  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+
+  // Снимок настроек блоков на момент открытия: если пользователь вернул
+  // всё как было, кнопка пропадает (переиндексировать нечего).
+  const baseline = useRef<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (!config || baseline.current) return;
+    baseline.current = {
+      provider: JSON.stringify(config.embedding.provider),
+      local: JSON.stringify([config.embedding.ollama.baseUrl, config.embedding.ollama.model]),
+      api: JSON.stringify([config.embedding.openai.baseUrl, config.embedding.openai.model]),
+    };
+  }, [config]);
+  /** Отличаются ли настройки блока от исходных? */
+  function changed(block: string, value: unknown): boolean {
+    if (!baseline.current) return false;
+    return JSON.stringify(value) !== baseline.current[block];
+  }
 
   // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
   if (!config) return <div className="empty">{t("Загрузка…")}</div>;
@@ -91,13 +106,12 @@ export function EmbeddingsTab({
         : "";
 
   /** Сохранить кусок конфига и перечитать. */
-  async function save(patch: Record<string, unknown>, block?: string) {
+  async function save(patch: Record<string, unknown>) {
     setError(null);
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(patch) });
       reload();
-      // Помечаем конкретный блок: в его шапке появится кнопка перезапуска.
-      if (block) setDirty((prev) => ({ ...prev, [block]: true }));
+
     } catch (err) {
       setError((err as Error).message);
     }
@@ -108,7 +122,7 @@ export function EmbeddingsTab({
   async function switchProvider(id: ProviderId) {
     setModels(null);
     setModelsError(null);
-    await save({ embedding: { provider: id } }, "provider");
+    await save({ embedding: { provider: id } });
   }
 
   /** Подтянуть список моделей с текущего сервера. */
@@ -172,7 +186,7 @@ export function EmbeddingsTab({
       conn.provider === "ollama"
         ? { embedding: { provider: "ollama", ollama: { baseUrl: conn.baseUrl, model: conn.model } } }
         : { embedding: { provider: "openai", openai: { baseUrl: conn.baseUrl, model: conn.model } } };
-    await save(patch, "provider");
+    await save(patch);
   }
 
   /** Удалить подключение из списка. */
@@ -206,7 +220,7 @@ export function EmbeddingsTab({
       });
       setApiKeyInput("");
       reload();
-      setDirty((prev) => ({ ...prev, api: true }));
+
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -247,8 +261,8 @@ export function EmbeddingsTab({
 
   /** Сохранить модель текущего провайдера. */
   async function saveModel(model: string) {
-    if (provider === "ollama") await save({ embedding: { ollama: { model } } }, "local");
-    else await save({ embedding: { openai: { model } } }, "api");
+    if (provider === "ollama") await save({ embedding: { ollama: { model } } });
+    else await save({ embedding: { openai: { model } } });
   }
 
   /**
@@ -330,7 +344,7 @@ export function EmbeddingsTab({
           <h3 className="card-title" style={{ marginBottom: 0 }}>
             {t("Провайдер эмбеддингов")}
           </h3>
-          <GoToIndexingButton show={Boolean(dirty.provider)} onGo={() => onGo("indexing")} />
+          <GoToIndexingButton show={changed("provider", cfg.embedding.provider)} onGo={() => onGo("indexing")} />
         </div>
         <div className="field" style={{ maxWidth: 420 }}>
           <select
@@ -356,7 +370,7 @@ export function EmbeddingsTab({
             <h3 className="card-title" style={{ marginBottom: 0 }}>
               {t("Настройки локального сервера")}
             </h3>
-            <GoToIndexingButton show={Boolean(dirty.local)} onGo={() => onGo("indexing")} />
+            <GoToIndexingButton show={changed("local", [cfg.embedding.ollama.baseUrl, cfg.embedding.ollama.model])} onGo={() => onGo("indexing")} />
           </div>
           <div className="grid-2">
             <div className="field">
@@ -366,7 +380,7 @@ export function EmbeddingsTab({
                 className="input mono"
                 title={t("Адрес локального сервера: у Ollama обычно 11434, у vLLM/LM Studio свой порт с путём /v1")}
                 defaultValue={cfg.embedding.ollama.baseUrl}
-                onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } }, "local")}
+                onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } }) }
               />
               <div className="hint">Ollama: http://localhost:11434 · vLLM: http://localhost:8000/v1</div>
             </div>
@@ -387,7 +401,7 @@ export function EmbeddingsTab({
             <h3 className="card-title" style={{ marginBottom: 0 }}>
               {t("Настройки облачного API")}
             </h3>
-            <GoToIndexingButton show={Boolean(dirty.api)} onGo={() => onGo("indexing")} />
+            <GoToIndexingButton show={changed("api", [cfg.embedding.openai.baseUrl, cfg.embedding.openai.model])} onGo={() => onGo("indexing")} />
           </div>
           <div className="grid-2">
             <div className="field">
@@ -397,7 +411,7 @@ export function EmbeddingsTab({
                 className="input mono"
                 title={t("Корень OpenAI-совместимого API, обычно оканчивается на /v1")}
                 defaultValue={cfg.embedding.openai.baseUrl}
-                onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } }, "api")}
+                onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } }) }
               />
               <div className="hint">
                 OpenAI: https://api.openai.com/v1 · Voyage: https://api.voyageai.com/v1 · Jina:

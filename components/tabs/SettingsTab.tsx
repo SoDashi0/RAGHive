@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
@@ -28,8 +28,21 @@ export function SettingsTab({
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Какие блоки менялись (для кнопки перезапуска в шапке блока). */
-  const [dirty, setDirty] = useState<Record<string, boolean>>({});
+  // Снимок настроек блоков на момент открытия: если пользователь вернул
+  // всё как было, кнопка перезапуска пропадает (перезагружать нечего).
+  const baseline = useRef<Record<string, string> | null>(null);
+  useEffect(() => {
+    if (!config || baseline.current) return;
+    baseline.current = {
+      qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
+      chunking: JSON.stringify([config.chunking.size, config.chunking.overlap]),
+    };
+  }, [config]);
+  /** Отличаются ли настройки блока от исходных? */
+  function changed(block: string, value: unknown): boolean {
+    if (!baseline.current) return false;
+    return JSON.stringify(value) !== baseline.current[block];
+  }
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRecreate, setConfirmRecreate] = useState(false);
   // Мини-редактор путей кэша OpenCodeRAG: текстовое поле + браузер папок.
@@ -103,14 +116,13 @@ export function SettingsTab({
     }
   }
 
-  async function patch(body: Record<string, unknown>, block?: string) {
+  async function patch(body: Record<string, unknown>) {
     setSaving(true);
     setError(null);
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(body) });
       reload();
-      // Помечаем ИМЕННО этот блок: в его шапке появится кнопка перезапуска.
-      if (block) setDirty((prev) => ({ ...prev, [block]: true }));
+
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -301,7 +313,7 @@ export function SettingsTab({
           <h3 className="card-title" style={{ marginBottom: 0 }}>
             Qdrant
           </h3>
-          <RestartOpencodeButton show={Boolean(dirty.qdrant)} onRestart={restartOpencode} />
+          <RestartOpencodeButton show={changed("qdrant", [config.qdrant.url, config.qdrant.collection])} onRestart={restartOpencode} />
         </div>
         <div className="grid-2">
           <div className="field">
@@ -310,7 +322,7 @@ export function SettingsTab({
               className="input mono"
               title={t("Куда консоль обращается за векторами (REST API Qdrant)")}
               defaultValue={config.qdrant.url}
-              onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } }, "qdrant")}
+              onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } })}
             />
             <div className="hint">{t("Локальный контейнер обычно http://localhost:6333")}</div>
           </div>
@@ -320,7 +332,7 @@ export function SettingsTab({
               className="input mono"
               title={t("В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск")}
               defaultValue={config.qdrant.collection}
-              onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } }, "qdrant")}
+              onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } })}
             />
             <div className="hint">{t("Сменишь имя — база станет «пустой», старая коллекция останется в Qdrant.")}</div>
           </div>
@@ -332,7 +344,7 @@ export function SettingsTab({
             title={t("Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key")}
             type="password"
             placeholder={t("не задан")}
-            onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } }, "qdrant")}
+            onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } })}
           />
           <div className="hint">{t("Для локального docker-контейнера без ключа — оставь пустым.")}</div>
         </div>
@@ -343,7 +355,7 @@ export function SettingsTab({
           <h3 className="card-title" style={{ marginBottom: 0 }}>
             {t("Чанкование")}
           </h3>
-          <GoToIndexingButton show={Boolean(dirty.chunking)} onGo={() => onGo("indexing")} />
+          <GoToIndexingButton show={changed("chunking", [config.chunking.size, config.chunking.overlap])} onGo={() => onGo("indexing")} />
         </div>
         <div className="grid-2">
           <div className="field">
@@ -353,7 +365,7 @@ export function SettingsTab({
               title={t("Длина одного куска текста в символах")}
               type="number"
               defaultValue={config.chunking.size}
-              onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } }, "chunking")}
+              onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
             />
           </div>
           <div className="field">
@@ -363,7 +375,7 @@ export function SettingsTab({
               title={t("Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе")}
               type="number"
               defaultValue={config.chunking.overlap}
-              onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } }, "chunking")}
+              onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
             />
             <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
           </div>
