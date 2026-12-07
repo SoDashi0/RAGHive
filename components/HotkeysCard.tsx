@@ -76,7 +76,7 @@ export function HotkeysCard({
           className="row between"
           style={{ padding: "5px 0", borderBottom: "1px solid var(--border-soft)" }}
         >
-          <span className="small">{action.label}</span>
+          <span className="small">{t(action.label)}</span>
           <button
             className={`btn small ${recording === action.id ? "primary" : ""}`}
             title={t("Назначить комбинацию")}

@@ -748,4 +748,12 @@ const EN: Record<string, string> = {
   "ФАТАЛЬНО:": "FATAL:",
   "(определяется автоматически)": "(detected automatically)",
   "Формат: JSON (raghive-chunks v1)": "Format: JSON (raghive-chunks v1)",
+  "Вкладка «Начало»": "The “Start” tab",
+  "Вкладка «Обзор»": "The “Overview” tab",
+  "Вкладка «Источники»": "The “Sources” tab",
+  "Вкладка «Эмбеддер»": "The “Embedder” tab",
+  "Вкладка «Индексация»": "The “Indexing” tab",
+  "Вкладка «Поиск»": "The “Search” tab",
+  "Вкладка «Настройки»": "The “Settings” tab",
+  "Фокус на поле поиска": "Focus the search field",
 };
