@@ -11,6 +11,7 @@ import { NextResponse } from "next/server";
 import { loadConfig } from "@/lib/config";
 import { EmbeddingProviderId } from "@/lib/types";
 import { getEmbedder } from "@/lib/embeddings";
+import { setLang, t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
 
   try {
     const saved = await loadConfig();
+    setLang(saved.language);
     const provider = body.provider ?? saved.embedding.provider;
 
     // Собираем «виртуальный» конфиг: то, что ввели в форме, поверх сохранённого.
@@ -66,7 +68,7 @@ export async function POST(req: Request) {
       model: embedder.model,
       dim: vector.length,
       latencyMs,
-      message: `${embedder.model}: dim=${vector.length}, ответ за ${latencyMs} мс`,
+      message: `${embedder.model}: dim=${vector.length}, ${t("ответ за {ms} мс", { ms: latencyMs })}`,
     });
   } catch (err) {
     return NextResponse.json({ ok: false, error: (err as Error).message }, { status: 400 });

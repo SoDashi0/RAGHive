@@ -60,6 +60,8 @@ export interface ConfigResponse {
   };
   backup: { enabled: boolean; every: number; unit: "hours" | "days"; path: string };
   apiKeySet: boolean;
+  /** Язык интерфейса (хранится в конфиге). */
+  language: "ru" | "en";
 }
 
 /** Ответ GET /api/health. */

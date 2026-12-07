@@ -6,9 +6,12 @@
 
 import { NextResponse } from "next/server";
 import { checkUpdate } from "@/lib/update";
+import { loadConfig } from "@/lib/config";
+import { setLang } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  setLang((await loadConfig()).language);
   return NextResponse.json(await checkUpdate());
 }

@@ -15,6 +15,7 @@
 import { execFile } from "child_process";
 import { readFile } from "fs/promises";
 import path from "path";
+import { t } from "./i18n";
 import { promisify } from "util";
 
 const run = promisify(execFile);
@@ -75,12 +76,12 @@ export async function checkUpdate(): Promise<UpdateInfo> {
     const canUpdate = behind > 0 && !dirty && ahead === 0;
     const message =
       behind === 0
-        ? "Установлена последняя версия."
+        ? t("Установлена последняя версия.")
         : dirty
-          ? `Есть новая версия (${behind} коммитов), но есть незакоммиченные правки — обнови вручную.`
+          ? t("Есть новая версия ({behind} коммитов), но есть незакоммиченные правки — обнови вручную.", { behind })
           : ahead > 0
-            ? `Есть новая версия (${behind}), но у тебя ${ahead} своих коммитов — слей вручную.`
-            : `Доступно обновление: ${behind} коммитов.`;
+            ? t("Есть новая версия ({behind}), но у тебя {ahead} своих коммитов — слей вручную.", { behind, ahead })
+            : t("Доступно обновление: {behind} коммитов.", { behind });
 
     return { currentVersion: current, behind, ahead, dirty, canUpdate, message };
   } catch (err) {
@@ -90,7 +91,7 @@ export async function checkUpdate(): Promise<UpdateInfo> {
       ahead: 0,
       dirty: false,
       canUpdate: false,
-      message: `Не удалось проверить обновления: ${(err as Error).message}`,
+      message: t("Не удалось проверить обновления: {error}", { error: (err as Error).message }),
     };
   }
 }
@@ -137,15 +138,15 @@ export async function applyUpdate(): Promise<{
     const version = await currentVersion();
     return {
       updated: true,
-      message: `Обновлено до v${version}${installed ? ", зависимости установлены" : ""}. ${
-        needsRestart ? "Перезапусти консоль (start.bat), чтобы всё подхватилось." : "Изменения подхватятся сами."
+      message: `${t("Обновлено до v{version}", { version })}${installed ? t(", зависимости установлены") : ""}. ${
+        needsRestart ? t("Перезапусти консоль (start.bat), чтобы всё подхватилось.") : t("Изменения подхватятся сами.")
       }`,
       needsRestart,
     };
   } catch (err) {
     return {
       updated: false,
-      message: `Не удалось обновить: ${(err as Error).message}`,
+      message: t("Не удалось обновить: {error}", { error: (err as Error).message }),
       needsRestart: false,
     };
   }

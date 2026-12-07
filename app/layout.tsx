@@ -6,6 +6,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { LangProvider } from "@/components/LangContext";
+import { loadConfig } from "@/lib/config";
+import { setLang } from "@/lib/i18n";
 
 export const metadata: Metadata = {
   title: "RAGHive — локальная RAG-консоль для opencode",
@@ -13,9 +15,14 @@ export const metadata: Metadata = {
     "Локальная консоль RAG: выбор папок, эмбеддер (локальный или API), индексация в Qdrant, поиск и MCP для opencode.",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Язык берём из конфига (при первом запуске там язык системы) и сразу
+  // выставляем в i18n: серверный HTML отрисуется на нужном языке.
+  const config = await loadConfig();
+  setLang(config.language);
+
   return (
-    <html lang="ru" suppressHydrationWarning>
+    <html lang={config.language} suppressHydrationWarning>
       <body>
         {/* Тема применяется ДО отрисовки, чтобы не мигало тёмным при светлой теме. */}
         <script
@@ -25,7 +32,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {/* id нужен, чтобы глобальный фон из CSS вешался именно на контейнер */}
-        <LangProvider>
+        <LangProvider initialLang={config.language}>
           <div id="root-wrapper">{children}</div>
         </LangProvider>
       </body>

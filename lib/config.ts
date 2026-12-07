@@ -21,9 +21,22 @@ import {
 } from "./types";
 import { CONFIG_PATH, DATA_DIR } from "./paths";
 
+/** Язык по умолчанию: русская система -> ru, любая другая -> en (пока). */
+function defaultLanguage(): "ru" | "en" {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith("ru")
+      ? "ru"
+      : "en";
+  } catch {
+    return "en";
+  }
+}
+
 /** Значения по умолчанию. Подобраны под твой текущий сетап (Ollama + qwen3-embedding:4b). */
 export function defaultConfig(): AppConfig {
   return {
+    // Первый запуск: берём язык системы. После смены в UI он сохраняется в конфиг.
+    language: defaultLanguage(),
     qdrant: {
       url: "http://localhost:6333",
       apiKey: "",
@@ -84,6 +97,8 @@ export async function loadConfig(): Promise<AppConfig> {
     // в будущих версиях старый конфиг продолжал работать без миграций.
     const def = defaultConfig();
     return {
+      language:
+        parsed.language === "ru" || parsed.language === "en" ? parsed.language : def.language,
       qdrant: { ...def.qdrant, ...parsed.qdrant },
       embedding: {
         ...def.embedding,

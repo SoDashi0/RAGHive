@@ -7,6 +7,7 @@ import { NextResponse } from "next/server";
 import { loadConfig } from "@/lib/config";
 import { startIndexJob } from "@/lib/job";
 import { closeOpenCode, findOpenCodeProcesses } from "@/lib/opencode-process";
+import { setLang } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export async function POST(req: Request) {
     openCodeAction?: "close" | "ignore";
   };
   const config = await loadConfig();
+  // Язык нужен для серверных сообщений (тот же словарь, что у клиента).
+  setLang(config.language);
 
   if (!config.sources.length) {
     return NextResponse.json(

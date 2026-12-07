@@ -14,6 +14,7 @@ import { AppConfig, HistoryEntry, IndexReport } from "./types";
 import { IndexOptions, runIndexing } from "./indexer";
 import { appendHistory } from "./history";
 import { findOpenCodeProcesses, launchOpenCode } from "./opencode-process";
+import { setLang } from "./i18n";
 
 export interface IndexJob {
   status: "idle" | "running" | "done" | "error" | "cancelled";
@@ -65,6 +66,8 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
   if (holder.job.status === "running") {
     return { started: false, error: "Индексация уже идёт — дождитесь завершения." };
   }
+  // Язык для фоновых сообщений фиксируем на старте задачи.
+  setLang(config.language);
   const mode = options.fullRebuild
     ? options.cleanOpenCode
       ? "ПОЛНАЯ ПЕРЕСБОРКА + чистка кэша OpenCodeRAG"

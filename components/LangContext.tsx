@@ -1,17 +1,20 @@
 // =============================================================================
 // components/LangContext.tsx — провайдер языка интерфейса.
 //
-// Хранит выбранный язык (localStorage) и выставляет его в lib/i18n, откуда его
-// читает t(). Смена языка перерисовывает всё дерево приложения, поэтому все
-// компоненты сразу показывают новый язык.
+// Язык хранится в КОНФИГЕ (data/config.json, поле language): его знает и клиент,
+// и сервер (серверные сообщения переводятся тем же словарём lib/i18n.ts).
+// RootLayout читает конфиг и передаёт сюда initialLang, поэтому страница сразу
+// рендерится на нужном языке, без мигания.
 //
-// Ставится в app/layout.tsx, чтобы быть выше всей страницы.
+// Смена языка: сохранить в конфиг и перезагрузить страницу (мгновенный
+// результат для всего интерфейса).
 // =============================================================================
 
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { Lang, setLang as setModuleLang } from "@/lib/i18n";
+import { fetchJson } from "./lib-client";
 
 interface LangContextValue {
   lang: Lang;
@@ -23,38 +26,29 @@ const LangContext = createContext<LangContextValue>({
   setLang: () => undefined,
 });
 
-export function LangProvider({ children }: { children: React.ReactNode }) {
-  const [lang, setLangState] = useState<Lang>("en");
+export function LangProvider({
+  initialLang,
+  children,
+}: {
+  initialLang: Lang;
+  children: React.ReactNode;
+}) {
+  const [lang, setLangState] = useState<Lang>(initialLang);
 
-  // Восстанавливаем выбор из прошлого раза.
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("raghive:lang");
-      if (saved === "ru" || saved === "en") {
-        setLangState(saved);
-        setModuleLang(saved);
-        document.documentElement.lang = saved;
-      }
-    } catch {
-      // не критично
-    }
-  }, []);
-
-  // Модуль i18n должен знать язык ДО отрисовки детей (t() читает его при рендере).
+  // t() читает язык из модуля — синхронизируем перед отрисовкой детей.
   setModuleLang(lang);
 
   function setLang(next: Lang) {
     setLangState(next);
     setModuleLang(next);
-    try {
-      localStorage.setItem("raghive:lang", next);
-    } catch {
-      // не критично
-    }
-    document.documentElement.lang = next;
-    // Мгновенно: перезагружаем страницу, чтобы ВЕСЬ интерфейс сразу был на
-    // новом языке (без «полупереведённых» состояний).
-    window.location.reload();
+    // Сохраняем в конфиг и перезагружаем страницу: так перерисуется всё,
+    // включая серверные сообщения, которые считаются уже на сервере.
+    void fetchJson("/api/config", {
+      method: "PUT",
+      body: JSON.stringify({ language: next }),
+    })
+      .catch(() => undefined)
+      .finally(() => window.location.reload());
   }
 
   return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;

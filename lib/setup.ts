@@ -26,6 +26,7 @@ import { promisify } from "util";
 import { AppConfig } from "./types";
 import { loadConfig } from "./config";
 import { QdrantClient } from "./qdrant";
+import { t } from "./i18n";
 import { closeOpenCode, findOpenCodeProcesses, launchOpenCode } from "./opencode-process";
 import { stripJsonc, upsertMcpServerJsonc } from "./jsonc";
 
@@ -115,7 +116,7 @@ export function withMcpServer(
 async function checkMcp(): Promise<{ path: string | null; configured: boolean; detail: string }> {
   const configPath = await findOpencodeConfigPath();
   if (!configPath) {
-    return { path: null, configured: false, detail: "opencode.json не найден" };
+    return { path: null, configured: false, detail: t("opencode.json не найден") };
   }
   try {
     await fsp.access(configPath);
@@ -207,8 +208,8 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     detail: `версия ${process.version}`,
     hint:
       nodeMajor >= 20
-        ? "Уже есть: на Node.js работает сама консоль и MCP-сервер для opencode."
-        : "Слишком старый Node.js. Обнови с https://nodejs.org (20 или новее).",
+        ? t("Уже есть: на Node.js работает сама консоль и MCP-сервер для opencode.")
+        : t("Слишком старый Node.js. Обнови с https://nodejs.org (20 или новее)."),
   });
 
   // --- Docker ---
@@ -220,16 +221,16 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     ok: docker.installed && docker.running,
     detail: docker.installed
       ? docker.running
-        ? docker.version ?? "установлен и запущен"
-        : "установлен, но не запущен"
-      : "не установлен",
-    hint: "Нужен, чтобы держать Qdrant в контейнере. Установщик откроет свои окна — куда ставить, решаешь ты.",
+        ? docker.version ?? t("установлен и запущен")
+        : t("установлен, но не запущен")
+      : t("не установлен"),
+    hint: t("Нужен, чтобы держать Qdrant в контейнере. Установщик откроет свои окна — куда ставить, решаешь ты."),
     action: !docker.installed ? "docker-install" : !docker.running ? "docker-start" : undefined,
   });
 
   // --- Qdrant ---
   let qdrantOk = false;
-  let qdrantDetail = "нет связи";
+  let qdrantDetail = t("нет связи");
   try {
     const qdrant = new QdrantClient(cfg.qdrant.url, cfg.qdrant.apiKey);
     const ping = await qdrant.ping();
@@ -240,11 +241,11 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   }
   checks.push({
     id: "qdrant",
-    title: "Qdrant (векторная база)",
+    title: t("Qdrant (векторная база)"),
     level: "critical",
     ok: qdrantOk,
     detail: qdrantDetail,
-    hint: "Векторы хранятся тут. Консоль может поднять контейнер qdrant сама.",
+    hint: t("Векторы хранятся тут. Консоль может поднять контейнер qdrant сама."),
     action: qdrantOk ? undefined : "qdrant-start",
   });
 
@@ -252,13 +253,13 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   const ollama = await checkOllama(cfg);
   checks.push({
     id: "ollama",
-    title: "Ollama (локальный эмбеддер)",
+    title: t("Ollama (локальный эмбеддер)"),
     level: "optional",
     ok: ollama.running,
     detail: ollama.running
       ? `отвечает, моделей: ${ollama.models.length}`
-      : "не запущена (необязательно, если есть облачный API-ключ)",
-    hint: "Нужна только для локальных эмбеддингов. Модель можно выбрать и скачать ниже.",
+      : t("не запущена (необязательно, если есть облачный API-ключ)"),
+    hint: t("Нужна только для локальных эмбеддингов. Модель можно выбрать и скачать ниже."),
     action: ollama.running ? undefined : "ollama-install",
   });
 
@@ -269,38 +270,38 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     const wanted = cfg.embedding.ollama.model;
     const found = ollama.models.some((m) => m === wanted || m.split(":")[0] === wanted.split(":")[0]);
     embedderOk = ollama.running && found;
-    embedderDetail = `Ollama · ${wanted}${found ? " (модель есть)" : ollama.running ? " (модели нет)" : " (Ollama не отвечает)"}`;
+    embedderDetail = `Ollama · ${wanted}${found ? t(" (модель есть)") : ollama.running ? t(" (модели нет)") : t(" (Ollama не отвечает)")}`;
   } else if (cfg.embedding.provider === "openai") {
     embedderOk = Boolean(cfg.embedding.openai.apiKey);
-    embedderDetail = `API · ${cfg.embedding.openai.model}${embedderOk ? " (ключ есть)" : " (нет ключа)"}`;
+    embedderDetail = `API · ${cfg.embedding.openai.model}${embedderOk ? t(" (ключ есть)") : t(" (нет ключа)")}`;
   } else {
     embedderOk = true;
-    embedderDetail = "тестовый провайдер (без смысла в векторах)";
+    embedderDetail = t("тестовый провайдер (без смысла в векторах)");
   }
   checks.push({
     id: "embedder",
-    title: "Эмбеддер выбран и готов",
+    title: t("Эмбеддер выбран и готов"),
     level: "critical",
     ok: embedderOk,
     detail: embedderDetail,
-    hint: "Провайдер, модель и ключ настраиваются на вкладке «Эмбеддер».",
+    hint: t("Провайдер, модель и ключ настраиваются на вкладке «Эмбеддер»."),
     action: "goto:embeddings",
   });
 
   // --- Источники ---
   checks.push({
     id: "sources",
-    title: "Добавлены источники",
+    title: t("Добавлены источники"),
     level: "critical",
     ok: cfg.sources.length > 0,
-    detail: cfg.sources.length ? `источников: ${cfg.sources.length}` : "ни одной папки/файла",
-    hint: "Папки или файлы, которые попадут в базу, добавляются на вкладке «Источники».",
+    detail: cfg.sources.length ? `источников: ${cfg.sources.length}` : t("ни одной папки/файла"),
+    hint: t("Папки или файлы, которые попадут в базу, добавляются на вкладке «Источники»."),
     action: "goto:sources",
   });
 
   // --- Индекс ---
   let indexOk = false;
-  let indexDetail = "коллекция не создана";
+  let indexDetail = t("коллекция не создана");
   if (qdrantOk) {
     try {
       const qdrant = new QdrantClient(cfg.qdrant.url, cfg.qdrant.apiKey);
@@ -315,11 +316,11 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   }
   checks.push({
     id: "index",
-    title: "База проиндексирована",
+    title: t("База проиндексирована"),
     level: "critical",
     ok: indexOk,
     detail: indexDetail,
-    hint: "Запусти индексацию на вкладке «Индексация» (можно с автообновлением).",
+    hint: t("Запусти индексацию на вкладке «Индексация» (можно с автообновлением)."),
     action: "goto:indexing",
   });
 
@@ -327,13 +328,13 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   const mcp = await checkMcp();
   checks.push({
     id: "mcp",
-    title: "MCP-подключение в opencode",
+    title: t("MCP-подключение в opencode"),
     level: "critical",
     ok: mcp.configured,
     detail: mcp.detail,
     hint:
-      "Консоль сама впишет сервер raghive в opencode.json (сделает бэкап файла). " +
-      "После записи opencode можно перезапустить автоматически.",
+      t("Консоль сама впишет сервер raghive в opencode.json (сделает бэкап файла). ") +
+      t("После записи opencode можно перезапустить автоматически."),
     action: mcp.configured ? undefined : "mcp-write",
   });
 
@@ -341,11 +342,11 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   const opencodeProcs = await findOpenCodeProcesses();
   checks.push({
     id: "opencode",
-    title: "opencode запущен",
+    title: t("opencode запущен"),
     level: "critical",
     ok: opencodeProcs.length > 0,
-    detail: opencodeProcs.length ? `процессов: ${opencodeProcs.length}` : "не запущен",
-    hint: "Это приложение, которое будет спрашивать базу через MCP.",
+    detail: opencodeProcs.length ? `процессов: ${opencodeProcs.length}` : t("не запущен"),
+    hint: t("Это приложение, которое будет спрашивать базу через MCP."),
     action: opencodeProcs.length ? undefined : "opencode-open",
   });
 
@@ -396,7 +397,7 @@ async function startDockerDesktop(): Promise<string> {
     path.join(process.env.LOCALAPPDATA ?? "", "Docker", "Docker Desktop.exe"),
   ];
   const exe = candidates.find((c) => fs.existsSync(c));
-  if (!exe) throw new Error("Docker Desktop не найден — сначала установи его");
+  if (!exe) throw new Error(t("Docker Desktop не найден — сначала установи его"));
   spawn(exe, [], { detached: true, stdio: "ignore" }).unref();
   return "Docker Desktop запускается… подожди минуту и нажми «Обновить проверки».";
 }
@@ -406,7 +407,7 @@ async function ensureQdrantContainer(): Promise<string> {
   try {
     await run("docker.exe", ["info"], { timeout: 20_000, windowsHide: true });
   } catch {
-    throw new Error("Docker не запущен — сначала запусти Docker Desktop");
+    throw new Error(t("Docker не запущен — сначала запусти Docker Desktop"));
   }
   const { stdout } = await run(
     "docker.exe",
@@ -415,14 +416,14 @@ async function ensureQdrantContainer(): Promise<string> {
   );
   if (stdout.split(/\r?\n/).includes("qdrant")) {
     await run("docker.exe", ["start", "qdrant"], { windowsHide: true });
-    return "Контейнер qdrant запущен.";
+    return t("Контейнер qdrant запущен.");
   }
   await run(
     "docker.exe",
     ["run", "-d", "--name", "qdrant", "-p", "6333:6333", "-v", "qdrant_data:/qdrant/storage", "qdrant/qdrant"],
     { windowsHide: true, timeout: 180_000 },
   );
-  return "Контейнер qdrant создан и запущен (порт 6333, том qdrant_data).";
+  return t("Контейнер qdrant создан и запущен (порт 6333, том qdrant_data).");
 }
 
 /** Найти ollama.exe: стандартная папка установки, иначе надеемся на PATH. */
@@ -433,7 +434,7 @@ function findOllamaExe(): string {
 
 /** Скачать модель Ollama в фоне (логи в data/ollama-pull.log). */
 async function pullOllamaModel(model: string): Promise<string> {
-  if (!OLLAMA_MODEL_CHOICES.includes(model)) throw new Error("Неизвестная модель");
+  if (!OLLAMA_MODEL_CHOICES.includes(model)) throw new Error(t("Неизвестная модель"));
   const exe = findOllamaExe();
   const logPath = path.join(process.cwd(), "data", "ollama-pull.log");
   await fsp.mkdir(path.dirname(logPath), { recursive: true });
@@ -453,7 +454,7 @@ export async function writeMcpConfig(options: {
   restart?: boolean;
 }): Promise<{ path: string; restarted: boolean; message: string }> {
   const configPath = options.configPath?.trim() || (await findOpencodeConfigPath());
-  if (!configPath) throw new Error("opencode.json не найден — укажи путь к нему вручную");
+  if (!configPath) throw new Error(t("opencode.json не найден — укажи путь к нему вручную"));
 
   let raw = "";
   try {
@@ -507,13 +508,13 @@ export async function writeMcpConfig(options: {
   return {
     path: configPath,
     restarted,
-    message: `MCP-сервер записан в ${configPath}${restarted ? ", opencode перезапущен" : ""}.`,
+    message: `MCP-сервер записан в ${configPath}${restarted ? t(", opencode перезапущен") : ""}.`,
   };
 }
 
 /** Открыть opencode, если он установлен, но не запущен. */
 async function openOpencode(): Promise<string> {
-  if ((await findOpenCodeProcesses()).length) return "opencode уже запущен";
+  if ((await findOpenCodeProcesses()).length) return t("opencode уже запущен");
   const exe = path.join(
     process.env.LOCALAPPDATA ?? "",
     "Programs",
@@ -521,8 +522,8 @@ async function openOpencode(): Promise<string> {
     "OpenCode.exe",
   );
   const { opened } = await launchOpenCode([exe]);
-  if (!opened.length) throw new Error("OpenCode.exe не найден — установи opencode");
-  return "opencode запущен.";
+  if (!opened.length) throw new Error(t("OpenCode.exe не найден — установи opencode"));
+  return t("opencode запущен.");
 }
 
 /** Выполнить действие из UI. Возвращает { message }. */
