@@ -320,7 +320,7 @@ export default function Home() {
             />
             )}
             {tab === "sources" && <SourcesTab config={config} reload={reload} />}
-            {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} />}
+            {tab === "embeddings" && <EmbeddingsTab config={config} reload={reload} onGo={selectTab} />}
             {tab === "indexing" && (
               <IndexingTab
                 status={status}
@@ -331,7 +331,9 @@ export default function Home() {
               />
             )}
             {tab === "search" && <SearchTab config={config} reload={reload} />}
-            {tab === "settings" && <SettingsTab config={config} collection={collection} reload={reload} />}
+            {tab === "settings" && (
+              <SettingsTab config={config} collection={collection} reload={reload} onGo={selectTab} />
+            )}
           </div>
         </div>
 

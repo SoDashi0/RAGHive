@@ -23,7 +23,7 @@ import { t } from "@/lib/i18n";
 
 import { useState } from "react";
 import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
-import { RestartOpencodeButton } from "../RestartOpencodeHint";
+import { GoToIndexingButton } from "../RestartOpencodeHint";
 
 interface TestResult {
   ok: boolean;
@@ -51,9 +51,12 @@ function providerLabel(id: ProviderId): string {
 export function EmbeddingsTab({
   config,
   reload,
+  onGo,
 }: {
   config: ConfigResponse | null;
   reload: () => void;
+  /** Переход на другую вкладку (например, в «Индексацию»). */
+  onGo: (tab: string) => void;
 }) {
   const [saving, setSaving] = useState(false);
   const [testing, setTesting] = useState(false);
@@ -100,13 +103,6 @@ export function EmbeddingsTab({
     }
   }
 
-  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
-  async function restartOpencode() {
-    await fetchJson("/api/opencode-process", {
-      method: "POST",
-      body: JSON.stringify({ action: "restart" }),
-    });
-  }
 
   /** Переключение провайдера в выпадающем списке. */
   async function switchProvider(id: ProviderId) {
@@ -334,7 +330,7 @@ export function EmbeddingsTab({
           <h3 className="card-title" style={{ marginBottom: 0 }}>
             {t("Провайдер эмбеддингов")}
           </h3>
-          <RestartOpencodeButton show={Boolean(dirty.provider)} onRestart={restartOpencode} />
+          <GoToIndexingButton show={Boolean(dirty.provider)} onGo={() => onGo("indexing")} />
         </div>
         <div className="field" style={{ maxWidth: 420 }}>
           <select
@@ -360,7 +356,7 @@ export function EmbeddingsTab({
             <h3 className="card-title" style={{ marginBottom: 0 }}>
               {t("Настройки локального сервера")}
             </h3>
-            <RestartOpencodeButton show={Boolean(dirty.local)} onRestart={restartOpencode} />
+            <GoToIndexingButton show={Boolean(dirty.local)} onGo={() => onGo("indexing")} />
           </div>
           <div className="grid-2">
             <div className="field">
@@ -391,7 +387,7 @@ export function EmbeddingsTab({
             <h3 className="card-title" style={{ marginBottom: 0 }}>
               {t("Настройки облачного API")}
             </h3>
-            <RestartOpencodeButton show={Boolean(dirty.api)} onRestart={restartOpencode} />
+            <GoToIndexingButton show={Boolean(dirty.api)} onGo={() => onGo("indexing")} />
           </div>
           <div className="grid-2">
             <div className="field">

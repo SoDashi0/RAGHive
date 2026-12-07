@@ -11,16 +11,19 @@ import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
 import { useLang } from "../LangContext";
-import { RestartOpencodeButton } from "../RestartOpencodeHint";
+import { RestartOpencodeButton, GoToIndexingButton } from "../RestartOpencodeHint";
 
 export function SettingsTab({
   config,
   collection,
   reload,
+  onGo,
 }: {
   config: ConfigResponse | null;
   collection: CollectionResponse | null;
   reload: () => void;
+  /** Переход на другую вкладку (например, в «Индексацию»). */
+  onGo: (tab: string) => void;
 }) {
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
@@ -340,7 +343,7 @@ export function SettingsTab({
           <h3 className="card-title" style={{ marginBottom: 0 }}>
             {t("Чанкование")}
           </h3>
-          <RestartOpencodeButton show={Boolean(dirty.chunking)} onRestart={restartOpencode} />
+          <GoToIndexingButton show={Boolean(dirty.chunking)} onGo={() => onGo("indexing")} />
         </div>
         <div className="grid-2">
           <div className="field">

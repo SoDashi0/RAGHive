@@ -72,3 +72,19 @@ export function RestartOpencodeButton({
     </button>
   );
 }
+
+/** Кнопка-переход: изменения применятся после новой индексации. */
+export function GoToIndexingButton({ show, onGo }: { show: boolean; onGo: () => void }) {
+  if (!show) return null;
+  return (
+    <button
+      className="btn small restart-btn"
+      title={t(
+        "Изменения применятся после новой индексации: перейди туда и запусти её (opencode при индексации закроется и откроется сам)",
+      )}
+      onClick={onGo}
+    >
+      → {t("Перейти в индексацию")}
+    </button>
+  );
+}
