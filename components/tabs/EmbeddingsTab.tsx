@@ -39,11 +39,11 @@ type SavedConnection = ConfigResponse["embedding"]["savedConnections"][number];
 function providerLabel(id: ProviderId): string {
   switch (id) {
     case "ollama":
-      return "Локальный сервер";
+      return t("Локальный сервер");
     case "openai":
-      return "Облачный API";
+      return t("Облачный API");
     case "mock":
-      return "Тестовый";
+      return t("Тестовый");
   }
 }
 
@@ -128,7 +128,7 @@ export function EmbeddingsTab({
   /** Сохранить текущее подключение в список. */
   async function saveConnection() {
     if (provider === "mock") {
-      setError("Тестовому провайдеру подключение не нужно.");
+      setError(t("Тестовому провайдеру подключение не нужно."));
       return;
     }
     // Дубликаты не плодим: тот же тип + url + модель.
@@ -136,7 +136,7 @@ export function EmbeddingsTab({
       (c) => c.provider === provider && c.baseUrl === currentBaseUrl && c.model === currentModel,
     );
     if (exists) {
-      setError("Такое подключение уже сохранено.");
+      setError(t("Такое подключение уже сохранено."));
       return;
     }
     const name = connectionName.trim() || `${providerLabel(provider)} · ${currentModel}`;
@@ -297,11 +297,11 @@ export function EmbeddingsTab({
         onClick={() => void loadModels()}
         disabled={loadingModels}
       >
-        {loadingModels ? <span className="spinner" /> : "Модели"}
+        {loadingModels ? <span className="spinner" /> : t("Модели")}
       </button>
       {models && (
         <span className="hint" style={{ margin: 0 }}>
-          {models.length ? `доступно моделей: ${models.length}` : "список пуст"}
+          {models.length ? t("доступно моделей: {n}", { n: models.length }) : t("список пуст")}
         </span>
       )}
       {modelsError && (
@@ -388,13 +388,13 @@ export function EmbeddingsTab({
           </div>
           <div className="field">
             <label>
-              API-ключ {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>{t("· ключ сохранён")}</span>}
+              {t("API-ключ")} {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>{t("· ключ сохранён")}</span>}
             </label>
             <input
               className="input mono"
               title={t("Уходит в заголовке Authorization: Bearer; хранится только на этом компьютере")}
               type="password"
-              placeholder={cfg.apiKeySet ? "•••••••••••• (оставь пустым, чтобы не менять)" : "sk-..."}
+              placeholder={cfg.apiKeySet ? t("•••••••••••• (оставь пустым, чтобы не менять)") : "sk-..."}
               value={apiKeyInput}
               onChange={(e) => setApiKeyInput(e.target.value)}
             />
@@ -421,7 +421,9 @@ export function EmbeddingsTab({
 
       {/* --- Сохранённые подключения --- */}
       <div className="card">
-        <h3 className="card-title">Сохранённые подключения ({cfg.embedding.savedConnections.length})</h3>
+        <h3 className="card-title">
+          {t("Сохранённые подключения ({n})", { n: cfg.embedding.savedConnections.length })}
+        </h3>
         <p className="small muted" style={{ marginTop: 0 }}>
           {t("Наборы «сервер + модель» под своими подписями: даже с одним URL можно держать разные модели. Ключ API тут не хранится — он один общий у облачного провайдера.")}
         </p>
@@ -492,7 +494,7 @@ export function EmbeddingsTab({
               onClick={() => void runTest()}
               disabled={testing}
             >
-              {testing ? <span className="spinner" /> : "Проверить"}
+              {testing ? <span className="spinner" /> : t("Проверить")}
             </button>
             <button
               className="btn primary small"

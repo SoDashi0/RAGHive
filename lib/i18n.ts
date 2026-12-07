@@ -588,4 +588,44 @@ const EN: Record<string, string> = {
   "ИМПОРТ ЧАНКОВ": "IMPORTING CHUNKS",
   "Отменено. Часть точек могла успеть записаться, манифест не обновлён.":
     "Cancelled. Some points may have been written; the manifest was not updated.",
+
+  // --- Динамические строки: автоиндексация ---
+  "дн.": "d",
+  "ч.": "h",
+  "мин.": "min",
+  "Выключено": "Off",
+  "По изменениям": "On changes",
+  "По расписанию: каждые {every}": "On schedule: every {every}",
+  "изменений в очереди: {n}": "{n} changes queued",
+  "Следующий запуск": "Next run",
+  "Пауза после изменения: {sec} с": "Pause after a change: {sec} s",
+  "последний автозапуск: {time}": "last auto run: {time}",
+
+  // --- Динамические строки: эмбеддер ---
+  "Локальный сервер": "Local server",
+  "Облачный API": "Cloud API",
+  "Тестовый": "Test",
+  "Модели": "Models",
+  "доступно моделей: {n}": "{n} models available",
+  "список пуст": "the list is empty",
+  "API-ключ": "API key",
+  "•••••••••••• (оставь пустым, чтобы не менять)": "•••••••••••• (leave empty to keep)",
+  "Сохранённые подключения ({n})": "Saved connections ({n})",
+  "Проверить": "Test",
+  "Тестовому провайдеру подключение не нужно.": "The test provider needs no connection.",
+  "Такое подключение уже сохранено.": "This connection is already saved.",
+
+  // --- Динамические строки: обзор ---
+  "точек в коллекции": "points in the collection",
+  "а текущий эмбеддер даёт dim": "but the current embedder gives dim",
+  "Поиск будет врать. Пересоздай коллекцию в «Настройках» и запусти полную индексацию.":
+    "Search will be wrong. Recreate the collection in “Settings” and run a full indexing.",
+  "Qdrant не отвечает": "Qdrant is not responding",
+  "Подними": "Start it",
+  "полная пересборка": "full rebuild",
+  "инкрементально": "incremental",
+  "обновлено": "updated",
+  "пропущено": "skipped",
+  "кусков": "chunks",
+  "ошибок": "errors",
 };

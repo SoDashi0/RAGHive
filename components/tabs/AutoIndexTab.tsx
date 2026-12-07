@@ -38,10 +38,10 @@ function formatInterval(ms: number): string {
   const hours = Math.floor((ms % 86_400_000) / 3_600_000);
   const minutes = Math.round((ms % 3_600_000) / 60_000);
   const parts: string[] = [];
-  if (days) parts.push(`${days} дн.`);
-  if (hours) parts.push(`${hours} ч.`);
-  if (minutes) parts.push(`${minutes} мин.`);
-  return parts.join(" ") || "0 мин.";
+  if (days) parts.push(`${days} ${t("дн.")}`);
+  if (hours) parts.push(`${hours} ${t("ч.")}`);
+  if (minutes) parts.push(`${minutes} ${t("мин.")}`);
+  return parts.join(" ") || `0 ${t("мин.")}`;
 }
 
 export function AutoIndexTab({
@@ -191,14 +191,16 @@ export function AutoIndexTab({
               <span className={`badge ${status.mode === "off" ? "warn" : "ok"}`}>
                 <span className="dot" />{" "}
                 {status.mode === "off"
-                  ? "Выключено"
+                  ? t("Выключено")
                   : status.mode === "changes"
-                    ? "По изменениям"
-                    : `По расписанию: каждые ${formatInterval(status.intervalMs)}`}
+                    ? t("По изменениям")
+                    : t("По расписанию: каждые {every}", {
+                        every: formatInterval(status.intervalMs),
+                      })}
               </span>
               {status.pendingChanges > 0 && (
                 <span className="badge warn">
-                  <span className="dot" /> изменений в очереди: {status.pendingChanges}
+                  <span className="dot" /> {t("изменений в очереди: {n}", { n: status.pendingChanges })}
                 </span>
               )}
             </div>
@@ -209,15 +211,19 @@ export function AutoIndexTab({
             ))}
             {status.mode === "schedule" && status.nextRunAt && (
               <p className="small muted" style={{ margin: "8px 0 0" }}>
-                Следующий запуск: {new Date(status.nextRunAt).toLocaleString()}
+                {t("Следующий запуск")}: {new Date(status.nextRunAt).toLocaleString()}
               </p>
             )}
             <p className="small muted" style={{ margin: "8px 0 0" }}>
               {status.mode === "changes"
-                ? `Пауза после изменения: ${(status.debounceMs / 1000).toFixed(0)} с`
+                ? t("Пауза после изменения: {sec} с", {
+                    sec: (status.debounceMs / 1000).toFixed(0),
+                  })
                 : ""}
               {status.lastTriggeredAt
-                ? `${status.mode === "changes" ? " · " : ""}последний автозапуск: ${new Date(status.lastTriggeredAt).toLocaleTimeString()}`
+                ? `${status.mode === "changes" ? " · " : ""}${t("последний автозапуск: {time}", {
+                    time: new Date(status.lastTriggeredAt).toLocaleTimeString(),
+                  })}`
                 : ""}
             </p>
             {status.error && (

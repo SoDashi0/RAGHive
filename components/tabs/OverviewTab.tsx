@@ -39,7 +39,7 @@ export function OverviewTab({
       <div className="grid-3">
         <div className="card">
           <div className="stat-num">{collection?.exists ? (collection.pointsCount ?? 0) : "—"}</div>
-          <div className="stat-label">точек в коллекции «{collection?.collection}»</div>
+          <div className="stat-label">{t("точек в коллекции")} «{collection?.collection}»</div>
         </div>
         <div className="card">
           <div className="stat-num">{collection?.exists ? collection.dim ?? "—" : "—"}</div>
@@ -60,9 +60,9 @@ export function OverviewTab({
             {t("Отпечаток модели не совпадает")}
           </div>
           <p className="muted small" style={{ marginTop: 0 }}>
-            {t("Коллекция создана под")} <b>{meta.provider}/{meta.model}</b> (dim={meta.dim}), а текущий
-            эмбеддер даёт dim={collection.dim}. Поиск будет врать. Пересоздай коллекцию в
-            «Настройках» и запусти полную индексацию.
+            {t("Коллекция создана под")} <b>{meta.provider}/{meta.model}</b> (dim={meta.dim}),{" "}
+            {t("а текущий эмбеддер даёт dim")}={collection.dim}.{" "}
+            {t("Поиск будет врать. Пересоздай коллекцию в «Настройках» и запусти полную индексацию.")}
           </p>
         </div>
       )}
@@ -76,10 +76,10 @@ export function OverviewTab({
           <ul className="muted small" style={{ margin: 0, paddingLeft: 18 }}>
             {!health.qdrant.ok && (
               <li>
-                Qdrant не отвечает ({health.qdrant.url}). Подними: <code>docker start qdrant</code>
+                {t("Qdrant не отвечает")} ({health.qdrant.url}). {t("Подними")}: <code>docker start qdrant</code>
               </li>
             )}
-            {health.embedding.ok === false && <li>Эмбеддер: {health.embedding.error}</li>}
+            {health.embedding.ok === false && <li>{t("Эмбеддер")}: {health.embedding.error}</li>}
           </ul>
         </div>
       )}
@@ -101,13 +101,13 @@ export function OverviewTab({
         </div>
         {lastReport ? (
           <p className="small muted" style={{ marginBottom: 0 }}>
-            {(lastReport.durationMs / 1000).toFixed(1)} с ·{" "}
-            {lastReport.fullRebuild ? "полная пересборка" : "инкрементально"} · обновлено{" "}
-            <b style={{ color: "var(--gold-2)" }}>{lastReport.filesUpdated}</b> · пропущено{" "}
-            <b>{lastReport.filesSkipped}</b> {t("· удалено")} <b>{lastReport.filesDeleted}</b> · кусков{" "}
+            {(lastReport.durationMs / 1000).toFixed(1)} {t("с")} ·{" "}
+            {lastReport.fullRebuild ? t("полная пересборка") : t("инкрементально")} · {t("обновлено")}{" "}
+            <b style={{ color: "var(--gold-2)" }}>{lastReport.filesUpdated}</b> · {t("пропущено")}{" "}
+            <b>{lastReport.filesSkipped}</b> {t("· удалено")} <b>{lastReport.filesDeleted}</b> · {t("кусков")}{" "}
             <b>{lastReport.chunksAdded}</b>
             {lastReport.errors.length > 0 && (
-              <span style={{ color: "var(--err)" }}> · ошибок {lastReport.errors.length}</span>
+              <span style={{ color: "var(--err)" }}> · {t("ошибок")} {lastReport.errors.length}</span>
             )}
           </p>
         ) : (
