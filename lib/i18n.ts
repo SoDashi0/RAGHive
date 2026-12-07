@@ -829,4 +829,10 @@ const EN: Record<string, string> = {
   "Скачивание {model} пошло в фоне. Прогресс: {log}. Когда закончится, модель появится в проверке выше.": "Downloading {model} in the background. Progress: {log}. When it finishes, the model appears in the check above.",
   "MCP-сервер записан в {path}": "MCP server written to {path}",
   "Неизвестное действие: {action}": "Unknown action: {action}",
+  "Настройки изменены": "Settings changed",
+  "opencode подхватит их при следующем запросе. Если что-то не применилось — перезапусти его (текущая сессия закроется и откроется снова).": "opencode picks them up on the next request. If something did not apply, restart it (the current session closes and reopens).",
+  "Сессия закроется. Точно?": "The session will close. Sure?",
+  "Да, перезапустить": "Yes, restart",
+  "Перезапустить opencode": "Restart opencode",
+  "opencode перезапущен": "opencode restarted",
 };

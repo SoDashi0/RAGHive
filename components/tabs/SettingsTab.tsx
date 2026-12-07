@@ -11,6 +11,7 @@ import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
 import { useLang } from "../LangContext";
+import { RestartOpencodeHint } from "../RestartOpencodeHint";
 
 export function SettingsTab({
   config,
@@ -24,6 +25,8 @@ export function SettingsTab({
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
+  const [restartNeeded, setRestartNeeded] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRecreate, setConfirmRecreate] = useState(false);
   // Мини-редактор путей кэша OpenCodeRAG: текстовое поле + браузер папок.
@@ -103,11 +106,21 @@ export function SettingsTab({
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(body) });
       reload();
+      // Настройки изменились: показываем пометку с кнопкой перезапуска opencode.
+      setRestartNeeded(true);
     } catch (err) {
       setError((err as Error).message);
     } finally {
       setSaving(false);
     }
+  }
+
+  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
+  async function restartOpencode() {
+    await fetchJson("/api/opencode-process", {
+      method: "POST",
+      body: JSON.stringify({ action: "restart" }),
+    });
   }
 
   /** Пересоздание коллекции: drop + create под текущий dim, сброс манифеста. */
@@ -497,6 +510,9 @@ export function SettingsTab({
 
       {error && <div className="card" style={{ color: "var(--err)" }}>{error}</div>}
       {saving && <p className="hint">{t("Сохранение…")}</p>}
+
+      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
+      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
     </div>
   );
 }

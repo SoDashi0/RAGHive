@@ -23,6 +23,7 @@ import { t } from "@/lib/i18n";
 
 import { useState } from "react";
 import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
+import { RestartOpencodeHint } from "../RestartOpencodeHint";
 
 interface TestResult {
   ok: boolean;
@@ -65,6 +66,8 @@ export function EmbeddingsTab({
   const [loadingModels, setLoadingModels] = useState(false);
   // Подпись нового сохраняемого подключения.
   const [connectionName, setConnectionName] = useState("");
+  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
+  const [restartNeeded, setRestartNeeded] = useState(false);
 
   // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
   if (!config) return <div className="empty">{t("Загрузка…")}</div>;
@@ -90,9 +93,19 @@ export function EmbeddingsTab({
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(patch) });
       reload();
+      // Эмбеддер влияет и на MCP-поиск в opencode: предлагаем перезапуск.
+      setRestartNeeded(true);
     } catch (err) {
       setError((err as Error).message);
     }
+  }
+
+  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
+  async function restartOpencode() {
+    await fetchJson("/api/opencode-process", {
+      method: "POST",
+      body: JSON.stringify({ action: "restart" }),
+    });
   }
 
   /** Переключение провайдера в выпадающем списке. */
@@ -520,6 +533,9 @@ export function EmbeddingsTab({
           </p>
         )}
       </div>
+
+      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
+      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
     </div>
   );
 }

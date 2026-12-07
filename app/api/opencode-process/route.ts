@@ -7,7 +7,8 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
-import { findOpenCodeProcesses, focusOpenCode, launchOpenCode } from "@/lib/opencode-process";
+import { closeOpenCode, findOpenCodeProcesses, focusOpenCode, launchOpenCode } from "@/lib/opencode-process";
+import { t } from "@/lib/i18n";
 import path from "path";
 
 export const dynamic = "force-dynamic";
@@ -49,6 +50,43 @@ export async function POST(req: Request) {
           { error: "Не удалось вывести opencode: он не запущен или окно не найдено" },
           { status: 409 },
         );
+  }
+
+  // Перезапуск: закрыть все процессы и открыть заново (для применения настроек).
+  if (action === "restart") {
+    const running = await findOpenCodeProcesses();
+    const exePaths = [
+      ...new Set(running.map((p) => p.path).filter((p): p is string => Boolean(p))),
+    ];
+    if (running.length > 0) {
+      const closed = await closeOpenCode(running);
+      if (closed.failed.length > 0) {
+        return NextResponse.json(
+          {
+            error:
+              "Не удалось закрыть opencode: " +
+              closed.failed.map((f) => `${f.pid}: ${f.message}`).join("; "),
+          },
+          { status: 500 },
+        );
+      }
+    }
+    const { opened } = await launchOpenCode(
+      exePaths.length
+        ? exePaths
+        : [
+            path.join(
+              process.env.LOCALAPPDATA ?? "",
+              "Programs",
+              "ai.opencode.desktop",
+              "OpenCode.exe",
+            ),
+          ],
+    );
+    if (!opened.length) {
+      return NextResponse.json({ error: "OpenCode.exe не найден" }, { status: 404 });
+    }
+    return NextResponse.json({ message: t("opencode перезапущен") });
   }
 
   return NextResponse.json({ error: "action должен быть open или focus" }, { status: 400 });

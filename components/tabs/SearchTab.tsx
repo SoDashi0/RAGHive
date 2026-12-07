@@ -16,6 +16,7 @@ import { t } from "@/lib/i18n";
 
 import { useEffect, useState } from "react";
 import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
+import { RestartOpencodeHint } from "../RestartOpencodeHint";
 
 /** Ползунок с подписью: значение применяется по отпусканию (или уходу фокуса). */
 function SliderRow({
@@ -109,6 +110,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   // Гибридный поиск: режим (выкл / A / B) и баланс «смысл ↔ слова».
   const [hybridMode, setHybridMode] = useState<"off" | "a" | "b">("off");
   const [hybridWeight, setHybridWeight] = useState(0.6);
+  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
+  const [restartNeeded, setRestartNeeded] = useState(false);
 
   // После сохранения конфиг перечитывается — синхронизируем локальные значения.
   useEffect(() => {
@@ -128,9 +131,19 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(body) });
       reload();
+      // Настройки изменились: показываем пометку с кнопкой перезапуска opencode.
+      setRestartNeeded(true);
     } catch (err) {
       setError((err as Error).message);
     }
+  }
+
+  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
+  async function restartOpencode() {
+    await fetchJson("/api/opencode-process", {
+      method: "POST",
+      body: JSON.stringify({ action: "restart" }),
+    });
   }
 
   // Список коллекций Qdrant: в какой «векторной базе» искать.
@@ -481,6 +494,9 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           <li>{t("Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.")}</li>
         </ol>
       </div>
+
+      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
+      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
 
       {/* --- Раскрытая плитка целиком (модалка) --- */}
       {opened && (
