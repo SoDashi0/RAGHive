@@ -16,9 +16,9 @@ import { ConfigResponse, fetchJson } from "../lib-client";
 
 /** Человекочитаемый размер. */
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+  if (bytes < 1024) return `${bytes} ${t("Б")}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t("КБ")}`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${t("МБ")}`;
 }
 
 /** Итог проверки источника (ответ /api/sources/scan). */
@@ -89,7 +89,7 @@ export function SourcesTab({
       });
       if (!res.path) return; // пользователь закрыл окно
       if (config.sources.some((s) => s.path.toLowerCase() === res.path!.toLowerCase())) {
-        setError("Этот путь уже добавлен");
+        setError(t("Этот путь уже добавлен"));
         return;
       }
       await saveSources([
@@ -116,7 +116,7 @@ export function SourcesTab({
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            Источники ({config.sources.length})
+            {t("Источники")} ({config.sources.length})
           </h3>
           <div className="row">
             <button
@@ -125,7 +125,7 @@ export function SourcesTab({
               disabled={saving || picking !== null}
               title={t("Открыть виндовый проводник и выбрать папку")}
             >
-              {picking === "folder" ? <span className="spinner" /> : "+ Добавить папку"}
+              {picking === "folder" ? <span className="spinner" /> : t("+ Добавить папку")}
             </button>
             <button
               className="btn small"
@@ -133,7 +133,7 @@ export function SourcesTab({
               disabled={saving || picking !== null}
               title={t("Открыть виндовый проводник и выбрать один файл")}
             >
-              {picking === "file" ? <span className="spinner" /> : "+ Добавить файл"}
+              {picking === "file" ? <span className="spinner" /> : t("+ Добавить файл")}
             </button>
           </div>
         </div>
@@ -151,7 +151,7 @@ export function SourcesTab({
             <div className="row between" style={{ marginBottom: 10 }}>
               <div className="row" style={{ minWidth: 0 }}>
                 <span className="chip" style={{ flex: "none" }}>
-                  {kind === "file" ? "файл" : "папка"}
+                  {kind === "file" ? t("файл") : t("папка")}
                 </span>
                 <div className="source-path">{source.path}</div>
               </div>
@@ -222,16 +222,16 @@ export function SourcesTab({
                 onClick={() => void scanSourceCard(source)}
                 disabled={scanning !== null}
               >
-                {scanning === source.id ? <span className="spinner" /> : "Посчитать файлы"}
+                {scanning === source.id ? <span className="spinner" /> : t("Посчитать файлы")}
               </button>
               {scanResults[source.id] && (
                 <span className="small muted">
                   {scanResults[source.id].exists
-                    ? `${scanResults[source.id].files} файлов · ${formatBytes(scanResults[source.id].bytes)}` +
+                    ? `${scanResults[source.id].files} ${t("файлов")} · ${formatBytes(scanResults[source.id].bytes)}` +
                       Object.entries(scanResults[source.id].byExtension)
                         .map(([ext, n]) => ` · ${ext}: ${n}`)
                         .join("")
-                    : "путь не найден"}
+                    : t("путь не найден")}
                 </span>
               )}
             </div>

@@ -72,7 +72,7 @@ export function SettingsTab({
   /** Сохранить копию настроек прямо сейчас. */
   async function saveBackupNow() {
     if (!manualBackupPath.trim()) {
-      setError("Укажи папку для копии настроек");
+      setError(t("Укажи папку для копии настроек"));
       return;
     }
     setSavingBackup(true);
@@ -83,7 +83,7 @@ export function SettingsTab({
         method: "POST",
         body: JSON.stringify({ path: manualBackupPath }),
       });
-      setNotice("Копия сохранена: " + res.file);
+      setNotice(`${t("Копия сохранена:")} ${res.file}`);
       try {
         localStorage.setItem("raghive:manualBackupPath", manualBackupPath);
       } catch {
@@ -218,7 +218,7 @@ export function SettingsTab({
             onClick={() => void saveBackupNow()}
             disabled={savingBackup}
           >
-            {savingBackup ? <span className="spinner" /> : "Сохранить сейчас"}
+            {savingBackup ? <span className="spinner" /> : t("Сохранить сейчас")}
           </button>
         </div>
 
@@ -271,12 +271,12 @@ export function SettingsTab({
           </button>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
-          Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.
-          {backupStatus?.lastFile ? ` Последний: ${backupStatus.lastFile}.` : ""}
+          {t("Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.")}
+          {backupStatus?.lastFile ? ` ${t("Последний:")} ${backupStatus.lastFile}.` : ""}
           {backupStatus?.nextRunAt
-            ? ` Следующий авто: ${new Date(backupStatus.nextRunAt).toLocaleString()}.`
+            ? ` ${t("Следующий авто:")} ${new Date(backupStatus.nextRunAt).toLocaleString()}.`
             : ""}
-          {backupStatus?.error ? ` Ошибка: ${backupStatus.error}.` : ""}
+          {backupStatus?.error ? ` ${t("Ошибка:")} ${backupStatus.error}.` : ""}
         </p>
       </div>
 
@@ -353,7 +353,7 @@ export function SettingsTab({
             {t("Чистка кэша OpenCodeRAG")}
           </h3>
           <span className="small muted">
-            Сейчас:{" "}
+            {t("Сейчас:")}{" "}
             {config.opencodeCleanup.enabled ? (
               <b style={{ color: "var(--ok)" }}>{t("включена")}</b>
             ) : (
@@ -399,7 +399,7 @@ export function SettingsTab({
               void patch({ opencodeCleanup: { enabled: !config.opencodeCleanup.enabled } })
             }
           >
-            {config.opencodeCleanup.enabled ? "Выключить чистку" : "Включить чистку"}
+            {config.opencodeCleanup.enabled ? t("Выключить чистку") : t("Включить чистку")}
           </button>
         </div>
 
@@ -466,10 +466,10 @@ export function SettingsTab({
           Danger zone
         </h3>
         <p className="small muted" style={{ marginTop: 0 }}>
-          Пересоздать коллекцию «{collection?.collection}»: старые векторы удаляются, создаётся
-          новая пустая коллекция под текущий эмбеддер, манифест сбрасывается — все файлы будут
-          переиндексированы. Нужна при смене модели эмбеддингов (dim не совпадает) или если база
-          совсем «заросла».
+          {t(
+            "Пересоздать коллекцию «{name}»: старые векторы удаляются, создаётся новая пустая коллекция под текущий эмбеддер, манифест сбрасывается — все файлы будут переиндексированы. Нужна при смене модели эмбеддингов (dim не совпадает) или если база совсем «заросла».",
+            { name: collection?.collection ?? "" },
+          )}
         </p>
         {confirmRecreate ? (
           <div className="row">

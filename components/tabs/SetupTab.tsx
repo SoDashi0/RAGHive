@@ -55,8 +55,8 @@ const ACTION_LABELS: Record<string, string> = {
 /** Подпись кнопки для действия (goto:... -> «Перейти»). */
 function actionLabel(action?: string): string {
   if (!action) return "";
-  if (action.startsWith("goto:")) return "Перейти";
-  return ACTION_LABELS[action] ?? action;
+  if (action.startsWith("goto:")) return t("Перейти");
+  return t(ACTION_LABELS[action] ?? action);
 }
 
 export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
@@ -122,9 +122,9 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               <span className="dot" />{" "}
               {status
                 ? status.allCriticalOk
-                  ? "Всё готово"
-                  : "Есть незакрытые шаги"
-                : "Проверяю…"}
+                  ? t("Всё готово")
+                  : t("Есть незакрытые шаги")
+                : t("Проверяю…")}
             </span>
             <button className="btn small" title={t("Перепроверить всё окружение заново")} onClick={() => void refresh()} disabled={busy !== null}>
               {t("Обновить проверки")}
@@ -185,7 +185,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   onClick={() => void act("ollama-install")}
                   style={{ marginBottom: 8 }}
                 >
-                  {busy === "ollama-install" ? <span className="spinner" /> : "Установить Ollama"}
+                  {busy === "ollama-install" ? <span className="spinner" /> : t("Установить Ollama")}
                 </button>
               )}
               <div className="small muted" style={{ marginBottom: 2 }}>
@@ -202,7 +202,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   />
                   <span className="mono">{m.id}</span>
                   <span className="muted small">
-                    {m.size} · {m.note}
+                    {m.size} · {t(m.note)}
                   </span>
                 </label>
               ))}
@@ -211,9 +211,9 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   className="btn small"
                   disabled={busy !== null || !check.ok}
                   onClick={() => void act("ollama-pull", { model })}
-                  title={check.ok ? "Скачать модель в фоне" : "Сначала установи и запусти Ollama"}
+                  title={t(check.ok ? "Скачать модель в фоне" : "Сначала установи и запусти Ollama")}
                 >
-                  {busy === "ollama-pull" ? <span className="spinner" /> : "Скачать выбранную модель"}
+                  {busy === "ollama-pull" ? <span className="spinner" /> : t("Скачать выбранную модель")}
                 </button>
                 {!check.ok && <span className="hint">{t("Сначала установи и запусти Ollama.")}</span>}
               </div>
@@ -228,7 +228,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 <input
                   className="input mono"
                   title={t("Укажи путь к opencode.json, если автоматический поиск не нашёл нужный")}
-                  placeholder={status?.mcp.path ?? "C:\\Users\\<имя>\\.config\\opencode\\opencode.json"}
+                  placeholder={status?.mcp.path ?? "C:\\Users\\<name>\\.config\\opencode\\opencode.json"}
                   value={mcpPath}
                   onChange={(e) => setMcpPath(e.target.value)}
                 />
@@ -254,14 +254,14 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   })
                 }
               >
-                {busy === "mcp-write" ? <span className="spinner" /> : "Записать MCP за меня"}
+                {busy === "mcp-write" ? <span className="spinner" /> : t("Записать MCP за меня")}
               </button>
               <div className="hint">{t("В конфиг будет добавлено (старый файл сохранится как .bak):")}</div>
               <pre className="terminal" style={{ maxHeight: 140, margin: 0 }}>{`"mcp": {
   "servers": {
     "raghive": {
       "type": "local",
-      "command": ["node", "<путь>\\\\mcp\\\\search.mjs"],
+      "command": ["node", "<path>\\\\mcp\\\\search.mjs"],
       "enabled": true
     }
   }

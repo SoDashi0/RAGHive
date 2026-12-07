@@ -194,7 +194,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               onClick={() => void search()}
               disabled={loading || !query.trim()}
             >
-              {loading ? <span className="spinner" /> : "Найти"}
+              {loading ? <span className="spinner" /> : t("Найти")}
             </button>
           </div>
         </div>
@@ -214,10 +214,10 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                 Папки-источники известны только для текущей коллекции консоли. */}
             {selectedCollection && (
               <div className="hint">
-                {selectedCollection.pointsCount} точек
+                {selectedCollection.pointsCount} {t("точек")}
                 {selectedCollection.dim ? ` · dim ${selectedCollection.dim}` : ""}
                 {config && selectedCollection.name === config.qdrant.collection && config.sources.length > 0
-                  ? ` · источники: ${config.sources.map((s) => s.path).join(", ")}`
+                  ? ` · ${t("источники:")} ${config.sources.map((s) => s.path).join(", ")}`
                   : ""}
               </div>
             )}
@@ -226,17 +226,17 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
         {result && (
           <p className="small muted" style={{ margin: "14px 0 0" }}>
-            Максимальный вес по запросу:{" "}
+            {t("Максимальный вес по запросу:")}{" "}
             <b className="mono" style={{ color: "var(--gold-2)" }}>
               {result.maxScore.toFixed(3)}
             </b>
             {result.hybrid !== "off" && (
               <>
-                {" · "}лучший по словам: <span className="mono">{result.maxLexical.toFixed(2)}</span>
+                {" · "}{t("лучший по словам:")} <span className="mono">{result.maxLexical.toFixed(2)}</span>
               </>
             )}
-            {" · "}отсечка: <span className="mono">{result.cutoff.toFixed(3)}</span>
-            {" · "}отсеяно кусков: {result.dropped}
+            {" · "}{t("отсечка:")} <span className="mono">{result.cutoff.toFixed(3)}</span>
+            {" · "}{t("отсеяно кусков:")} {result.dropped}
           </p>
         )}
         {result?.note && (
@@ -257,14 +257,15 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         <div className="card">
           <div className="row between" style={{ marginBottom: 10 }}>
             <h3 className="card-title" style={{ marginBottom: 0 }}>
-              Результаты ({result.results.length})
+              {t("Результаты ({n})", { n: result.results.length })}
             </h3>
             <span className="hint">{t("нажми на плитку, чтобы рассмотреть полностью")}</span>
           </div>
           {result.results.length === 0 ? (
             <div className="empty">
-              Ничего не прошло отсечку. Максимальный вес {result.maxScore.toFixed(3)} — попробуй
-              снизить порог ниже этого значения.
+              {t("Ничего не прошло отсечку. Максимальный вес {score} — попробуй снизить порог ниже этого значения.", {
+                score: result.maxScore.toFixed(3),
+              })}
             </div>
           ) : (
             <div className="results-scroll">
@@ -305,7 +306,10 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                     </div>
                     {result.hybrid !== "off" && (
                       <div className="hint" style={{ margin: "0 0 4px" }}>
-                        смысл {r.denseScore.toFixed(2)} · слова {r.lexicalScore.toFixed(2)}
+                        {t("смысл {dense} · слова {lex}", {
+                          dense: r.denseScore.toFixed(2),
+                          lex: r.lexicalScore.toFixed(2),
+                        })}
                       </div>
                     )}
                     <div className="tile-text">{r.text}</div>
@@ -428,7 +432,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             ["b", "B · Качественнее", "Плюс полнотекстовый поиск по всей коллекции. Один раз создаст текстовый индекс в Qdrant."],
           ] as const
         ).map(([id, label, desc]) => (
-          <label key={id} className="check-row" title={desc}>
+          <label key={id} className="check-row" title={t(desc)}>
             <input
               type="radio"
               name="hybrid-mode"
@@ -438,8 +442,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                 void patch({ retrieval: { hybrid: { mode: id } } });
               }}
             />
-            <span>{label}</span>
-            <span className="muted small">{desc}</span>
+            <span>{t(label)}</span>
+            <span className="muted small">{t(desc)}</span>
           </label>
         ))}
 
@@ -447,7 +451,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           <div style={{ marginTop: 10 }}>
             <SliderRow
               label="Баланс: смысл ↔ слова"
-              display={`${Math.round(hybridWeight * 100)}% смысла`}
+              display={`${Math.round(hybridWeight * 100)}% ${t("смысла")}`}
               tooltip="Доля смыслового поиска в итоговом весе; остальное — точные слова"
               min={0}
               max={1}
@@ -489,7 +493,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                   {opened.score.toFixed(3)}
                 </span>
                 <span className="result-path">
-                  кусок {opened.chunkIndex} · {opened.source}
+                  {t("кусок")} {opened.chunkIndex} · {opened.source}
                 </span>
               </div>
               <div className="result-text" style={{ maxHeight: "55vh" }}>
@@ -498,7 +502,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             </div>
             <div className="modal-foot">
               <span className="crumb">
-                {opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}
+                {opened.indexedAt ? `${t("проиндексировано:")} ${opened.indexedAt}` : ""}
               </span>
               <button className="btn small" title={t("Закрыть")} onClick={() => setOpenIndex(null)}>
                 {t("Закрыть")}

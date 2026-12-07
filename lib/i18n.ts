@@ -255,7 +255,7 @@ const EN: Record<string, string> = {
   "Удалять записи журнала старше этого значения (0 = не удалять)":
     "Delete journal entries older than this (0 = never)",
   "Единица возраста: часы или дни": "Age unit: hours or days",
-  "Показывать прогоны с этой д��ты": "Show runs from this date",
+  "Показывать прогоны с этой даты": "Show runs from this date",
   "Показывать прогоны по эту дату": "Show runs up to this date",
   "Фильтр по статусу прогона": "Filter by run status",
   "Поиск по файлам и ошибкам": "Search files and errors",
@@ -628,4 +628,84 @@ const EN: Record<string, string> = {
   "пропущено": "skipped",
   "кусков": "chunks",
   "ошибок": "errors",
+
+  // --- Динамические строки: поиск ---
+  "Найти": "Find",
+  "точек": "points",
+  "источники:": "sources:",
+  "Максимальный вес по запросу:": "Top weight for this query:",
+  "лучший по словам:": "best by words:",
+  "отсечка:": "cutoff:",
+  "отсеяно кусков:": "chunks dropped:",
+  "Результаты ({n})": "Results ({n})",
+  "Ничего не прошло отсечку. Максимальный вес {score} — попробуй снизить порог ниже этого значения.":
+    "Nothing passed the cutoff. Top weight {score} — try lowering the threshold below it.",
+  "смысл {dense} · слова {lex}": "meaning {dense} · words {lex}",
+  "Выключен · только смысл": "Off · meaning only",
+  "A · Быстро": "A · Fast",
+  "B · Качественнее": "B · Better quality",
+  "Переранжировать уже найденные куски по точным словам. Ничего не меняет в базе.":
+    "Re-rank the chunks already found by exact words. Changes nothing in the base.",
+  "Плюс полнотекстовый поиск по всей коллекции. Один раз создаст текстовый индекс в Qdrant.":
+    "Plus full-text search across the whole collection. Creates a text index in Qdrant once.",
+  "смысла": "meaning",
+  "кусок": "chunk",
+  "проиндексировано:": "indexed:",
+
+  // --- Динамические строки: настройки ---
+  "Укажи папку для копии настроек": "Pick a folder for the settings copy",
+  "Копия сохранена:": "Copy saved:",
+  "Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.":
+    "Files are named raghive-settings-YYYYMMDD-HHmmss.json.",
+  "Последний:": "Last:",
+  "Следующий авто:": "Next auto:",
+  "Ошибка:": "Error:",
+  "Сейчас:": "Now:",
+  "Выключить чистку": "Disable cleanup",
+  "Включить чистку": "Enable cleanup",
+  "Пересоздать коллекцию «{name}»: старые векторы удаляются, создаётся новая пустая коллекция под текущий эмбеддер, манифест сбрасывается — все файлы будут переиндексированы. Нужна при смене модели эмбеддингов (dim не совпадает) или если база совсем «заросла».":
+    "Recreate the collection “{name}”: the old vectors are deleted, a new empty collection is created for the current embedder, the manifest is reset and all files will be reindexed. Needed when the embedding model changes (dim differs) or the base has grown messy.",
+
+  // --- Динамические строки: начало ---
+  "Всё готово": "All ready",
+  "Есть незакрытые шаги": "Some steps are still open",
+  "Установить Ollama": "Install Ollama",
+  "Скачать модель в фоне": "Download the model in the background",
+  "Скачать выбранную модель": "Download the selected model",
+  "Записать MCP за меня": "Write MCP for me",
+  "Перейти": "Go",
+  "Установить Docker Desktop": "Install Docker Desktop",
+  "Запустить Docker Desktop": "Start Docker Desktop",
+  "Поднять Qdrant": "Start Qdrant",
+  "Открыть opencode": "Open opencode",
+  "Записать за меня": "Write it for me",
+  "~275 МБ": "~275 MB",
+  "~670 МБ": "~670 MB",
+  "~2.5 ГБ": "~2.5 GB",
+  "самая лёгкая и быстрая": "lightest and fastest",
+  "средняя, качество выше": "medium, better quality",
+  "лучшее качество, но тяжёлая": "best quality, but heavy",
+
+  // --- Динамические строки: источники ---
+  "Б": "B",
+  "КБ": "KB",
+  "МБ": "MB",
+  "файл": "file",
+  "папка": "folder",
+  "файлов": "files",
+  "путь не найден": "path not found",
+  "Этот путь уже добавлен": "This path is already added",
+  "+ Добавить файл": "+ Add file",
+
+  // --- Динамические строки: прочее ---
+  "Корень": "Root",
+  "Ошибка навигации": "Navigation error",
+  "нажми клавиши…": "press the keys…",
+  "шагов": "steps",
+  "Продолжить": "Resume",
+  "Пауза": "Pause",
+  "Завершено с ошибками: записано {points} точек, файлов с ошибками {failed}. Подробности — в логе сервера.":
+    "Finished with errors: {points} points written, {failed} files failed. See the server log for details.",
+  "Всё ок: записано {points} точек": "All good: {points} points written",
+  "в": "in",
 };

@@ -43,7 +43,7 @@ export function FolderBrowser({
       const url = path ? `/api/fs?path=${encodeURIComponent(path)}` : "/api/fs";
       const res = await fetch(url);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Ошибка навигации");
+      if (!res.ok) throw new Error(data.error ?? t("Ошибка навигации"));
       setCurrent(data as FsResponse);
     } catch (err) {
       setError((err as Error).message);
@@ -98,7 +98,7 @@ export function FolderBrowser({
           )}
         </div>
         <div className="modal-foot">
-          <span className="crumb">{current?.path || "Корень"}</span>
+          <span className="crumb">{current?.path || t("Корень")}</span>
           <span className="row">
             <button className="btn small" onClick={onClose}>
               {t("Отмена")}

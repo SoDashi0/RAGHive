@@ -82,7 +82,7 @@ export function HotkeysCard({
             title={t("Назначить комбинацию")}
             onClick={() => setRecording(recording === action.id ? null : action.id)}
           >
-            {recording === action.id ? "нажми клавиши…" : comboLabel(hotkeys[action.id])}
+            {recording === action.id ? t("нажми клавиши…") : comboLabel(hotkeys[action.id])}
           </button>
         </div>
       ))}

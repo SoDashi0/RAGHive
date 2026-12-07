@@ -120,7 +120,7 @@ export function ImportProgress() {
         {state.stepsTotal > 0 ? (
           <>
             <br />
-            {state.stepsDone} / {state.stepsTotal} шагов · файлов {state.filesDone}/
+            {state.stepsDone} / {state.stepsTotal} {t("шагов")} · {t("файлов")} {state.filesDone}/
             {state.filesTotal}
           </>
         ) : null}
@@ -133,7 +133,7 @@ export function ImportProgress() {
             disabled={busy}
             onClick={() => void control(state.status === "paused" ? "resume" : "pause")}
           >
-            {state.status === "paused" ? "Продолжить" : "Пауза"}
+            {state.status === "paused" ? t("Продолжить") : t("Пауза")}
           </button>
           <button
             className="btn danger small"
@@ -148,20 +148,22 @@ export function ImportProgress() {
       {state.status === "done" &&
         (state.result && state.result.filesFailed > 0 ? (
           <div className="small" style={{ color: "var(--warn)" }}>
-            Завершено с ошибками: записано {state.result.pointsWritten} точек, файлов с
-            ошибками {state.result.filesFailed}. Подробности — в логе сервера.
+            {t(
+              "Завершено с ошибками: записано {points} точек, файлов с ошибками {failed}. Подробности — в логе сервера.",
+              { points: state.result.pointsWritten, failed: state.result.filesFailed },
+            )}
           </div>
         ) : (
           <div className="small" style={{ color: "var(--ok)" }}>
-            Всё ок: записано {state.result?.pointsWritten ?? 0} точек
+            {t("Всё ок: записано {points} точек", { points: state.result?.pointsWritten ?? 0 })}
             {state.result?.collections.length
-              ? ` в ${state.result.collections.join(", ")}`
+              ? ` ${t("в")} ${state.result.collections.join(", ")}`
               : ""}.
           </div>
         ))}
       {state.status === "error" && (
         <div className="small" style={{ color: "var(--err)" }}>
-          Ошибка: {state.error}
+          {t("Ошибка:")} {state.error}
         </div>
       )}
       {state.status === "cancelled" && (

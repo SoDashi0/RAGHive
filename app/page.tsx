@@ -239,7 +239,7 @@ export default function Home() {
       <div className="layout-spacer" style={{ width: leftGap }} />
       <DragHandle
         className="gap-handle"
-        title="Потяни: отступ между меню и контентом"
+        title={t("Потяни: отступ между меню и контентом")}
         value={leftGap}
         min={0}
         max={320}
@@ -340,7 +340,7 @@ export default function Home() {
       {/* Разделитель контент/лог: тянем, чтобы задать ширину лога. */}
       <DragHandle
         className="index-divider"
-        title="Потяни: ширина лога"
+        title={t("Потяни: ширина лога")}
         value={logWidth}
         min={280}
         max={1200}
@@ -355,7 +355,7 @@ export default function Home() {
       {/* Отступ лога от правого края: ручка прилеплена к логу, место — за ней. */}
       <DragHandle
         className="gap-handle"
-        title="Потяни: отступ лога от края"
+        title={t("Потяни: отступ лога от края")}
         value={rightGap}
         min={0}
         max={320}
