@@ -121,7 +121,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
   try {
     await fsp.access(configPath);
   } catch {
-    return { path: configPath, configured: false, detail: `файла ещё нет — будет создан: ${configPath}` };
+    return { path: configPath, configured: false, detail: t("файла ещё нет — будет создан: {path}", { path: configPath }) };
   }
   try {
     // stripJsonc работает и для обычного JSON, поэтому читаем оба формата.
@@ -140,16 +140,16 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
       path: configPath,
       configured: same,
       detail: same
-        ? `запись есть: ${configPath}`
+        ? t("запись есть: {path}", { path: configPath })
         : entry
-          ? `запись есть, но путь другой: ${command.join(" ")}`
-          : `записи raghive нет${servers.length ? ` (другие MCP: ${servers.join(", ")})` : ""}: ${configPath}`,
+          ? t("запись есть, но путь другой: {command}", { command: command.join(" ") })
+          : `${t("записи raghive нет")}${servers.length ? ` ${t("(другие MCP: {list})", { list: servers.join(", ") })}` : ""}: ${configPath}`,
     };
   } catch (err) {
     return {
       path: configPath,
       configured: false,
-      detail: `не удалось прочитать ${configPath}: ${(err as Error).message}`,
+      detail: t("не удалось прочитать {path}: {error}", { path: configPath, error: (err as Error).message }),
     };
   }
 }
@@ -205,7 +205,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     title: "Node.js 20+",
     level: "critical",
     ok: nodeMajor >= 20,
-    detail: `версия ${process.version}`,
+    detail: t("версия {v}", { v: process.version }),
     hint:
       nodeMajor >= 20
         ? t("Уже есть: на Node.js работает сама консоль и MCP-сервер для opencode.")
@@ -235,9 +235,9 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     const qdrant = new QdrantClient(cfg.qdrant.url, cfg.qdrant.apiKey);
     const ping = await qdrant.ping();
     qdrantOk = Boolean(ping);
-    qdrantDetail = qdrantOk ? `отвечает ${cfg.qdrant.url} (v${ping?.version})` : `не отвечает ${cfg.qdrant.url}`;
+    qdrantDetail = qdrantOk ? t("отвечает {url} (v{version})", { url: cfg.qdrant.url, version: ping?.version ?? "?" }) : t("не отвечает {url}", { url: cfg.qdrant.url });
   } catch (err) {
-    qdrantDetail = `не отвечает ${cfg.qdrant.url}: ${(err as Error).message}`;
+    qdrantDetail = t("не отвечает {url}: {error}", { url: cfg.qdrant.url, error: (err as Error).message });
   }
   checks.push({
     id: "qdrant",
@@ -257,7 +257,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     level: "optional",
     ok: ollama.running,
     detail: ollama.running
-      ? `отвечает, моделей: ${ollama.models.length}`
+      ? t("отвечает, моделей: {n}", { n: ollama.models.length })
       : t("не запущена (необязательно, если есть облачный API-ключ)"),
     hint: t("Нужна только для локальных эмбеддингов. Модель можно выбрать и скачать ниже."),
     action: ollama.running ? undefined : "ollama-install",
@@ -294,7 +294,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     title: t("Добавлены источники"),
     level: "critical",
     ok: cfg.sources.length > 0,
-    detail: cfg.sources.length ? `источников: ${cfg.sources.length}` : t("ни одной папки/файла"),
+    detail: cfg.sources.length ? t("источников: {n}", { n: cfg.sources.length }) : t("ни одной папки/файла"),
     hint: t("Папки или файлы, которые попадут в базу, добавляются на вкладке «Источники»."),
     action: "goto:sources",
   });
@@ -308,10 +308,10 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
       const info = await qdrant.collectionInfo(cfg.qdrant.collection);
       indexOk = info.exists && (info.pointsCount ?? 0) > 0;
       indexDetail = info.exists
-        ? `«${cfg.qdrant.collection}»: ${info.pointsCount ?? 0} точек`
-        : `коллекции «${cfg.qdrant.collection}» нет`;
+        ? `«${cfg.qdrant.collection}»: ${info.pointsCount ?? 0} ${t("точек")}`
+        : t("коллекции «{name}» нет", { name: cfg.qdrant.collection });
     } catch (err) {
-      indexDetail = `ошибка: ${(err as Error).message}`;
+      indexDetail = `${t("ошибка")}: ${(err as Error).message}`;
     }
   }
   checks.push({
@@ -345,7 +345,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     title: t("opencode запущен"),
     level: "critical",
     ok: opencodeProcs.length > 0,
-    detail: opencodeProcs.length ? `процессов: ${opencodeProcs.length}` : t("не запущен"),
+    detail: opencodeProcs.length ? t("процессов: {n}", { n: opencodeProcs.length }) : t("не запущен"),
     hint: t("Это приложение, которое будет спрашивать базу через MCP."),
     action: opencodeProcs.length ? undefined : "opencode-open",
   });
@@ -383,11 +383,11 @@ async function downloadAndOpen(url: string, fileName: string): Promise<string> {
   const file = path.join(dir, fileName);
   const quotedFile = file.replace(/'/g, "''");
   await startDetached(
-    `$ProgressPreference = 'SilentlyContinue'; Write-Output "Скачиваю ${url} ..."; ` +
+    `$ProgressPreference = 'SilentlyContinue'; Write-Output "${t("Скачиваю")} ${url} ..."; ` +
       `Invoke-WebRequest -Uri '${url}' -OutFile '${quotedFile}'; ` +
-      `Write-Output "Готово, запускаю установщик: ${quotedFile}"; Start-Process '${quotedFile}'`,
+      `Write-Output "${t("Готово, запускаю установщик:")} ${quotedFile}"; Start-Process '${quotedFile}'`,
   );
-  return `Скачиваю установщик в фоне и открою его окна. Прогресс и ошибки: ${SETUP_LOG()}`;
+  return t("Скачиваю установщик в фоне и открою его окна. Прогресс и ошибки: {log}", { log: SETUP_LOG() });
 }
 
 /** Запустить Docker Desktop (если установлен). */
@@ -445,7 +445,7 @@ async function pullOllamaModel(model: string): Promise<string> {
     windowsHide: true,
   });
   child.unref();
-  return `Скачивание ${model} пошло в фоне. Прогресс: ${logPath}. Когда закончится, модель появится в проверке выше.`;
+  return t("Скачивание {model} пошло в фоне. Прогресс: {log}. Когда закончится, модель появится в проверке выше.", { model, log: logPath });
 }
 
 /** Записать MCP-сервер в opencode.json (с бэкапом) и при желании перезапустить opencode. */
@@ -508,7 +508,7 @@ export async function writeMcpConfig(options: {
   return {
     path: configPath,
     restarted,
-    message: `MCP-сервер записан в ${configPath}${restarted ? t(", opencode перезапущен") : ""}.`,
+    message: `${t("MCP-сервер записан в {path}", { path: configPath })}${restarted ? t(", opencode перезапущен") : ""}.`,
   };
 }
 
@@ -551,6 +551,6 @@ export async function runSetupAction(body: {
     case "opencode-open":
       return { message: await openOpencode() };
     default:
-      throw new Error(`Неизвестное действие: ${body.action}`);
+      throw new Error(t("Неизвестное действие: {action}", { action: body.action ?? "" }));
   }
 }
