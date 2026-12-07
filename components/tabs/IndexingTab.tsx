@@ -31,9 +31,9 @@ import { AutoIndexTab } from "./AutoIndexTab";
 
 /** Человекочитаемый размер файла. */
 function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} КБ`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} МБ`;
+  if (bytes < 1024) return `${bytes} ${t("Б")}`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t("КБ")}`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} ${t("МБ")}`;
 }
 
 export function IndexingTab({
@@ -111,12 +111,12 @@ export function IndexingTab({
   function startWithCleanup() {
     if (!cleanup) return; // ещё проверяем кэш
     if (!cleanup.enabled) {
-      setPanelNotice("Чистка кэша выключена в «Настройках».");
+      setPanelNotice(t("Чистка кэша выключена в «Настройках»."));
       return;
     }
     if (cleanup.targets.length === 0) {
       setPanelNotice(
-        "Укажите путь к кэшу в настройках: вкладка «Настройки» → «Чистка кэша OpenCodeRAG» → «+ Добавить папку» или впиши путь вручную.",
+        t("Укажите путь к кэшу в настройках: вкладка «Настройки» → «Чистка кэша OpenCodeRAG» → «+ Добавить папку» или впиши путь вручную."),
       );
       return;
     }
@@ -232,12 +232,12 @@ export function IndexingTab({
   /** Запустить выгрузку выбранного. */
   async function runExport() {
     if (!selectedCollections.length) {
-      setExportError("Выбери хотя бы одну коллекцию.");
+      setExportError(t("Выбери хотя бы одну коллекцию."));
       return;
     }
     const dir = destMode === "downloads" ? "" : destMode === "custom" ? customPath : oneOffPath;
     if (destMode !== "downloads" && !dir.trim()) {
-      setExportError("Укажи папку для сохранения.");
+      setExportError(t("Укажи папку для сохранения."));
       return;
     }
     setExporting(true);
@@ -301,7 +301,7 @@ export function IndexingTab({
                 onClick={() => void cancel()}
                 disabled={busy !== null}
               >
-                {busy === "cancel" ? <span className="spinner" /> : "Остановить"}
+                {busy === "cancel" ? <span className="spinner" /> : t("Остановить")}
               </button>
             ) : (
               <>
@@ -311,7 +311,7 @@ export function IndexingTab({
                   onClick={() => void start(false)}
                   disabled={busy !== null}
                 >
-                  {busy === "start" ? <span className="spinner" /> : "Индексировать"}
+                  {busy === "start" ? <span className="spinner" /> : t("Индексировать")}
                 </button>
                 <button
                   className="btn"
@@ -353,7 +353,7 @@ export function IndexingTab({
             className="small"
             style={{ color: "var(--err)", marginTop: 10, marginBottom: 0 }}
           >
-            Последняя ошибка: {status.error}
+            {t("Последняя ошибка:")} {status.error}
           </p>
         )}
       </div>
@@ -406,7 +406,7 @@ export function IndexingTab({
               onClick={startWithCleanup}
               disabled={busy !== null}
             >
-              {busy === "fullClean" ? <span className="spinner" /> : "Пересобрать и удалить кэш"}
+              {busy === "fullClean" ? <span className="spinner" /> : t("Пересобрать и удалить кэш")}
             </button>
             <button
               className="btn primary"
@@ -414,7 +414,7 @@ export function IndexingTab({
               onClick={() => void start(true, false)}
               disabled={busy !== null}
             >
-              {busy === "fullKeep" ? <span className="spinner" /> : "Пересобрать без удаления"}
+              {busy === "fullKeep" ? <span className="spinner" /> : t("Пересобрать без удаления")}
             </button>
             <button
               className="btn small"
@@ -709,20 +709,20 @@ export function IndexingTab({
                       <td className="mono">{new Date(e.startedAt).toLocaleString()}</td>
                       <td>
                         {e.mode === "full"
-                          ? "полная"
+                          ? t("полная")
                           : e.mode === "auto"
-                            ? "авто"
+                            ? t("авто")
                             : e.mode === "schedule"
-                              ? "расписание"
-                              : "инкремент"}
+                              ? t("расписание")
+                              : t("инкремент")}
                         {e.status !== "done" && (
                           <span style={{ color: e.status === "error" ? "var(--err)" : "var(--warn)" }}>
                             {" "}
-                            · {e.status === "error" ? "ошибка" : "отменено"}
+                            · {e.status === "error" ? t("ошибка") : t("отменено")}
                           </span>
                         )}
                       </td>
-                      <td className="mono">{(e.durationMs / 1000).toFixed(1)} с</td>
+                      <td className="mono">{(e.durationMs / 1000).toFixed(1)} {t("с")}</td>
                       <td className="mono">
                         +{e.filesUpdated} ~{e.filesSkipped} −{e.filesDeleted}
                       </td>
@@ -742,11 +742,11 @@ export function IndexingTab({
                         <td colSpan={6} className="history-detail">
                           <div className="small muted">
                             {new Date(e.startedAt).toLocaleString()} →{" "}
-                            {new Date(e.finishedAt).toLocaleString()} · файлов всего: {e.filesTotal}
+                            {new Date(e.finishedAt).toLocaleString()} · {t("файлов всего:")} {e.filesTotal}
                           </div>
                           {e.fatalError && (
                             <div className="small mono" style={{ color: "var(--err)", marginTop: 6 }}>
-                              ФАТАЛЬНО: {e.fatalError}
+                              {t("ФАТАЛЬНО:")} {e.fatalError}
                             </div>
                           )}
                           {e.errors.length === 0 && !e.fatalError && (
@@ -819,7 +819,7 @@ export function IndexingTab({
                     />
                     <span className="mono">{c.name}</span>
                     <span className="muted small">
-                      {c.pointsCount} точек{c.dim ? ` · dim ${c.dim}` : ""}
+                      {c.pointsCount} {t("точек")}{c.dim ? ` · dim ${c.dim}` : ""}
                     </span>
                   </label>
                 ))
@@ -851,7 +851,7 @@ export function IndexingTab({
                   onChange={() => setDestMode("downloads")}
                 />
                 <span>{t("В загрузки")}</span>
-                <span className="muted small mono">{downloadsDir || "(определяется автоматически)"}</span>
+                <span className="muted small mono">{downloadsDir || t("(определяется автоматически)")}</span>
               </label>
               <label className="check-row" title={t("Сохранить в постоянную папку — она запомнится")}>
                 <input
@@ -907,7 +907,7 @@ export function IndexingTab({
                   onClick={() => void runExport()}
                   disabled={exporting}
                 >
-                  {exporting ? <span className="spinner" /> : "Начать"}
+                  {exporting ? <span className="spinner" /> : t("Начать")}
                 </button>
                 {exporting && <span className="small muted">{t("Выгружаю…")}</span>}
               </div>
@@ -929,7 +929,7 @@ export function IndexingTab({
                       {f.file}
                       <br />
                       <span className="muted">
-                        {f.chunks} кусков · {formatBytes(f.bytes)}
+                        {f.chunks} {t("кусков")} · {formatBytes(f.bytes)}
                       </span>
                     </div>
                   ))}
@@ -938,7 +938,7 @@ export function IndexingTab({
             </div>
             <div className="modal-foot">
               <span className="crumb">
-                {exportResult?.destinationDir ?? "Формат: JSON (raghive-chunks v1)"}
+                {exportResult?.destinationDir ?? t("Формат: JSON (raghive-chunks v1)")}
               </span>
               <button className="btn small" onClick={() => setExportOpen(false)} disabled={exporting}>
                 {t("Закрыть")}

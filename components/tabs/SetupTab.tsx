@@ -95,7 +95,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         method: "POST",
         body: JSON.stringify({ action, ...extra }),
       });
-      setNotice(res.message ?? "Готово");
+      setNotice(res.message ?? t("Готово"));
       await refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -202,7 +202,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   />
                   <span className="mono">{m.id}</span>
                   <span className="muted small">
-                    {m.size} · {t(m.note)}
+                    {t(m.size)} · {t(m.note)}
                   </span>
                 </label>
               ))}

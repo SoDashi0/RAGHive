@@ -122,7 +122,7 @@ export function ImportModal({
   /** Шаг 1: проверить выбранное и показать сводку. */
   async function analyze() {
     if (!files.length && !paths.length) {
-      setError("Выбери хотя бы один JSON-файл.");
+      setError(t("Выбери хотя бы один JSON-файл."));
       return;
     }
     setAnalyzing(true);
@@ -141,15 +141,15 @@ export function ImportModal({
   /** Шаг 2: запустить импорт в фоне. */
   async function run() {
     if (effectiveTarget === "new" && !newName.trim()) {
-      setError("Впиши имя новой коллекции.");
+      setError(t("Впиши имя новой коллекции."));
       return;
     }
     if (effectiveTarget === "existing" && !targets.length) {
-      setError("Отметь хотя бы одну существующую коллекцию.");
+      setError(t("Отметь хотя бы одну существующую коллекцию."));
       return;
     }
     if (writeMode === "replace" && !confirmReplace) {
-      setError("Подтверди замену: данные в целевых коллекциях будут стёрты.");
+      setError(t("Подтверди замену: данные в целевых коллекциях будут стёрты."));
       return;
     }
     setRunning(true);
@@ -280,7 +280,7 @@ export function ImportModal({
               onClick={() => void analyze()}
               disabled={analyzing}
             >
-              {analyzing ? <span className="spinner" /> : "Проверить файлы"}
+              {analyzing ? <span className="spinner" /> : t("Проверить файлы")}
             </button>
           </div>
 
@@ -292,8 +292,8 @@ export function ImportModal({
                   <span className="mono" style={{ wordBreak: "break-all" }}>{f.name}</span>{" "}
                   {f.ok ? (
                     <span className="muted">
-                      · {f.chunks} кусков · векторы: {f.hasVectors ? `да (dim ${f.dim})` : "нет"} ·
-                      модель: {f.model ?? "неизвестна"}
+                      · {f.chunks} кусков · векторы: {f.hasVectors ? `да (dim ${f.dim})` : t("нет")} ·
+                      модель: {f.model ?? t("неизвестна")}
                       {f.collection ? ` · из «${f.collection}»` : ""}
                     </span>
                   ) : (
@@ -315,7 +315,7 @@ export function ImportModal({
               </h3>
               <p className="small muted" style={{ marginTop: 0 }}>
                 {t("Подключённая модель:")} <b>{modelLabel}</b>. В файле:{" "}
-                <b>{mismatchFiles.map((f) => f.model ?? "неизвестна").join(", ")}</b>{t(". Векторы разных моделей несравнимы — поиск по ним будет врать.")}
+                <b>{mismatchFiles.map((f) => f.model ?? t("неизвестна")).join(", ")}</b>{t(". Векторы разных моделей несравнимы — поиск по ним будет врать.")}
               </p>
               <div className="row" style={{ flexWrap: "wrap" }}>
                 <button
@@ -472,7 +472,7 @@ export function ImportModal({
                   onClick={() => void run()}
                   disabled={running}
                 >
-                  {running ? <span className="spinner" /> : "Начать"}
+                  {running ? <span className="spinner" /> : t("Начать")}
                 </button>
                 {running && <span className="small muted">{t("Запускаю…")}</span>}
               </div>

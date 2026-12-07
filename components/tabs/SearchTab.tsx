@@ -45,7 +45,7 @@ function SliderRow({
   return (
     <div className="field" style={{ marginBottom: 16 }}>
       <div className="row between">
-        <label style={{ marginBottom: 0 }}>{label}</label>
+        <label style={{ marginBottom: 0 }}>{t(label)}</label>
         <span className="mono small" style={{ color: "var(--gold-2)" }}>
           {display}
         </span>
@@ -53,7 +53,7 @@ function SliderRow({
       <input
         className="range"
         type="range"
-        title={tooltip}
+        title={tooltip ? t(tooltip) : undefined}
         min={min}
         max={max}
         step={step}
@@ -62,7 +62,7 @@ function SliderRow({
         onPointerUp={(e) => onCommit(Number((e.target as HTMLInputElement).value))}
         onBlur={(e) => onCommit(Number(e.target.value))}
       />
-      <div className="hint">{hint}</div>
+      <div className="hint">{t(hint)}</div>
     </div>
   );
 }
