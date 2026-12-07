@@ -11,6 +11,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useEffect, useState } from "react";
 import { fetchJson } from "./lib-client";
 
@@ -94,8 +96,8 @@ export function ImportProgress() {
           <button
             className="modal-close"
             style={{ fontSize: 18 }}
-            title="Скрыть окно"
-            aria-label="Скрыть окно прогресса"
+            title={t("Скрыть окно")}
+            aria-label={t("Скрыть окно прогресса")}
             onClick={() => setHidden(true)}
           >
             ×

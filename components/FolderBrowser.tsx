@@ -10,6 +10,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useCallback, useEffect, useState } from "react";
 
 interface FsResponse {
@@ -57,7 +59,7 @@ export function FolderBrowser({
   return (
     <div className="modal-backdrop" onClick={onClose}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-head">Выбери папку для индексации</div>
+        <div className="modal-head">{t("Выбери папку для индексации")}</div>
         <div className="modal-body">
           {loading && (
             <div className="empty">
@@ -72,7 +74,7 @@ export function FolderBrowser({
                 <>
                   {current.drives.map((drive) => (
                     <button key={drive} className="dir-row" onClick={() => void open(drive)}>
-                      <span className="icon">[Д]</span> {drive}
+                      <span className="icon">{t("[Д]")}</span> {drive}
                     </button>
                   ))}
                 </>
@@ -90,7 +92,7 @@ export function FolderBrowser({
                 </button>
               ))}
               {current.entries.length === 0 && !current.parent && !current.drives?.length && (
-                <div className="empty">Папок нет</div>
+                <div className="empty">{t("Папок нет")}</div>
               )}
             </>
           )}

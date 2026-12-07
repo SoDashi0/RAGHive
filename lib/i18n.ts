@@ -119,4 +119,342 @@ const EN: Record<string, string> = {
   "дни": "days",
   "Папка для авто-копий настроек": "Folder for automatic settings copies",
   "папка для авто-копий": "folder for automatic copies",
+  "Потяни: отступ между меню и контентом": "Drag: gap between menu and content",
+  "Потяни: ширина лога": "Drag: log width",
+  "Потяни: отступ лога от края": "Drag: log gap from the edge",
+  "или путь на диске: D:\\backup\\lora_exp_1.json": "or a path on disk: D:\\backup\\lora_exp_1.json",
+  "имя новой коллекции, например lora_import": "new collection name, e.g. lora_import",
+
+  // --- Общее ---
+  "Загрузка…": "Loading…",
+  "Загружаю…": "Loading…",
+  "Сохранение…": "Saving…",
+  "Готово": "Done",
+  "Закрыть": "Close",
+
+  // --- Авто (внутри «Индексации») ---
+  "Режим автоиндексации": "Auto-indexing mode",
+  "Индексирует через равные промежутки времени.": "Indexes at equal time intervals.",
+  "Каждые": "Every",
+  "Единица": "Unit",
+  "минуты": "minutes",
+  "Статус": "Status",
+  "Настройка режима «по изменениям»": "Settings for the “on changes” mode",
+  "Пауза после изменения, секунд": "Pause after a change, seconds",
+  "Слежение за папками: индексация после правок файлов (расписание при этом гаснет)":
+    "Folder watching: index after file edits (this turns the schedule off)",
+  "Переключить режим по изменениям": "Toggle the on-changes mode",
+  "Индексация по таймеру (слежение за файлами при этом гаснет)":
+    "Timer-based indexing (this turns folder watching off)",
+  "Переключить режим по расписанию": "Toggle the scheduled mode",
+  "Через сколько единиц времени запускать индексацию": "How many time units between indexing runs",
+  "Единица интервала: минуты, часы или дни": "Interval unit: minutes, hours or days",
+  "Сколько ждать тишины после последней правки перед запуском индексации":
+    "How long to wait for silence after the last edit before indexing",
+
+  // --- Эмбеддер ---
+  "Провайдер эмбеддингов": "Embedding provider",
+  "Локальный сервер · Ollama / vLLM / LM Studio": "Local server · Ollama / vLLM / LM Studio",
+  "Облачный API · OpenAI-совместимый": "Cloud API · OpenAI-compatible",
+  "Тестовый · без сети": "Test · offline",
+  "Настройки локального сервера": "Local server settings",
+  "Модель": "Model",
+  "Например: qwen3-embedding:4b. Можно не вводить руками:":
+    "For example: qwen3-embedding:4b. Or pick from the list:",
+  "Настройки облачного API": "Cloud API settings",
+  "Base URL (OpenAI-совместимый)": "Base URL (OpenAI-compatible)",
+  "Например: text-embedding-3-small, voyage-code-3":
+    "For example: text-embedding-3-small, voyage-code-3",
+  "· ключ сохранён": "· key saved",
+  "Тестовый провайдер": "Test provider",
+  "Размерность вектора (dim)": "Vector dimension (dim)",
+  "Пока ничего не сохранено.": "Nothing saved yet.",
+  "Список моделей сервера: выбери нужную (или введи вручную через ✎)":
+    "Server model list: pick one (or type it manually via ✎)",
+  "Ввести модель вручную": "Type the model manually",
+  "Имя модели эмбеддингов, например qwen3-embedding:4b или text-embedding-3-small":
+    "Embedding model name, e.g. qwen3-embedding:4b or text-embedding-3-small",
+  "Запросить у сервера список доступных моделей": "Request the list of available models from the server",
+  "Локальный сервер понимает и Ollama, и vLLM/LM Studio; облачный API — любой OpenAI-совместимый":
+    "The local server can be Ollama or vLLM/LM Studio; the cloud API can be any OpenAI-compatible one",
+  "Адрес локального сервера: у Ollama обычно 11434, у vLLM/LM Studio свой порт с путём /v1":
+    "Local server address: Ollama is usually 11434, vLLM/LM Studio use their own port with /v1",
+  "Корень OpenAI-совместимого API, обычно оканчивается на /v1":
+    "OpenAI-compatible API root, usually ending in /v1",
+  "Уходит в заголовке Authorization: Bearer; хранится только на этом компьютере":
+    "Sent as Authorization: Bearer; stored only on this computer",
+  "Размерность тестовых векторов (для проверки пайплайна)":
+    "Test vector dimension (for pipeline checks)",
+  "Подпись, чтобы отличать подключения с одинаковым URL":
+    "A label to tell connections with the same URL apart",
+  "подпись (необязательно), например «Лора · qwen3-embedding»":
+    "label (optional), e.g. “Lore · qwen3-embedding”",
+  "Добавить текущий сервер и модель в список подключений":
+    "Add the current server and model to the connection list",
+  "Сделать это подключение активным (тип, URL и модель)":
+    "Make this connection active (type, URL and model)",
+  "Удалить подключение": "Delete the connection",
+  "Один пробный текст: проверяем, что сервер отвечает, и узнаём размерность":
+    "One test text: check the server responds and learn the dimension",
+  "Записать настройки эмбеддера в конфиг": "Save the embedder settings to the config",
+
+  // --- Индексация ---
+  "Проверяю кэш OpenCodeRAG…": "Checking the OpenCodeRAG cache…",
+  "кэш OpenCodeRAG": "OpenCodeRAG cache",
+  "opencode откроется автоматически": "opencode will reopen automatically",
+  "Отчёт последней индексации": "Last indexing report",
+  "обновлено файлов": "files updated",
+  "пропущено (без изменений)": "skipped (unchanged)",
+  "кусков залито": "chunks uploaded",
+  "Хранить последних прогонов": "Keep the last runs",
+  "Удалять старше": "Delete older than",
+  "Все статусы": "All statuses",
+  "Успех": "Success",
+  "Ошибка": "Error",
+  "Отменено": "Cancelled",
+  "Когда": "When",
+  "Что": "What",
+  "Время": "Time",
+  "Файлы": "Files",
+  "Куски": "Chunks",
+  "Ошибки": "Errors",
+  "Пока пусто — прогонов ещё не было.": "Empty so far — no runs yet.",
+  "Экспорт чанков в JSON": "Export chunks to JSON",
+  "Что экспортировать": "What to export",
+  "Загружаю список коллекций…": "Loading the collection list…",
+  "Коллекций нет.": "No collections.",
+  "включить векторы": "include vectors",
+  "В загрузки": "To Downloads",
+  "В свою папку": "To my folder",
+  "Указать путь": "Specify a path",
+  "Выгружаю…": "Exporting…",
+  "Остановить индексацию после текущего файла": "Stop indexing after the current file",
+  "Запустить инкрементальную индексацию: обновятся только изменённые файлы":
+    "Start incremental indexing: only changed files are updated",
+  "Удалить все векторы и манифест, затем проиндексировать всё заново":
+    "Delete all vectors and the manifest, then reindex everything",
+  "Экспорт чанков в JSON (формат raghive-chunks)": "Export chunks to JSON (raghive-chunks format)",
+  "Импорт чанков из JSON (raghive-chunks или старый chunks.json)":
+    "Import chunks from JSON (raghive-chunks or the old chunks.json)",
+  "Импорт чанков из JSON": "Import chunks from JSON",
+  "Удалить векторы, манифест и кэш OpenCodeRAG, затем проиндексировать всё заново":
+    "Delete vectors, manifest and the OpenCodeRAG cache, then reindex everything",
+  "Удалить векторы и манифест, кэш OpenCodeRAG не трогать":
+    "Delete vectors and manifest, keep the OpenCodeRAG cache",
+  "Ничего не пересобирать": "Do not rebuild anything",
+  "Закроет все процессы opencode и откроет его снова после индексации":
+    "Closes all opencode processes and reopens it after indexing",
+  "Индексировать, не закрывая opencode (может быть менее корректно)":
+    "Index without closing opencode (may be less accurate)",
+  "Не запускать индексацию": "Do not start indexing",
+  "Удалить весь журнал прогонов безвозвратно": "Delete the whole run journal permanently",
+  "Не очищать журнал": "Keep the journal",
+  "Удалить весь журнал прогонов": "Delete the whole run journal",
+  "Сколько последних прогонов держать в журнале (0 = без ограничения)":
+    "How many recent runs to keep (0 = unlimited)",
+  "Удалять записи журнала старше этого значения (0 = не удалять)":
+    "Delete journal entries older than this (0 = never)",
+  "Единица возраста: часы или дни": "Age unit: hours or days",
+  "Показывать прогоны с этой д��ты": "Show runs from this date",
+  "Показывать прогоны по эту дату": "Show runs up to this date",
+  "Фильтр по статусу прогона": "Filter by run status",
+  "Поиск по файлам и ошибкам": "Search files and errors",
+  "Файл или ошибка…": "File or error…",
+  "Нажми, чтобы раскрыть ошибки этого прогона": "Click to expand this run's errors",
+  "Закрыть окно экспорта": "Close the export window",
+  "Выбери, какие коллекции выгружать (можно несколько)":
+    "Pick which collections to export (several allowed)",
+  "Включить сами векторы: файл больше, зато импорт без пересчёта":
+    "Include the vectors themselves: a bigger file, but import without recomputing",
+  "Сохранить в папку загрузок (путь определяется сам)":
+    "Save to the Downloads folder (detected automatically)",
+  "Сохранить в постоянную папку — она запомнится":
+    "Save to a permanent folder — it will be remembered",
+  "Постоянная папка для экспорта": "Permanent export folder",
+  "папка не выбрана": "no folder selected",
+  "Выбрать папку": "Choose a folder",
+  "Указать папку только для этого экспорта": "Specify a folder just for this export",
+  "Разовый путь: папка для этой выгрузки": "One-off path: folder for this export",
+  "Выгрузить выбранные коллекции в JSON-файлы": "Export the selected collections to JSON files",
+
+  // --- Обзор ---
+  "размерность векторов (dim)": "vector dimension (dim)",
+  "модель, под которую создана коллекция": "the model the collection was created for",
+  "· удалено": "· deleted",
+  "источников": "sources",
+  "активная коллекция": "active collection",
+  "файлов в последнем прогоне": "files in the last run",
+  "Перечитать состояние базы и конфиг": "Re-read the database state and config",
+  "Перейти к запуску индексации": "Go to indexing",
+  "Открыть веб-панель Qdrant (список коллекций) в браузере":
+    "Open the Qdrant web panel (collection list) in the browser",
+
+  // --- Поиск ---
+  "Запрос по смыслу (не по словам — по значению)": "Query by meaning (not by words)",
+  "Коллекций нет": "No collections",
+  "нажми на плитку, чтобы рассмотреть полностью": "click a tile to see it in full",
+  "Настройки выдачи": "Retrieval settings",
+  "Гибридный поиск": "Hybrid search",
+  "Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.":
+    "Numbers and abbreviations (dates, SKUs, acronyms) are where word search shines.",
+  "Вопрос своими словами: поиск идёт по смыслу, а не по точным словам":
+    "Ask in your own words: search goes by meaning, not exact words",
+  "Например: как настроить резервное копирование?":
+    "For example: how do I set up a backup?",
+  "Найти похожие куски в выбранной коллекции": "Find similar chunks in the selected collection",
+  "Открыть кусок целиком": "Open the chunk in full",
+  "Открыть папку с файлом в проводнике": "Open the file's folder in Explorer",
+  "Открыть в проводнике": "Open in Explorer",
+  "Отбрасывает куски, заметно слабее лучшего результата":
+    "Drops chunks clearly weaker than the best result",
+  "Включить/выключить умную отсечку относительно лучшего результата":
+    "Enable/disable smart cutoff relative to the best result",
+  "Переключить умную отсечку": "Toggle smart cutoff",
+
+  // --- Настройки ---
+  "Локальный контейнер обычно http://localhost:6333":
+    "A local container is usually http://localhost:6333",
+  "Имя коллекции": "Collection name",
+  "Сменишь имя — база станет «пустой», старая коллекция останется в Qdrant.":
+    "Changing the name makes the base look empty; the old collection stays in Qdrant.",
+  "API-ключ Qdrant (если задан в контейнере)": "Qdrant API key (if set in the container)",
+  "Для локального docker-контейнера без ключа — оставь пустым.":
+    "Leave empty for a local docker container without a key.",
+  "Чанкование": "Chunking",
+  "Размер куска, символов": "Chunk size, characters",
+  "Перекрытие, символов": "Overlap, characters",
+  "Перекрытие должно быть меньше размера куска.": "Overlap must be smaller than the chunk size.",
+  "включена": "enabled",
+  "выключена": "disabled",
+  "Пути кэша (по одному на строку)": "Cache paths (one per line)",
+  "Можно вписать вручную или добавить папку кнопкой ниже.":
+    "Type them manually or add a folder with the button below.",
+  "Путей к кэшу нет. Добавь папку или впиши путь вручную.":
+    "No cache paths. Add a folder or type a path.",
+  "Сохранить копию настроек прямо сейчас": "Save a settings copy right now",
+  "Куда консоль обращается за векторами (REST API Qdrant)":
+    "Where the console reaches the vectors (Qdrant REST API)",
+  "В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск":
+    "This collection holds the vectors: indexing writes here, search reads here",
+  "Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key":
+    "If Qdrant runs with an access key: it is sent in the api-key header",
+  "не задан": "not set",
+  "Длина одного куска текста в символах": "Length of one text chunk in characters",
+  "Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе":
+    "How many characters adjacent chunks share so meaning isn't torn at the boundary",
+  "Один путь на строку: папки кэша, которые можно удалить при полной пересборке":
+    "One path per line: cache folders that can be deleted on a full rebuild",
+  "Выбрать папку кэша в проводнике": "Pick the cache folder in Explorer",
+  "Глобально скрыть или разрешить чистку кэша OpenCodeRAG при пересборке":
+    "Globally hide or allow OpenCodeRAG cache cleanup on rebuild",
+  "Открыть выбор папок отсюда": "Open the folder picker from here",
+  "Убрать путь из списка": "Remove the path from the list",
+  "Удалить все векторы и создать коллекцию заново": "Delete all vectors and recreate the collection",
+  "Ничего не делать": "Do nothing",
+  "Очистить коллекцию и манифест: нужна при смене модели эмбеддера":
+    "Clear the collection and manifest: needed when the embedding model changes",
+
+  // --- Начало ---
+  "необязательно": "optional",
+  "Сначала установи и запусти Ollama.": "Install and start Ollama first.",
+  "Путь к opencode.json (пусто = найти автоматически)":
+    "Path to opencode.json (empty = find automatically)",
+  "перезапустить opencode после записи": "restart opencode after writing",
+  "текущая сессия закроется и откроется снова":
+    "the current session will close and reopen",
+  "В конфиг будет добавлено (старый файл сохранится как .bak):":
+    "This will be added to the config (the old file is kept as .bak):",
+  "Лог установки": "Install log",
+  "Перепроверить всё окружение заново": "Re-check the whole environment",
+  "Выполнить это действие автоматически": "Run this action automatically",
+  "Скачать официальный установщик Ollama и открыть его окна (необязательно)":
+    "Download the official Ollama installer and open its windows (optional)",
+  "Какая эмбед-модель Ollama скачается по кнопке ниже":
+    "Which Ollama embedding model the button below downloads",
+  "Укажи путь к opencode.json, если автоматический поиск не нашёл нужный":
+    "Specify the opencode.json path if the automatic search missed it",
+  "После записи конфига opencode будет закрыт и открыт заново":
+    "After writing the config, opencode will be closed and reopened",
+  "Вписать MCP-сервер raghive в конфиг opencode (сохранит бэкап .bak)":
+    "Write the raghive MCP server into the opencode config (keeps a .bak backup)",
+
+  // --- Источники ---
+  "Расширения файлов (через запятую)": "File extensions (comma-separated)",
+  "Исключить имена с префиксом (через запятую)": "Exclude names with a prefix (comma-separated)",
+  "Открыть виндовый проводник и выбрать папку": "Open Windows Explorer and pick a folder",
+  "Открыть виндовый проводник и выбрать один файл":
+    "Open Windows Explorer and pick a single file",
+  "Убрать источник": "Remove the source",
+  "Какие расширения читать в этой папке (через запятую, например .txt, .md, .pdf)":
+    "Which extensions to read in this folder (comma-separated, e.g. .txt, .md, .pdf)",
+  "Префиксы имён папок и файлов, которые пропускать при обходе (через запятую)":
+    "Name prefixes of folders and files to skip while walking (comma-separated)",
+  "Проверить, что попадёт в базу: файлы, размер, расширения":
+    "Check what will land in the base: files, size, extensions",
+
+  // --- Браузер папок ---
+  "Выбери папку для индексации": "Pick a folder to index",
+  "[Д]": "[D]",
+  "Папок нет": "No folders",
+
+  // --- Горячие клавиши ---
+  "Вернуть комбинации по умолчанию": "Restore the default shortcuts",
+  "Назначить комбинацию": "Assign a shortcut",
+
+  // --- Импорт ---
+  "Новая коллекция": "New collection",
+  "Загружаю коллекции…": "Loading collections…",
+  "Добавить/обновить": "Add/update",
+  "совпавшие id перезапишутся, остальные добавятся":
+    "matching ids are overwritten, the rest are added",
+  "Заменить всё": "Replace everything",
+  "сначала стереть выбранные коллекции": "erase the selected collections first",
+  "Да, стереть данные в целевых коллекциях":
+    "Yes, erase the data in the target collections",
+  "Обновить манифест": "Update the manifest",
+  "Запускаю…": "Starting…",
+  "Формат: raghive-chunks v1 или старый chunks.json":
+    "Format: raghive-chunks v1 or the old chunks.json",
+  "Закрыть окно импорта": "Close the import window",
+  "Открыть выбор JSON-файлов (можно несколько)":
+    "Open the JSON file picker (several allowed)",
+  "Убрать файл": "Remove the file",
+  "Полный путь к JSON-файлу на диске": "Full path to a JSON file on disk",
+  "Добавить этот путь к списку файлов импорта":
+    "Add this path to the import file list",
+  "Убрать путь": "Remove the path",
+  "Разобрать выбранные файлы: формат, куски, векторы, модель":
+    "Analyze the selected files: format, chunks, vectors, model",
+  "Пересчитать векторы текущим эмбеддером": "Recompute vectors with the current embedder",
+  "Залить векторы из файла как есть (поиск может врать)":
+    "Upload the file's vectors as-is (search may be wrong)",
+  "Не импортировать": "Do not import",
+  "Создать новую коллекцию с заданным именем": "Create a new collection with the given name",
+  "Имя новой коллекции в Qdrant": "Name of the new Qdrant collection",
+  "Залить в уже существующие коллекции (можно несколько)":
+    "Upload into existing collections (several allowed)",
+  "Куда залить данные (можно несколько коллекций)":
+    "Where to upload the data (several collections allowed)",
+  "Существующие id перезапишутся, новые добавятся":
+    "Existing ids are overwritten, new ones added",
+  "Сначала стереть всё содержимое целевых коллекций":
+    "Erase all target collection contents first",
+  "Подтверждение: данные в целевых коллекциях будут стёрты":
+    "Confirmation: data in the target collections will be erased",
+  "Чтобы индексация знала, что импортированные файлы уже залиты":
+    "So indexing knows the imported files are already uploaded",
+  "Запустить импорт в фоне: окно можно будет закрыть":
+    "Start the import in the background: the window can be closed",
+  "Закрыть окно (импорт продолжится в фоне)":
+    "Close the window (the import continues in the background)",
+  "Скрыть окно": "Hide the window",
+  "Скрыть окно прогресса": "Hide the progress window",
+
+  // --- Примеры путей в подсказках ---
+  "<папка проекта>\\.opencode\\wiki": "<project folder>\\.opencode\\wiki",
+  "<папка проекта>\\.opencode\\rag_db": "<project folder>\\.opencode\\rag_db",
+  "C:\\Users\\<имя>\\Documents\\<проект>\\.opencode\\wiki":
+    "C:\\Users\\<name>\\Documents\\<project>\\.opencode\\wiki",
+  "D:\\проекты\\<проект>\\.opencode\\rag_db": "D:\\projects\\<project>\\.opencode\\rag_db",
+  "C:\\Users\\<имя>\\.config\\opencode": "C:\\Users\\<name>\\.config\\opencode",
 };

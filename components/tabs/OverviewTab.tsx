@@ -6,6 +6,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { CollectionResponse, ConfigResponse, HealthResponse, StatusResponse } from "../lib-client";
 import { HotkeysCard } from "../HotkeysCard";
 
@@ -41,13 +43,13 @@ export function OverviewTab({
         </div>
         <div className="card">
           <div className="stat-num">{collection?.exists ? collection.dim ?? "—" : "—"}</div>
-          <div className="stat-label">размерность векторов (dim)</div>
+          <div className="stat-label">{t("размерность векторов (dim)")}</div>
         </div>
         <div className="card">
           <div className="stat-num" style={{ fontSize: 18, paddingTop: 6 }}>
             {meta ? `${meta.provider} / ${meta.model}` : "—"}
           </div>
-          <div className="stat-label">модель, под которую создана коллекция</div>
+          <div className="stat-label">{t("модель, под которую создана коллекция")}</div>
         </div>
       </div>
 
@@ -89,10 +91,10 @@ export function OverviewTab({
             Последняя индексация
           </h3>
           <div className="row">
-            <button className="btn small" title="Перечитать состояние базы и конфиг" onClick={reload}>
+            <button className="btn small" title={t("Перечитать состояние базы и конфиг")} onClick={reload}>
               Обновить
             </button>
-            <button className="btn primary small" title="Перейти к запуску индексации" onClick={() => onGo("indexing")}>
+            <button className="btn primary small" title={t("Перейти к запуску индексации")} onClick={() => onGo("indexing")}>
               Индексировать
             </button>
           </div>
@@ -102,7 +104,7 @@ export function OverviewTab({
             {(lastReport.durationMs / 1000).toFixed(1)} с ·{" "}
             {lastReport.fullRebuild ? "полная пересборка" : "инкрементально"} · обновлено{" "}
             <b style={{ color: "var(--gold-2)" }}>{lastReport.filesUpdated}</b> · пропущено{" "}
-            <b>{lastReport.filesSkipped}</b> · удалено <b>{lastReport.filesDeleted}</b> · кусков{" "}
+            <b>{lastReport.filesSkipped}</b> {t("· удалено")} <b>{lastReport.filesDeleted}</b> · кусков{" "}
             <b>{lastReport.chunksAdded}</b>
             {lastReport.errors.length > 0 && (
               <span style={{ color: "var(--err)" }}> · ошибок {lastReport.errors.length}</span>
@@ -123,7 +125,7 @@ export function OverviewTab({
           </h3>
           <button
             className="btn small"
-            title="Открыть веб-панель Qdrant (список коллекций) в браузере"
+            title={t("Открыть веб-панель Qdrant (список коллекций) в браузере")}
             onClick={() =>
               window.open(
                 `${health?.qdrant.url ?? "http://localhost:6333"}/dashboard#/collections`,
@@ -155,19 +157,19 @@ export function OverviewTab({
             <div className="stat-num" style={{ fontSize: 22 }}>
               {config?.sources.length ?? "—"}
             </div>
-            <div className="stat-label">источников</div>
+            <div className="stat-label">{t("источников")}</div>
           </div>
           <div>
             <div className="stat-num" style={{ fontSize: 22 }}>
               {collection?.collection ?? "—"}
             </div>
-            <div className="stat-label">активная коллекция</div>
+            <div className="stat-label">{t("активная коллекция")}</div>
           </div>
           <div>
             <div className="stat-num" style={{ fontSize: 22 }}>
               {lastReport?.filesTotal ?? "—"}
             </div>
-            <div className="stat-label">файлов в последнем прогоне</div>
+            <div className="stat-label">{t("файлов в последнем прогоне")}</div>
           </div>
         </div>
       </div>

@@ -19,6 +19,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useState } from "react";
 import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
 
@@ -65,7 +67,7 @@ export function EmbeddingsTab({
   const [connectionName, setConnectionName] = useState("");
 
   // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
-  if (!config) return <div className="empty">Загрузка…</div>;
+  if (!config) return <div className="empty">{t("Загрузка…")}</div>;
   const cfg: ConfigResponse = config;
 
   const provider = cfg.embedding.provider;
@@ -250,7 +252,7 @@ export function EmbeddingsTab({
         <div className="row">
           <select
             className="input"
-            title="Список моделей сервера: выбери нужную (или введи вручную через ✎)"
+            title={t("Список моделей сервера: выбери нужную (или введи вручную через ✎)")}
             value={current}
             onChange={(e) => void saveModel(e.target.value)}
           >
@@ -263,8 +265,8 @@ export function EmbeddingsTab({
           </select>
           <button
             className="btn small"
-            title="Ввести модель вручную"
-            aria-label="Ввести модель вручную"
+            title={t("Ввести модель вручную")}
+            aria-label={t("Ввести модель вручную")}
             onClick={() => setModels(null)}
           >
             ✎
@@ -276,7 +278,7 @@ export function EmbeddingsTab({
       <input
         key={`model-input-${provider}-${current}`}
         className="input mono"
-        title="Имя модели эмбеддингов, например qwen3-embedding:4b или text-embedding-3-small"
+        title={t("Имя модели эмбеддингов, например qwen3-embedding:4b или text-embedding-3-small")}
         defaultValue={current}
         onBlur={(e) => {
           const value = e.target.value.trim();
@@ -291,7 +293,7 @@ export function EmbeddingsTab({
     <div className="row" style={{ marginTop: 6 }}>
       <button
         className="btn small"
-        title="Запросить у сервера список доступных моделей"
+        title={t("Запросить у сервера список доступных моделей")}
         onClick={() => void loadModels()}
         disabled={loadingModels}
       >
@@ -314,17 +316,17 @@ export function EmbeddingsTab({
     <div>
       {/* --- Провайдер: выпадающий список --- */}
       <div className="card">
-        <h3 className="card-title">Провайдер эмбеддингов</h3>
+        <h3 className="card-title">{t("Провайдер эмбеддингов")}</h3>
         <div className="field" style={{ maxWidth: 420 }}>
           <select
             className="input"
-            title="Локальный сервер понимает и Ollama, и vLLM/LM Studio; облачный API — любой OpenAI-совместимый"
+            title={t("Локальный сервер понимает и Ollama, и vLLM/LM Studio; облачный API — любой OpenAI-совместимый")}
             value={provider}
             onChange={(e) => void switchProvider(e.target.value as ProviderId)}
           >
-            <option value="ollama">Локальный сервер · Ollama / vLLM / LM Studio</option>
-            <option value="openai">Облачный API · OpenAI-совместимый</option>
-            <option value="mock">Тестовый · без сети</option>
+            <option value="ollama">{t("Локальный сервер · Ollama / vLLM / LM Studio")}</option>
+            <option value="openai">{t("Облачный API · OpenAI-совместимый")}</option>
+            <option value="mock">{t("Тестовый · без сети")}</option>
           </select>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
@@ -336,23 +338,23 @@ export function EmbeddingsTab({
       {/* --- Локальный сервер --- */}
       {provider === "ollama" && (
         <div className="card">
-          <h3 className="card-title">Настройки локального сервера</h3>
+          <h3 className="card-title">{t("Настройки локального сервера")}</h3>
           <div className="grid-2">
             <div className="field">
               <label>Base URL</label>
               <input
                 key={`local-url-${cfg.embedding.ollama.baseUrl}`}
                 className="input mono"
-                title="Адрес локального сервера: у Ollama обычно 11434, у vLLM/LM Studio свой порт с путём /v1"
+                title={t("Адрес локального сервера: у Ollama обычно 11434, у vLLM/LM Studio свой порт с путём /v1")}
                 defaultValue={cfg.embedding.ollama.baseUrl}
                 onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } })}
               />
               <div className="hint">Ollama: http://localhost:11434 · vLLM: http://localhost:8000/v1</div>
             </div>
             <div className="field">
-              <label>Модель</label>
+              <label>{t("Модель")}</label>
               {modelControl(cfg.embedding.ollama.model)}
-              <div className="hint">Например: qwen3-embedding:4b. Можно не вводить руками:</div>
+              <div className="hint">{t("Например: qwen3-embedding:4b. Можно не вводить руками:")}</div>
               {modelsRow}
             </div>
           </div>
@@ -362,14 +364,14 @@ export function EmbeddingsTab({
       {/* --- Облачный API --- */}
       {provider === "openai" && (
         <div className="card">
-          <h3 className="card-title">Настройки облачного API</h3>
+          <h3 className="card-title">{t("Настройки облачного API")}</h3>
           <div className="grid-2">
             <div className="field">
-              <label>Base URL (OpenAI-совместимый)</label>
+              <label>{t("Base URL (OpenAI-совместимый)")}</label>
               <input
                 key={`api-url-${cfg.embedding.openai.baseUrl}`}
                 className="input mono"
-                title="Корень OpenAI-совместимого API, обычно оканчивается на /v1"
+                title={t("Корень OpenAI-совместимого API, обычно оканчивается на /v1")}
                 defaultValue={cfg.embedding.openai.baseUrl}
                 onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } })}
               />
@@ -379,19 +381,19 @@ export function EmbeddingsTab({
               </div>
             </div>
             <div className="field">
-              <label>Модель</label>
+              <label>{t("Модель")}</label>
               {modelControl(cfg.embedding.openai.model)}
-              <div className="hint">Например: text-embedding-3-small, voyage-code-3</div>
+              <div className="hint">{t("Например: text-embedding-3-small, voyage-code-3")}</div>
               {modelsRow}
             </div>
           </div>
           <div className="field">
             <label>
-              API-ключ {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>· ключ сохранён</span>}
+              API-ключ {cfg.apiKeySet && <span style={{ color: "var(--ok)" }}>{t("· ключ сохранён")}</span>}
             </label>
             <input
               className="input mono"
-              title="Уходит в заголовке Authorization: Bearer; хранится только на этом компьютере"
+              title={t("Уходит в заголовке Authorization: Bearer; хранится только на этом компьютере")}
               type="password"
               placeholder={cfg.apiKeySet ? "•••••••••••• (оставь пустым, чтобы не менять)" : "sk-..."}
               value={apiKeyInput}
@@ -407,10 +409,10 @@ export function EmbeddingsTab({
       {/* --- Тестовый провайдер --- */}
       {provider === "mock" && (
         <div className="card">
-          <h3 className="card-title">Тестовый провайдер</h3>
+          <h3 className="card-title">{t("Тестовый провайдер")}</h3>
           <div className="field" style={{ maxWidth: 240 }}>
-            <label>Размерность вектора (dim)</label>
-            <input className="input mono" title="Размерность тестовых векторов (для проверки пайплайна)" type="number" value={cfg.embedding.mock.dim} disabled />
+            <label>{t("Размерность вектора (dim)")}</label>
+            <input className="input mono" title={t("Размерность тестовых векторов (для проверки пайплайна)")} type="number" value={cfg.embedding.mock.dim} disabled />
           </div>
           <p className="hint" style={{ marginBottom: 0 }}>
             Векторы считаются из sha256 текста: детерминированные, но БЕЗ смыслового поиска.
@@ -429,14 +431,14 @@ export function EmbeddingsTab({
         <div className="row" style={{ marginBottom: 10 }}>
           <input
             className="input"
-            title="Подпись, чтобы отличать подключения с одинаковым URL"
-            placeholder="подпись (необязательно), например «Лора · qwen3-embedding»"
+            title={t("Подпись, чтобы отличать подключения с одинаковым URL")}
+            placeholder={t("подпись (необязательно), например «Лора · qwen3-embedding»")}
             value={connectionName}
             onChange={(e) => setConnectionName(e.target.value)}
           />
           <button
             className="btn small"
-            title="Добавить текущий сервер и модель в список подключений"
+            title={t("Добавить текущий сервер и модель в список подключений")}
             onClick={() => void saveConnection()}
             disabled={provider === "mock"}
           >
@@ -444,7 +446,7 @@ export function EmbeddingsTab({
           </button>
         </div>
         {cfg.embedding.savedConnections.length === 0 ? (
-          <div className="empty">Пока ничего не сохранено.</div>
+          <div className="empty">{t("Пока ничего не сохранено.")}</div>
         ) : (
           cfg.embedding.savedConnections.map((conn) => (
             <div className="source-item" key={conn.id} style={{ padding: "8px 10px", marginBottom: 6 }}>
@@ -458,14 +460,14 @@ export function EmbeddingsTab({
               </div>
               <button
                 className="btn small"
-                title="Сделать это подключение активным (тип, URL и модель)"
+                title={t("Сделать это подключение активным (тип, URL и модель)")}
                 onClick={() => void applyConnection(conn)}
               >
                 Применить
               </button>
               <button
                 className="btn danger small"
-                title="Удалить подключение"
+                title={t("Удалить подключение")}
                 onClick={() => void removeConnection(conn)}
               >
                 ×
@@ -490,7 +492,7 @@ export function EmbeddingsTab({
           <div className="row">
             <button
               className="btn small"
-              title="Один пробный текст: проверяем, что сервер отвечает, и узнаём размерность"
+              title={t("Один пробный текст: проверяем, что сервер отвечает, и узнаём размерность")}
               onClick={() => void runTest()}
               disabled={testing}
             >
@@ -498,7 +500,7 @@ export function EmbeddingsTab({
             </button>
             <button
               className="btn primary small"
-              title="Записать настройки эмбеддера в конфиг"
+              title={t("Записать настройки эмбеддера в конфиг")}
               onClick={() => void saveSettings()}
               disabled={saving}
             >

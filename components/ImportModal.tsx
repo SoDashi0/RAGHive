@@ -14,6 +14,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useEffect, useRef, useState } from "react";
 import { CollectionsResponse, fetchJson } from "./lib-client";
 
@@ -171,11 +173,11 @@ export function ImportModal({
     <div className="modal-backdrop" onClick={() => !running && onClose()}>
       <div className="modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-head">
-          <span>Импорт чанков из JSON</span>
+          <span>{t("Импорт чанков из JSON")}</span>
           <button
             className="modal-close"
-            title="Закрыть"
-            aria-label="Закрыть окно импорта"
+            title={t("Закрыть")}
+            aria-label={t("Закрыть окно импорта")}
             disabled={running}
             onClick={onClose}
           >
@@ -184,7 +186,7 @@ export function ImportModal({
         </div>
         <div className="modal-body" style={{ padding: 16 }}>
           {/* --- Шаг 0: что импортируем --- */}
-          <h3 className="card-title">Файлы</h3>
+          <h3 className="card-title">{t("Файлы")}</h3>
           <input
             ref={fileInput}
             type="file"
@@ -200,7 +202,7 @@ export function ImportModal({
           <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
             <button
               className="btn small"
-              title="Открыть выбор JSON-файлов (можно несколько)"
+              title={t("Открыть выбор JSON-файлов (можно несколько)")}
               onClick={() => fileInput.current?.click()}
             >
               Выбрать JSON-файлы…
@@ -215,7 +217,7 @@ export function ImportModal({
               <span style={{ wordBreak: "break-all" }}>{f.name}</span>
               <button
                 className="btn small"
-                title="Убрать файл"
+                title={t("Убрать файл")}
                 onClick={() => {
                   setFiles(files.filter((x) => x !== f));
                   setAnalysis(null);
@@ -229,8 +231,8 @@ export function ImportModal({
           <div className="row" style={{ marginTop: 8 }}>
             <input
               className="input mono"
-              title="Полный путь к JSON-файлу на диске"
-              placeholder="или путь на диске: D:\backup\lora_exp_1.json"
+              title={t("Полный путь к JSON-файлу на диске")}
+              placeholder={t("или путь на диске: D:\\backup\\lora_exp_1.json")}
               value={pathInput}
               onChange={(e) => setPathInput(e.target.value)}
               onKeyDown={(e) => {
@@ -243,7 +245,7 @@ export function ImportModal({
             />
             <button
               className="btn small"
-              title="Добавить этот путь к списку файлов импорта"
+              title={t("Добавить этот путь к списку файлов импорта")}
               onClick={() => {
                 const p = pathInput.trim();
                 if (!p) return;
@@ -260,7 +262,7 @@ export function ImportModal({
               <span style={{ wordBreak: "break-all" }}>{p}</span>
               <button
                 className="btn small"
-                title="Убрать путь"
+                title={t("Убрать путь")}
                 onClick={() => {
                   setPaths(paths.filter((x) => x !== p));
                   setAnalysis(null);
@@ -274,7 +276,7 @@ export function ImportModal({
           <div className="row" style={{ marginTop: 10 }}>
             <button
               className="btn"
-              title="Разобрать выбранные файлы: формат, куски, векторы, модель"
+              title={t("Разобрать выбранные файлы: формат, куски, векторы, модель")}
               onClick={() => void analyze()}
               disabled={analyzing}
             >
@@ -319,19 +321,19 @@ export function ImportModal({
               <div className="row" style={{ flexWrap: "wrap" }}>
                 <button
                   className="btn primary small"
-                  title="Пересчитать векторы текущим эмбеддером"
+                  title={t("Пересчитать векторы текущим эмбеддером")}
                   onClick={() => setPolicy("revectorize")}
                 >
                   Перевекторизовать
                 </button>
                 <button
                   className="btn small"
-                  title="Залить векторы из файла как есть (поиск может врать)"
+                  title={t("Залить векторы из файла как есть (поиск может врать)")}
                   onClick={() => setPolicy("as-is")}
                 >
                   Загрузить как есть
                 </button>
-                <button className="btn small" title="Не импортировать" onClick={onClose}>
+                <button className="btn small" title={t("Не импортировать")} onClick={onClose}>
                   Отмена
                 </button>
               </div>
@@ -348,18 +350,18 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-target"
-                  title="Создать новую коллекцию с заданным именем"
+                  title={t("Создать новую коллекцию с заданным именем")}
                   checked={effectiveTarget === "new"}
                   onChange={() => setTargetMode("new")}
                 />
-                <span>Новая коллекция</span>
+                <span>{t("Новая коллекция")}</span>
               </label>
               {effectiveTarget === "new" && (
                 <div style={{ paddingLeft: 24, marginBottom: 6 }}>
                   <input
                     className="input mono"
-                    title="Имя новой коллекции в Qdrant"
-                    placeholder="имя новой коллекции, например lora_import"
+                    title={t("Имя новой коллекции в Qdrant")}
+                    placeholder={t("имя новой коллекции, например lora_import")}
                     value={newName}
                     onChange={(e) => setNewName(e.target.value)}
                   />
@@ -369,7 +371,7 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-target"
-                  title="Залить в уже существующие коллекции (можно несколько)"
+                  title={t("Залить в уже существующие коллекции (можно несколько)")}
                   checked={effectiveTarget === "existing"}
                   disabled={!existingAllowed}
                   onChange={() => setTargetMode("existing")}
@@ -387,15 +389,15 @@ export function ImportModal({
               {effectiveTarget === "existing" && (
                 <div style={{ paddingLeft: 24, marginBottom: 6 }}>
                   {collections === null ? (
-                    <span className="hint">Загружаю коллекции…</span>
+                    <span className="hint">{t("Загружаю коллекции…")}</span>
                   ) : collections.length === 0 ? (
-                    <span className="hint">Коллекций нет.</span>
+                    <span className="hint">{t("Коллекций нет.")}</span>
                   ) : (
                     collections.map((c) => (
                       <label key={c.name} className="check-row">
                         <input
                           type="checkbox"
-                          title="Куда залить данные (можно несколько коллекций)"
+                          title={t("Куда залить данные (можно несколько коллекций)")}
                           checked={targets.includes(c.name)}
                           onChange={() =>
                             setTargets((prev) =>
@@ -422,44 +424,44 @@ export function ImportModal({
                 <input
                   type="radio"
                   name="import-write"
-                  title="Существующие id перезапишутся, новые добавятся"
+                  title={t("Существующие id перезапишутся, новые добавятся")}
                   checked={writeMode === "merge"}
                   onChange={() => setWriteMode("merge")}
                 />
-                <span>Добавить/обновить</span>
-                <span className="muted small">совпавшие id перезапишутся, остальные добавятся</span>
+                <span>{t("Добавить/обновить")}</span>
+                <span className="muted small">{t("совпавшие id перезапишутся, остальные добавятся")}</span>
               </label>
               <label className="check-row">
                 <input
                   type="radio"
                   name="import-write"
-                  title="Сначала стереть всё содержимое целевых коллекций"
+                  title={t("Сначала стереть всё содержимое целевых коллекций")}
                   checked={writeMode === "replace"}
                   onChange={() => setWriteMode("replace")}
                 />
-                <span>Заменить всё</span>
-                <span className="muted small">сначала стереть выбранные коллекции</span>
+                <span>{t("Заменить всё")}</span>
+                <span className="muted small">{t("сначала стереть выбранные коллекции")}</span>
               </label>
               {writeMode === "replace" && (
                 <label className="check-row" style={{ color: "var(--warn)" }}>
                   <input
                     type="checkbox"
-                    title="Подтверждение: данные в целевых коллекциях будут стёрты"
+                    title={t("Подтверждение: данные в целевых коллекциях будут стёрты")}
                     checked={confirmReplace}
                     onChange={(e) => setConfirmReplace(e.target.checked)}
                   />
-                  <span>Да, стереть данные в целевых коллекциях</span>
+                  <span>{t("Да, стереть данные в целевых коллекциях")}</span>
                 </label>
               )}
 
               <label className="check-row" style={{ marginTop: 6 }}>
                 <input
                   type="checkbox"
-                  title="Чтобы индексация знала, что импортированные файлы уже залиты"
+                  title={t("Чтобы индексация знала, что импортированные файлы уже залиты")}
                   checked={updateManifest}
                   onChange={(e) => setUpdateManifest(e.target.checked)}
                 />
-                <span>Обновить манифест</span>
+                <span>{t("Обновить манифест")}</span>
                 <span className="muted small">
                   индексация будет знать, что эти файлы уже залиты
                 </span>
@@ -468,13 +470,13 @@ export function ImportModal({
               <div className="row" style={{ marginTop: 14 }}>
                 <button
                   className="btn primary"
-                  title="Запустить импорт в фоне: окно можно будет закрыть"
+                  title={t("Запустить импорт в фоне: окно можно будет закрыть")}
                   onClick={() => void run()}
                   disabled={running}
                 >
                   {running ? <span className="spinner" /> : "Начать"}
                 </button>
-                {running && <span className="small muted">Запускаю…</span>}
+                {running && <span className="small muted">{t("Запускаю…")}</span>}
               </div>
             </>
           )}
@@ -486,8 +488,8 @@ export function ImportModal({
           )}
         </div>
         <div className="modal-foot">
-          <span className="crumb">Формат: raghive-chunks v1 или старый chunks.json</span>
-          <button className="btn small" title="Закрыть окно (импорт продолжится в фоне)" onClick={onClose} disabled={running}>
+          <span className="crumb">{t("Формат: raghive-chunks v1 или старый chunks.json")}</span>
+          <button className="btn small" title={t("Закрыть окно (импорт продолжится в фоне)")} onClick={onClose} disabled={running}>
             Закрыть
           </button>
         </div>

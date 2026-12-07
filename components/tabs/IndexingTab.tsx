@@ -11,6 +11,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
   CleanupResponse,
@@ -295,7 +297,7 @@ export function IndexingTab({
             {running ? (
               <button
                 className="btn danger"
-                title="Остановить индексацию после текущего файла"
+                title={t("Остановить индексацию после текущего файла")}
                 onClick={() => void cancel()}
                 disabled={busy !== null}
               >
@@ -305,7 +307,7 @@ export function IndexingTab({
               <>
                 <button
                   className="btn primary"
-                  title="Запустить инкрементальную индексацию: обновятся только изменённые файлы"
+                  title={t("Запустить инкрементальную индексацию: обновятся только изменённые файлы")}
                   onClick={() => void start(false)}
                   disabled={busy !== null}
                 >
@@ -313,7 +315,7 @@ export function IndexingTab({
                 </button>
                 <button
                   className="btn"
-                  title="Удалить все векторы и манифест, затем проиндексировать всё заново"
+                  title={t("Удалить все векторы и манифест, затем проиндексировать всё заново")}
                   onClick={() => setConfirmFull((v) => !v)}
                   disabled={busy !== null}
                 >
@@ -321,8 +323,8 @@ export function IndexingTab({
                 </button>
                 <button
                   className="btn icon-btn"
-                  title="Экспорт чанков в JSON (формат raghive-chunks)"
-                  aria-label="Экспорт чанков в JSON"
+                  title={t("Экспорт чанков в JSON (формат raghive-chunks)")}
+                  aria-label={t("Экспорт чанков в JSON")}
                   onClick={() => void openExport()}
                   disabled={busy !== null}
                 >
@@ -330,8 +332,8 @@ export function IndexingTab({
                 </button>
                 <button
                   className="btn icon-btn"
-                  title="Импорт чанков из JSON (raghive-chunks или старый chunks.json)"
-                  aria-label="Импорт чанков из JSON"
+                  title={t("Импорт чанков из JSON (raghive-chunks или старый chunks.json)")}
+                  aria-label={t("Импорт чанков из JSON")}
                   onClick={() => setImportOpen(true)}
                   disabled={busy !== null}
                 >
@@ -374,7 +376,7 @@ export function IndexingTab({
             </p>
           )}
           {!cleanup && !cleanupError && (
-            <p className="hint">Проверяю кэш OpenCodeRAG…</p>
+            <p className="hint">{t("Проверяю кэш OpenCodeRAG…")}</p>
           )}
           {cleanup && !cleanup.enabled && (
             <p className="hint">
@@ -389,7 +391,7 @@ export function IndexingTab({
           {cleanup?.enabled && (
             <>
               <p className="small muted">
-                Дополнительно можно удалить <b style={{ color: "var(--text)" }}>кэш OpenCodeRAG</b> —
+                Дополнительно можно удалить <b style={{ color: "var(--text)" }}>{t("кэш OpenCodeRAG")}</b> —
                 это собственный индекс плагина OpenCodeRAG по файлам проекта. opencode может
                 отвечать по нему даже после того, как база RAG пересобрана, — получаются
                 «фантомные» знания. Где лежит кэш — смотри в «Настройках» перед нажатием.
@@ -404,7 +406,7 @@ export function IndexingTab({
           <div className="row" style={{ flexWrap: "wrap", marginTop: 6 }}>
             <button
               className="btn danger"
-              title="Удалить векторы, манифест и кэш OpenCodeRAG, затем проиндексировать всё заново"
+              title={t("Удалить векторы, манифест и кэш OpenCodeRAG, затем проиндексировать всё заново")}
               onClick={startWithCleanup}
               disabled={busy !== null}
             >
@@ -412,7 +414,7 @@ export function IndexingTab({
             </button>
             <button
               className="btn primary"
-              title="Удалить векторы и манифест, кэш OpenCodeRAG не трогать"
+              title={t("Удалить векторы и манифест, кэш OpenCodeRAG не трогать")}
               onClick={() => void start(true, false)}
               disabled={busy !== null}
             >
@@ -420,7 +422,7 @@ export function IndexingTab({
             </button>
             <button
               className="btn small"
-              title="Ничего не пересобирать"
+              title={t("Ничего не пересобирать")}
               onClick={() => setConfirmFull(false)}
               disabled={busy !== null}
             >
@@ -444,13 +446,13 @@ export function IndexingTab({
           </p>
           <p className="small muted">
             Если закрыть сейчас,{" "}
-            <b style={{ color: "var(--gold-2)" }}>opencode откроется автоматически</b> после
+            <b style={{ color: "var(--gold-2)" }}>{t("opencode откроется автоматически")}</b> после
             завершения индексации.
           </p>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button
               className="btn danger"
-              title="Закроет все процессы opencode и откроет его снова после индексации"
+              title={t("Закроет все процессы opencode и откроет его снова после индексации")}
               onClick={() =>
                 void start(
                   openCodeWarning.body.fullRebuild,
@@ -464,7 +466,7 @@ export function IndexingTab({
             </button>
             <button
               className="btn"
-              title="Индексировать, не закрывая opencode (может быть менее корректно)"
+              title={t("Индексировать, не закрывая opencode (может быть менее корректно)")}
               onClick={() =>
                 void start(
                   openCodeWarning.body.fullRebuild,
@@ -478,7 +480,7 @@ export function IndexingTab({
             </button>
             <button
               className="btn small"
-              title="Не запускать индексацию"
+              title={t("Не запускать индексацию")}
               onClick={() => setOpenCodeWarning(null)}
               disabled={busy !== null}
             >
@@ -506,19 +508,19 @@ export function IndexingTab({
       {/* --- Итоговый отчёт --- */}
       {status?.report && !running && (
         <div className="card">
-          <h3 className="card-title">Отчёт последней индексации</h3>
+          <h3 className="card-title">{t("Отчёт последней индексации")}</h3>
           <div className="grid-3" style={{ marginBottom: 12 }}>
             <div>
               <div className="stat-num">{status.report.filesUpdated}</div>
-              <div className="stat-label">обновлено файлов</div>
+              <div className="stat-label">{t("обновлено файлов")}</div>
             </div>
             <div>
               <div className="stat-num">{status.report.filesSkipped}</div>
-              <div className="stat-label">пропущено (без изменений)</div>
+              <div className="stat-label">{t("пропущено (без изменений)")}</div>
             </div>
             <div>
               <div className="stat-num">{status.report.chunksAdded}</div>
-              <div className="stat-label">кусков залито</div>
+              <div className="stat-label">{t("кусков залито")}</div>
             </div>
           </div>
           {status.report.filesDeleted > 0 && (
@@ -576,7 +578,7 @@ export function IndexingTab({
                 </span>
                 <button
                   className="btn danger small"
-                  title="Удалить весь журнал прогонов безвозвратно"
+                  title={t("Удалить весь журнал прогонов безвозвратно")}
                   onClick={async () => {
                     try {
                       await fetchJson("/api/history", { method: "DELETE" });
@@ -589,12 +591,12 @@ export function IndexingTab({
                 >
                   Да, очистить
                 </button>
-                <button className="btn small" title="Не очищать журнал" onClick={() => setConfirmClear(false)}>
+                <button className="btn small" title={t("Не очищать журнал")} onClick={() => setConfirmClear(false)}>
                   Отмена
                 </button>
               </>
             ) : (
-              <button className="btn small" title="Удалить весь журнал прогонов" onClick={() => setConfirmClear(true)}>
+              <button className="btn small" title={t("Удалить весь журнал прогонов")} onClick={() => setConfirmClear(true)}>
                 Очистить
               </button>
             )}
@@ -604,10 +606,10 @@ export function IndexingTab({
         {/* Лимиты хранения: 0 = без ограничения. */}
         <div className="row" style={{ flexWrap: "wrap", gap: 10, marginBottom: 6 }}>
           <div className="field" style={{ marginBottom: 0, width: 190 }}>
-            <label>Хранить последних прогонов</label>
+            <label>{t("Хранить последних прогонов")}</label>
             <input
               className="input mono"
-              title="Сколько последних прогонов держать в журнале (0 = без ограничения)"
+              title={t("Сколько последних прогонов держать в журнале (0 = без ограничения)")}
               type="number"
               min={0}
               defaultValue={history?.settings.maxEntries ?? 200}
@@ -618,10 +620,10 @@ export function IndexingTab({
             />
           </div>
           <div className="field" style={{ marginBottom: 0, width: 150 }}>
-            <label>Удалять старше</label>
+            <label>{t("Удалять старше")}</label>
             <input
               className="input mono"
-              title="Удалять записи журнала старше этого значения (0 = не удалять)"
+              title={t("Удалять записи журнала старше этого значения (0 = не удалять)")}
               type="number"
               min={0}
               defaultValue={history?.settings.maxAgeValue ?? 0}
@@ -632,15 +634,15 @@ export function IndexingTab({
             />
           </div>
           <div className="field" style={{ marginBottom: 0, width: 120 }}>
-            <label>Единица</label>
+            <label>{t("Единица")}</label>
             <select
               className="input"
-              title="Единица возраста: часы или дни"
+              title={t("Единица возраста: часы или дни")}
               value={history?.settings.maxAgeUnit ?? "days"}
               onChange={(e) => void saveRetention({ maxAgeUnit: e.target.value })}
             >
-              <option value="hours">часы</option>
-              <option value="days">дни</option>
+              <option value="hours">{t("часы")}</option>
+              <option value="days">{t("дни")}</option>
             </select>
           </div>
         </div>
@@ -656,7 +658,7 @@ export function IndexingTab({
                 type="date"
                 className="input"
                 style={{ width: 150 }}
-                title="Показывать прогоны с этой даты"
+                title={t("Показывать прогоны с этой даты")}
                 value={histFrom}
                 onChange={(e) => setHistFrom(e.target.value)}
               />
@@ -664,44 +666,44 @@ export function IndexingTab({
                 type="date"
                 className="input"
                 style={{ width: 150 }}
-                title="Показывать прогоны по эту дату"
+                title={t("Показывать прогоны по эту дату")}
                 value={histTo}
                 onChange={(e) => setHistTo(e.target.value)}
               />
               <select
                 className="input"
                 style={{ width: 140 }}
-                title="Фильтр по статусу прогона"
+                title={t("Фильтр по статусу прогона")}
                 value={histStatus}
                 onChange={(e) => setHistStatus(e.target.value)}
               >
-                <option value="all">Все статусы</option>
-                <option value="done">Успех</option>
-                <option value="error">Ошибка</option>
-                <option value="cancelled">Отменено</option>
+                <option value="all">{t("Все статусы")}</option>
+                <option value="done">{t("Успех")}</option>
+                <option value="error">{t("Ошибка")}</option>
+                <option value="cancelled">{t("Отменено")}</option>
               </select>
               <input
                 className="input"
                 style={{ flex: 1, minWidth: 160 }}
-                title="Поиск по файлам и ошибкам"
-                placeholder="Файл или ошибка…"
+                title={t("Поиск по файлам и ошибкам")}
+                placeholder={t("Файл или ошибка…")}
                 value={histText}
                 onChange={(e) => setHistText(e.target.value)}
               />
             </div>
             {filteredEntries.length === 0 ? (
-              <div className="empty">Под фильтр ничего не попало.</div>
+              <div className="empty">{t("Под фильтр ничего не попало.")}</div>
             ) : (
           <div className="history-scroll">
             <table className="history-table">
               <thead>
                 <tr>
-                  <th>Когда</th>
-                  <th>Что</th>
-                  <th>Время</th>
-                  <th>Файлы</th>
-                  <th>Куски</th>
-                  <th>Ошибки</th>
+                  <th>{t("Когда")}</th>
+                  <th>{t("Что")}</th>
+                  <th>{t("Время")}</th>
+                  <th>{t("Файлы")}</th>
+                  <th>{t("Куски")}</th>
+                  <th>{t("Ошибки")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -709,7 +711,7 @@ export function IndexingTab({
                   <Fragment key={e.id}>
                     <tr
                       className="history-row"
-                      title="Нажми, чтобы раскрыть ошибки этого прогона"
+                      title={t("Нажми, чтобы раскрыть ошибки этого прогона")}
                       onClick={() => setOpenEntry(openEntry === e.id ? null : e.id)}
                     >
                       <td className="mono">{new Date(e.startedAt).toLocaleString()}</td>
@@ -780,7 +782,7 @@ export function IndexingTab({
             )}
           </>
         ) : (
-          <div className="empty">Пока пусто — прогонов ещё не было.</div>
+          <div className="empty">{t("Пока пусто — прогонов ещё не было.")}</div>
         )}
 
         <p className="hint" style={{ marginBottom: 0, marginTop: 10 }}>
@@ -795,11 +797,11 @@ export function IndexingTab({
         <div className="modal-backdrop" onClick={() => !exporting && setExportOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
-              <span>Экспорт чанков в JSON</span>
+              <span>{t("Экспорт чанков в JSON")}</span>
               <button
                 className="modal-close"
-                title="Закрыть"
-                aria-label="Закрыть окно экспорта"
+                title={t("Закрыть")}
+                aria-label={t("Закрыть окно экспорта")}
                 disabled={exporting}
                 onClick={() => setExportOpen(false)}
               >
@@ -807,17 +809,17 @@ export function IndexingTab({
               </button>
             </div>
             <div className="modal-body" style={{ padding: 16 }}>
-              <h3 className="card-title">Что экспортировать</h3>
+              <h3 className="card-title">{t("Что экспортировать")}</h3>
               {collections === null ? (
-                <p className="hint">Загружаю список коллекций…</p>
+                <p className="hint">{t("Загружаю список коллекций…")}</p>
               ) : collections.length === 0 ? (
-                <p className="hint">Коллекций нет.</p>
+                <p className="hint">{t("Коллекций нет.")}</p>
               ) : (
                 collections.map((c) => (
                   <label
                     key={c.name}
                     className="check-row"
-                    title="Выбери, какие коллекции выгружать (можно несколько)"
+                    title={t("Выбери, какие коллекции выгружать (можно несколько)")}
                   >
                     <input
                       type="checkbox"
@@ -834,14 +836,14 @@ export function IndexingTab({
               <label
                 className="check-row"
                 style={{ marginTop: 6 }}
-                title="Включить сами векторы: файл больше, зато импорт без пересчёта"
+                title={t("Включить сами векторы: файл больше, зато импорт без пересчёта")}
               >
                 <input
                   type="checkbox"
                   checked={withVectors}
                   onChange={(e) => setWithVectors(e.target.checked)}
                 />
-                <span>включить векторы</span>
+                <span>{t("включить векторы")}</span>
                 <span className="muted small">
                   файл сильно больше, зато база восстановится без пересчёта
                 </span>
@@ -850,58 +852,58 @@ export function IndexingTab({
               <h3 className="card-title" style={{ marginTop: 16 }}>
                 Куда сохранить
               </h3>
-              <label className="check-row" title="Сохранить в папку загрузок (путь определяется сам)">
+              <label className="check-row" title={t("Сохранить в папку загрузок (путь определяется сам)")}>
                 <input
                   type="radio"
                   name="export-dest"
                   checked={destMode === "downloads"}
                   onChange={() => setDestMode("downloads")}
                 />
-                <span>В загрузки</span>
+                <span>{t("В загрузки")}</span>
                 <span className="muted small mono">{downloadsDir || "(определяется автоматически)"}</span>
               </label>
-              <label className="check-row" title="Сохранить в постоянную папку — она запомнится">
+              <label className="check-row" title={t("Сохранить в постоянную папку — она запомнится")}>
                 <input
                   type="radio"
                   name="export-dest"
                   checked={destMode === "custom"}
                   onChange={() => setDestMode("custom")}
                 />
-                <span>В свою папку</span>
+                <span>{t("В свою папку")}</span>
               </label>
               {destMode === "custom" && (
                 <div className="row" style={{ paddingLeft: 24, marginBottom: 6 }}>
                   <input
                     className="input mono"
-                    title="Постоянная папка для экспорта"
+                    title={t("Постоянная папка для экспорта")}
                     readOnly
                     value={customPath}
-                    placeholder="папка не выбрана"
+                    placeholder={t("папка не выбрана")}
                   />
-                  <button className="btn small" title="Выбрать папку" onClick={() => setBrowserTarget("custom")}>
+                  <button className="btn small" title={t("Выбрать папку")} onClick={() => setBrowserTarget("custom")}>
                     Выбрать
                   </button>
                 </div>
               )}
-              <label className="check-row" title="Указать папку только для этого экспорта">
+              <label className="check-row" title={t("Указать папку только для этого экспорта")}>
                 <input
                   type="radio"
                   name="export-dest"
                   checked={destMode === "path"}
                   onChange={() => setDestMode("path")}
                 />
-                <span>Указать путь</span>
+                <span>{t("Указать путь")}</span>
               </label>
               {destMode === "path" && (
                 <div className="row" style={{ paddingLeft: 24, marginBottom: 6 }}>
                   <input
                     className="input mono"
-                    title="Разовый путь: папка для этой выгрузки"
+                    title={t("Разовый путь: папка для этой выгрузки")}
                     value={oneOffPath}
                     onChange={(e) => setOneOffPath(e.target.value)}
                     placeholder="D:\backup\rag"
                   />
-                  <button className="btn small" title="Выбрать папку" onClick={() => setBrowserTarget("path")}>
+                  <button className="btn small" title={t("Выбрать папку")} onClick={() => setBrowserTarget("path")}>
                     Выбрать
                   </button>
                 </div>
@@ -910,13 +912,13 @@ export function IndexingTab({
               <div className="row" style={{ marginTop: 14 }}>
                 <button
                   className="btn primary"
-                  title="Выгрузить выбранные коллекции в JSON-файлы"
+                  title={t("Выгрузить выбранные коллекции в JSON-файлы")}
                   onClick={() => void runExport()}
                   disabled={exporting}
                 >
                   {exporting ? <span className="spinner" /> : "Начать"}
                 </button>
-                {exporting && <span className="small muted">Выгружаю…</span>}
+                {exporting && <span className="small muted">{t("Выгружаю…")}</span>}
               </div>
 
               {exportError && (
@@ -926,7 +928,7 @@ export function IndexingTab({
               )}
               {exportResult && (
                 <div style={{ marginTop: 12 }}>
-                  <h3 className="card-title">Готово</h3>
+                  <h3 className="card-title">{t("Готово")}</h3>
                   {exportResult.files.map((f) => (
                     <div
                       key={f.file}

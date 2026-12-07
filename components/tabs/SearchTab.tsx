@@ -12,6 +12,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useEffect, useState } from "react";
 import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
 
@@ -175,20 +177,20 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
       {/* --- Тестовый поиск --- */}
       <div className="card">
         <div className="field">
-          <label>Запрос по смыслу (не по словам — по значению)</label>
+          <label>{t("Запрос по смыслу (не по словам — по значению)")}</label>
           <div className="row">
             <input
               id="search-input"
               className="input"
-              title="Вопрос своими словами: поиск идёт по смыслу, а не по точным словам"
-              placeholder="Например: как настроить резервное копирование?"
+              title={t("Вопрос своими словами: поиск идёт по смыслу, а не по точным словам")}
+              placeholder={t("Например: как настроить резервное копирование?")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && void search()}
             />
             <button
               className="btn primary"
-              title="Найти похожие куски в выбранной коллекции"
+              title={t("Найти похожие куски в выбранной коллекции")}
               onClick={() => void search()}
               disabled={loading || !query.trim()}
             >
@@ -198,15 +200,15 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         </div>
         <div className="row" style={{ flexWrap: "wrap" }}>
           <div className="field" style={{ flex: 1, marginBottom: 0, minWidth: 260 }}>
-            <label>Коллекция</label>
+            <label>{t("Коллекция")}</label>
             <select className="input" value={collection} onChange={(e) => setCollection(e.target.value)}>
-              {collections === null && <option value="">Загружаю…</option>}
+              {collections === null && <option value="">{t("Загружаю…")}</option>}
               {collections?.map((c) => (
                 <option key={c.name} value={c.name}>
                   {c.name}
                 </option>
               ))}
-              {collections?.length === 0 && <option value="">Коллекций нет</option>}
+              {collections?.length === 0 && <option value="">{t("Коллекций нет")}</option>}
             </select>
             {/* Серая справка: пишем то, что реально знаем.
                 Папки-источники известны только для текущей коллекции консоли. */}
@@ -257,7 +259,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             <h3 className="card-title" style={{ marginBottom: 0 }}>
               Результаты ({result.results.length})
             </h3>
-            <span className="hint">нажми на плитку, чтобы рассмотреть полностью</span>
+            <span className="hint">{t("нажми на плитку, чтобы рассмотреть полностью")}</span>
           </div>
           {result.results.length === 0 ? (
             <div className="empty">
@@ -273,7 +275,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                     className="tile"
                     role="button"
                     tabIndex={0}
-                    title="Открыть кусок целиком"
+                    title={t("Открыть кусок целиком")}
                     onClick={() => setOpenIndex(i)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -291,8 +293,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                       </span>
                       <button
                         className="tile-action"
-                        title="Открыть папку с файлом в проводнике"
-                        aria-label="Открыть в проводнике"
+                        title={t("Открыть папку с файлом в проводнике")}
+                        aria-label={t("Открыть в проводнике")}
                         onClick={(e) => {
                           e.stopPropagation();
                           void openInExplorer(r.source, r.relPath);
@@ -317,7 +319,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
       {/* --- Детальные настройки выдачи --- */}
       <div className="card">
-        <h3 className="card-title">Настройки выдачи</h3>
+        <h3 className="card-title">{t("Настройки выдачи")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
           Действуют и на эту вкладку, и на инструмент rag_search в opencode (MCP).
         </p>
@@ -354,7 +356,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
         <div className="row between" style={{ marginTop: 4 }}>
           <div style={{ paddingRight: 16 }}>
-            <div className="small" style={{ fontWeight: 600 }} title="Отбрасывает куски, заметно слабее лучшего результата">
+            <div className="small" style={{ fontWeight: 600 }} title={t("Отбрасывает куски, заметно слабее лучшего результата")}>
               Умная отсечка
             </div>
             <div className="hint">
@@ -363,8 +365,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           </div>
           <button
             className={`switch ${smartOn ? "on" : ""}`}
-            title="Включить/выключить умную отсечку относительно лучшего результата"
-            aria-label="Переключить умную отсечку"
+            title={t("Включить/выключить умную отсечку относительно лучшего результата")}
+            aria-label={t("Переключить умную отсечку")}
             aria-pressed={smartOn}
             onClick={() => {
               const next = !smartOn;
@@ -414,7 +416,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
       {/* --- Гибридный поиск: смысл + точные слова --- */}
       <div className="card">
-        <h3 className="card-title">Гибридный поиск</h3>
+        <h3 className="card-title">{t("Гибридный поиск")}</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
           Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо
           точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и
@@ -476,7 +478,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             Перефраз: спроси своими словами, не используя слов из документов. Тут обычно
             выигрывает чистый смысл.
           </li>
-          <li>Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.</li>
+          <li>{t("Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.")}</li>
         </ol>
       </div>
 
@@ -502,7 +504,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               <span className="crumb">
                 {opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}
               </span>
-              <button className="btn small" title="Закрыть" onClick={() => setOpenIndex(null)}>
+              <button className="btn small" title={t("Закрыть")} onClick={() => setOpenIndex(null)}>
                 Закрыть
               </button>
             </div>

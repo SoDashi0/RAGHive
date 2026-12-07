@@ -52,6 +52,9 @@ export function LangProvider({ children }: { children: React.ReactNode }) {
       // не критично
     }
     document.documentElement.lang = next;
+    // Мгновенно: перезагружаем страницу, чтобы ВЕСЬ интерфейс сразу был на
+    // новом языке (без «полупереведённых» состояний).
+    window.location.reload();
   }
 
   return <LangContext.Provider value={{ lang, setLang }}>{children}</LangContext.Provider>;

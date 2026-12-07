@@ -9,6 +9,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
 
@@ -107,7 +109,7 @@ export function SourcesTab({
     }
   }
 
-  if (!config) return <div className="empty">Загрузка…</div>;
+  if (!config) return <div className="empty">{t("Загрузка…")}</div>;
 
   return (
     <div>
@@ -121,7 +123,7 @@ export function SourcesTab({
               className="btn primary small"
               onClick={() => void addSource("folder")}
               disabled={saving || picking !== null}
-              title="Открыть виндовый проводник и выбрать папку"
+              title={t("Открыть виндовый проводник и выбрать папку")}
             >
               {picking === "folder" ? <span className="spinner" /> : "+ Добавить папку"}
             </button>
@@ -129,7 +131,7 @@ export function SourcesTab({
               className="btn small"
               onClick={() => void addSource("file")}
               disabled={saving || picking !== null}
-              title="Открыть виндовый проводник и выбрать один файл"
+              title={t("Открыть виндовый проводник и выбрать один файл")}
             >
               {picking === "file" ? <span className="spinner" /> : "+ Добавить файл"}
             </button>
@@ -156,8 +158,8 @@ export function SourcesTab({
               </div>
               <button
                 className="btn danger small"
-                title="Убрать источник"
-                aria-label="Убрать источник"
+                title={t("Убрать источник")}
+                aria-label={t("Убрать источник")}
                 onClick={() => void saveSources(config.sources.filter((s) => s.id !== source.id))}
               >
                 ×
@@ -171,10 +173,10 @@ export function SourcesTab({
             ) : (
               <div className="grid-2">
                 <div className="field">
-                  <label>Расширения файлов (через запятую)</label>
+                  <label>{t("Расширения файлов (через запятую)")}</label>
                   <input
                     className="input mono"
-                    title="Какие расширения читать в этой папке (через запятую, например .txt, .md, .pdf)"
+                    title={t("Какие расширения читать в этой папке (через запятую, например .txt, .md, .pdf)")}
                     value={source.extensions.join(", ")}
                     onChange={(e) => {
                       const next = [...config.sources];
@@ -191,10 +193,10 @@ export function SourcesTab({
                   />
                 </div>
                 <div className="field">
-                  <label>Исключить имена с префиксом (через запятую)</label>
+                  <label>{t("Исключить имена с префиксом (через запятую)")}</label>
                   <input
                     className="input mono"
-                    title="Префиксы имён папок и файлов, которые пропускать при обходе (через запятую)"
+                    title={t("Префиксы имён папок и файлов, которые пропускать при обходе (через запятую)")}
                     value={source.excludeDirPrefixes.join(", ")}
                     onChange={(e) => {
                       const next = [...config.sources];
@@ -217,7 +219,7 @@ export function SourcesTab({
             <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
               <button
                 className="btn small"
-                title="Проверить, что попадёт в базу: файлы, размер, расширения"
+                title={t("Проверить, что попадёт в базу: файлы, размер, расширения")}
                 onClick={() => void scanSourceCard(source)}
                 disabled={scanning !== null}
               >

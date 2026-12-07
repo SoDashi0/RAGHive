@@ -8,6 +8,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useEffect, useState } from "react";
 import {
   comboFromEvent,
@@ -59,7 +61,7 @@ export function HotkeysCard({
         </h3>
         <button
           className="btn small"
-          title="Вернуть комбинации по умолчанию"
+          title={t("Вернуть комбинации по умолчанию")}
           onClick={() => onChange(defaultHotkeys())}
         >
           Сбросить
@@ -77,7 +79,7 @@ export function HotkeysCard({
           <span className="small">{action.label}</span>
           <button
             className={`btn small ${recording === action.id ? "primary" : ""}`}
-            title="Назначить комбинацию"
+            title={t("Назначить комбинацию")}
             onClick={() => setRecording(recording === action.id ? null : action.id)}
           >
             {recording === action.id ? "нажми клавиши…" : comboLabel(hotkeys[action.id])}

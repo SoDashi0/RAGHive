@@ -13,6 +13,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useCallback, useEffect, useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
 
@@ -96,7 +98,7 @@ export function AutoIndexTab({
     });
   }
 
-  if (!config) return <div className="empty">Загрузка…</div>;
+  if (!config) return <div className="empty">{t("Загрузка…")}</div>;
   const changesOn = config.autoIndex.enabled;
   const scheduleOn = config.autoIndex.schedule.enabled;
 
@@ -104,7 +106,7 @@ export function AutoIndexTab({
     <div>
       {/* --- Два взаимоисключающих режима --- */}
       <div className="card">
-        <h3 className="card-title">Режим автоиндексации</h3>
+        <h3 className="card-title">{t("Режим автоиндексации")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
           Один режим за раз: включаешь один — второй выключается сам.
         </p>
@@ -120,8 +122,8 @@ export function AutoIndexTab({
           </div>
           <button
             className={`switch ${changesOn ? "on" : ""}`}
-            title="Слежение за папками: индексация после правок файлов (расписание при этом гаснет)"
-            aria-label="Переключить режим по изменениям"
+            title={t("Слежение за папками: индексация после правок файлов (расписание при этом гаснет)")}
+            aria-label={t("Переключить режим по изменениям")}
             aria-pressed={changesOn}
             disabled={busy}
             onClick={() => setMode(changesOn ? "off" : "changes")}
@@ -133,12 +135,12 @@ export function AutoIndexTab({
             <div className="small" style={{ fontWeight: 600 }}>
               По расписанию
             </div>
-            <div className="hint">Индексирует через равные промежутки времени.</div>
+            <div className="hint">{t("Индексирует через равные промежутки времени.")}</div>
           </div>
           <button
             className={`switch ${scheduleOn ? "on" : ""}`}
-            title="Индексация по таймеру (слежение за файлами при этом гаснет)"
-            aria-label="Переключить режим по расписанию"
+            title={t("Индексация по таймеру (слежение за файлами при этом гаснет)")}
+            aria-label={t("Переключить режим по расписанию")}
             aria-pressed={scheduleOn}
             disabled={busy}
             onClick={() => setMode(scheduleOn ? "off" : "schedule")}
@@ -148,10 +150,10 @@ export function AutoIndexTab({
         {scheduleOn && (
           <div className="row" style={{ marginTop: 12, gap: 10, flexWrap: "wrap" }}>
             <div className="field" style={{ marginBottom: 0, width: 120 }}>
-              <label>Каждые</label>
+              <label>{t("Каждые")}</label>
               <input
                 className="input mono"
-                title="Через сколько единиц времени запускать индексацию"
+                title={t("Через сколько единиц времени запускать индексацию")}
                 type="number"
                 min={1}
                 defaultValue={config.autoIndex.schedule.every}
@@ -164,16 +166,16 @@ export function AutoIndexTab({
               />
             </div>
             <div className="field" style={{ marginBottom: 0, width: 140 }}>
-              <label>Единица</label>
+              <label>{t("Единица")}</label>
               <select
                 className="input"
-                title="Единица интервала: минуты, часы или дни"
+                title={t("Единица интервала: минуты, часы или дни")}
                 value={config.autoIndex.schedule.unit}
                 onChange={(e) => void patch({ autoIndex: { schedule: { unit: e.target.value } } })}
               >
-                <option value="minutes">минуты</option>
-                <option value="hours">часы</option>
-                <option value="days">дни</option>
+                <option value="minutes">{t("минуты")}</option>
+                <option value="hours">{t("часы")}</option>
+                <option value="days">{t("дни")}</option>
               </select>
             </div>
           </div>
@@ -182,7 +184,7 @@ export function AutoIndexTab({
 
       {/* --- Живой статус --- */}
       <div className="card">
-        <h3 className="card-title">Статус</h3>
+        <h3 className="card-title">{t("Статус")}</h3>
         {status ? (
           <>
             <div className="row" style={{ marginBottom: 8, flexWrap: "wrap" }}>
@@ -238,12 +240,12 @@ export function AutoIndexTab({
       {/* --- Пауза нужна только режиму «по изменениям» --- */}
       {changesOn && (
         <div className="card">
-          <h3 className="card-title">Настройка режима «по изменениям»</h3>
+          <h3 className="card-title">{t("Настройка режима «по изменениям»")}</h3>
           <div className="field" style={{ maxWidth: 260, marginBottom: 0 }}>
-            <label>Пауза после изменения, секунд</label>
+            <label>{t("Пауза после изменения, секунд")}</label>
             <input
               className="input mono"
-              title="Сколько ждать тишины после последней правки перед запуском индексации"
+              title={t("Сколько ждать тишины после последней правки перед запуском индексации")}
               type="number"
               min={1}
               defaultValue={Math.round(config.autoIndex.debounceMs / 1000)}

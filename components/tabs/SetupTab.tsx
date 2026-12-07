@@ -13,6 +13,8 @@
 
 "use client";
 
+import { t } from "@/lib/i18n";
+
 import { useCallback, useEffect, useState } from "react";
 import { fetchJson } from "../lib-client";
 
@@ -125,7 +127,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   : "Есть незакрытые шаги"
                 : "Проверяю…"}
             </span>
-            <button className="btn small" title="Перепроверить всё окружение заново" onClick={() => void refresh()} disabled={busy !== null}>
+            <button className="btn small" title={t("Перепроверить всё окружение заново")} onClick={() => void refresh()} disabled={busy !== null}>
               Обновить проверки
             </button>
           </div>
@@ -154,13 +156,13 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 {check.ok ? "✓" : check.level === "critical" ? "!" : "…"}
               </span>
               <b className="small">{check.title}</b>
-              {check.level === "optional" && <span className="chip">необязательно</span>}
+              {check.level === "optional" && <span className="chip">{t("необязательно")}</span>}
             </div>
             {/* Кнопку для Ollama и MCP рисуем отдельно (у них есть доп. поля). */}
             {check.action && check.id !== "ollama" && check.id !== "mcp" && (
               <button
                 className="btn small"
-                title="Выполнить это действие автоматически"
+                title={t("Выполнить это действие автоматически")}
                 disabled={busy !== null}
                 onClick={() => void act(check.action!)}
               >
@@ -179,7 +181,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               {!check.ok && (
                 <button
                   className="btn small"
-                  title="Скачать официальный установщик Ollama и открыть его окна (необязательно)"
+                  title={t("Скачать официальный установщик Ollama и открыть его окна (необязательно)")}
                   disabled={busy !== null}
                   onClick={() => void act("ollama-install")}
                   style={{ marginBottom: 8 }}
@@ -195,7 +197,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   <input
                     type="radio"
                     name="ollama-model"
-                    title="Какая эмбед-модель Ollama скачается по кнопке ниже"
+                    title={t("Какая эмбед-модель Ollama скачается по кнопке ниже")}
                     checked={model === m.id}
                     onChange={() => setModel(m.id)}
                   />
@@ -214,7 +216,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 >
                   {busy === "ollama-pull" ? <span className="spinner" /> : "Скачать выбранную модель"}
                 </button>
-                {!check.ok && <span className="hint">Сначала установи и запусти Ollama.</span>}
+                {!check.ok && <span className="hint">{t("Сначала установи и запусти Ollama.")}</span>}
               </div>
             </div>
           )}
@@ -223,10 +225,10 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
           {check.id === "mcp" && (
             <div style={{ marginTop: 8 }}>
               <div className="field" style={{ marginBottom: 8 }}>
-                <label>Путь к opencode.json (пусто = найти автоматически)</label>
+                <label>{t("Путь к opencode.json (пусто = найти автоматически)")}</label>
                 <input
                   className="input mono"
-                  title="Укажи путь к opencode.json, если автоматический поиск не нашёл нужный"
+                  title={t("Укажи путь к opencode.json, если автоматический поиск не нашёл нужный")}
                   placeholder={status?.mcp.path ?? "C:\\Users\\<имя>\\.config\\opencode\\opencode.json"}
                   value={mcpPath}
                   onChange={(e) => setMcpPath(e.target.value)}
@@ -235,16 +237,16 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               <label className="check-row">
                 <input
                   type="checkbox"
-                  title="После записи конфига opencode будет закрыт и открыт заново"
+                  title={t("После записи конфига opencode будет закрыт и открыт заново")}
                   checked={restartOpencode}
                   onChange={(e) => setRestartOpencode(e.target.checked)}
                 />
-                <span>перезапустить opencode после записи</span>
-                <span className="muted small">текущая сессия закроется и откроется снова</span>
+                <span>{t("перезапустить opencode после записи")}</span>
+                <span className="muted small">{t("текущая сессия закроется и откроется снова")}</span>
               </label>
               <button
                 className="btn primary small"
-                title="Вписать MCP-сервер raghive в конфиг opencode (сохранит бэкап .bak)"
+                title={t("Вписать MCP-сервер raghive в конфиг opencode (сохранит бэкап .bak)")}
                 disabled={busy !== null}
                 onClick={() =>
                   void act("mcp-write", {
@@ -255,7 +257,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               >
                 {busy === "mcp-write" ? <span className="spinner" /> : "Записать MCP за меня"}
               </button>
-              <div className="hint">В конфиг будет добавлено (старый файл сохранится как .bak):</div>
+              <div className="hint">{t("В конфиг будет добавлено (старый файл сохранится как .bak):")}</div>
               <pre className="terminal" style={{ maxHeight: 140, margin: 0 }}>{`"mcp": {
   "servers": {
     "raghive": {
@@ -273,7 +275,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
       {/* --- Лог установок/скачиваний --- */}
       {status?.logTail && (
         <div className="card">
-          <h3 className="card-title">Лог установки</h3>
+          <h3 className="card-title">{t("Лог установки")}</h3>
           <div className="terminal" style={{ maxHeight: 180 }}>
             {status.logTail}
           </div>

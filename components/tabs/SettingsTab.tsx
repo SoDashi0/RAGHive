@@ -164,7 +164,7 @@ export function SettingsTab({
     setBrowserOpen(true);
   }
 
-  if (!config) return <div className="empty">Загрузка…</div>;
+  if (!config) return <div className="empty">{t("Загрузка…")}</div>;
 
   return (
     <div>
@@ -204,17 +204,17 @@ export function SettingsTab({
           <input
             className="input mono"
             style={{ flex: 1, minWidth: 220 }}
-            title="Папка, куда сохранить копию настроек"
-            placeholder="папка для копии"
+            title={t("Папка, куда сохранить копию настроек")}
+            placeholder={t("папка для копии")}
             value={manualBackupPath}
             onChange={(e) => setManualBackupPath(e.target.value)}
           />
-          <button className="btn small" title="Выбрать папку" onClick={() => openBrowserAt("manualBackup", manualBackupPath)}>
+          <button className="btn small" title={t("Выбрать папку")} onClick={() => openBrowserAt("manualBackup", manualBackupPath)}>
             Выбрать
           </button>
           <button
             className="btn primary small"
-            title="Сохранить копию настроек прямо сейчас"
+            title={t("Сохранить копию настроек прямо сейчас")}
             onClick={() => void saveBackupNow()}
             disabled={savingBackup}
           >
@@ -226,17 +226,17 @@ export function SettingsTab({
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
           <button
             className={`switch ${config.backup?.enabled ? "on" : ""}`}
-            title="Включить или выключить авто-бэкап настроек"
+            title={t("Включить или выключить авто-бэкап настроек")}
             aria-pressed={config.backup?.enabled}
             onClick={() => void patch({ backup: { enabled: !config.backup?.enabled } })}
           />
-          <span className="small">Авто: каждые</span>
+          <span className="small">{t("Авто: каждые")}</span>
           <input
             className="input mono"
             style={{ width: 80 }}
             type="number"
             min={1}
-            title="Как часто сохранять копию настроек"
+            title={t("Как часто сохранять копию настроек")}
             defaultValue={config.backup?.every ?? 1}
             onBlur={(e) => {
               const v = Math.max(1, Math.floor(Number(e.target.value) || 1));
@@ -246,18 +246,18 @@ export function SettingsTab({
           <select
             className="input"
             style={{ width: 110 }}
-            title="Единица интервала: часы или дни"
+            title={t("Единица интервала: часы или дни")}
             value={config.backup?.unit ?? "days"}
             onChange={(e) => void patch({ backup: { unit: e.target.value } })}
           >
-            <option value="hours">часы</option>
-            <option value="days">дни</option>
+            <option value="hours">{t("часы")}</option>
+            <option value="days">{t("дни")}</option>
           </select>
           <input
             className="input mono"
             style={{ flex: 1, minWidth: 200 }}
-            title="Папка для авто-копий настроек"
-            placeholder="папка для авто-копий"
+            title={t("Папка для авто-копий настроек")}
+            placeholder={t("папка для авто-копий")}
             value={autoBackupPath}
             onChange={(e) => setAutoBackupPath(e.target.value)}
             onBlur={() => {
@@ -266,7 +266,7 @@ export function SettingsTab({
               }
             }}
           />
-          <button className="btn small" title="Выбрать папку" onClick={() => openBrowserAt("autoBackup", autoBackupPath)}>
+          <button className="btn small" title={t("Выбрать папку")} onClick={() => openBrowserAt("autoBackup", autoBackupPath)}>
             Выбрать
           </button>
         </div>
@@ -287,59 +287,59 @@ export function SettingsTab({
             <label>URL</label>
             <input
               className="input mono"
-              title="Куда консоль обращается за векторами (REST API Qdrant)"
+              title={t("Куда консоль обращается за векторами (REST API Qdrant)")}
               defaultValue={config.qdrant.url}
               onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } })}
             />
-            <div className="hint">Локальный контейнер обычно http://localhost:6333</div>
+            <div className="hint">{t("Локальный контейнер обычно http://localhost:6333")}</div>
           </div>
           <div className="field">
-            <label>Имя коллекции</label>
+            <label>{t("Имя коллекции")}</label>
             <input
               className="input mono"
-              title="В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск"
+              title={t("В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск")}
               defaultValue={config.qdrant.collection}
               onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } })}
             />
-            <div className="hint">Сменишь имя — база станет «пустой», старая коллекция останется в Qdrant.</div>
+            <div className="hint">{t("Сменишь имя — база станет «пустой», старая коллекция останется в Qdrant.")}</div>
           </div>
         </div>
         <div className="field">
-          <label>API-ключ Qdrant (если задан в контейнере)</label>
+          <label>{t("API-ключ Qdrant (если задан в контейнере)")}</label>
           <input
             className="input mono"
-            title="Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key"
+            title={t("Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key")}
             type="password"
-            placeholder="не задан"
+            placeholder={t("не задан")}
             onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } })}
           />
-          <div className="hint">Для локального docker-контейнера без ключа — оставь пустым.</div>
+          <div className="hint">{t("Для локального docker-контейнера без ключа — оставь пустым.")}</div>
         </div>
       </div>
 
       <div className="card">
-        <h3 className="card-title">Чанкование</h3>
+        <h3 className="card-title">{t("Чанкование")}</h3>
         <div className="grid-2">
           <div className="field">
-            <label>Размер куска, символов</label>
+            <label>{t("Размер куска, символов")}</label>
             <input
               className="input mono"
-              title="Длина одного куска текста в символах"
+              title={t("Длина одного куска текста в символах")}
               type="number"
               defaultValue={config.chunking.size}
               onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
             />
           </div>
           <div className="field">
-            <label>Перекрытие, символов</label>
+            <label>{t("Перекрытие, символов")}</label>
             <input
               className="input mono"
-              title="Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе"
+              title={t("Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе")}
               type="number"
               defaultValue={config.chunking.overlap}
               onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
             />
-            <div className="hint">Перекрытие должно быть меньше размера куска.</div>
+            <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
           </div>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
@@ -356,9 +356,9 @@ export function SettingsTab({
           <span className="small muted">
             Сейчас:{" "}
             {config.opencodeCleanup.enabled ? (
-              <b style={{ color: "var(--ok)" }}>включена</b>
+              <b style={{ color: "var(--ok)" }}>{t("включена")}</b>
             ) : (
-              <b>выключена</b>
+              <b>{t("выключена")}</b>
             )}
           </span>
         </div>
@@ -370,10 +370,10 @@ export function SettingsTab({
 
         {/* Верх: ввод вручную. Одна строка = один путь, как и раньше. */}
         <div className="field">
-          <label>Пути кэша (по одному на строку)</label>
+          <label>{t("Пути кэша (по одному на строку)")}</label>
           <textarea
             className="input mono resizable"
-            title="Один путь на строку: папки кэша, которые можно удалить при полной пересборке"
+            title={t("Один путь на строку: папки кэша, которые можно удалить при полной пересборке")}
             rows={4}
             wrap="off"
             value={pathsText}
@@ -388,16 +388,16 @@ export function SettingsTab({
               }
             }}
           />
-          <div className="hint">Можно вписать вручную или добавить папку кнопкой ниже.</div>
+          <div className="hint">{t("Можно вписать вручную или добавить папку кнопкой ниже.")}</div>
         </div>
 
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
-          <button className="btn small" title="Выбрать папку кэша в проводнике" onClick={() => openBrowserAt("cleanup")}>
+          <button className="btn small" title={t("Выбрать папку кэша в проводнике")} onClick={() => openBrowserAt("cleanup")}>
             + Добавить папку
           </button>
           <button
             className="btn small"
-            title="Глобально скрыть или разрешить чистку кэша OpenCodeRAG при пересборке"
+            title={t("Глобально скрыть или разрешить чистку кэша OpenCodeRAG при пересборке")}
             onClick={() =>
               void patch({ opencodeCleanup: { enabled: !config.opencodeCleanup.enabled } })
             }
@@ -408,13 +408,13 @@ export function SettingsTab({
 
         {/* Список добавленных путей: клик по пути открывает браузер папок оттуда. */}
         {config.opencodeCleanup.paths.length === 0 ? (
-          <div className="empty">Путей к кэшу нет. Добавь папку или впиши путь вручную.</div>
+          <div className="empty">{t("Путей к кэшу нет. Добавь папку или впиши путь вручную.")}</div>
         ) : (
           config.opencodeCleanup.paths.map((p) => (
             <div className="source-item" key={p} style={{ padding: "8px 10px", marginBottom: 6 }}>
               <button
                 className="source-path mono"
-                title="Открыть выбор папок отсюда"
+                title={t("Открыть выбор папок отсюда")}
                 style={{
                   background: "none",
                   border: "none",
@@ -430,7 +430,7 @@ export function SettingsTab({
               </button>
               <button
                 className="btn danger small"
-                title="Убрать путь из списка"
+                title={t("Убрать путь из списка")}
                 onClick={() =>
                   void savePaths(config.opencodeCleanup.paths.filter((x) => x !== p))
                 }
@@ -445,15 +445,15 @@ export function SettingsTab({
         <div className="hint" style={{ marginTop: 10, lineHeight: 1.7 }}>
           Обычно кэш лежит внутри папки проекта, где запущен opencode:
           <br />
-          <span className="mono">&lt;папка проекта&gt;\.opencode\wiki</span> и{" "}
-          <span className="mono">&lt;папка проекта&gt;\.opencode\rag_db</span>
+          <span className="mono">{t("<папка проекта>\\.opencode\\wiki")}</span> и{" "}
+          <span className="mono">{t("<папка проекта>\\.opencode\\rag_db")}</span>
           <br />
-          Примеры: <span className="mono">C:\Users\&lt;имя&gt;\Documents\&lt;проект&gt;\.opencode\wiki</span>,{" "}
-          <span className="mono">D:\проекты\&lt;проект&gt;\.opencode\rag_db</span>
+          Примеры: <span className="mono">{t("C:\\Users\\<имя>\\Documents\\<проект>\\.opencode\\wiki")}</span>,{" "}
+          <span className="mono">{t("D:\\проекты\\<проект>\\.opencode\\rag_db")}</span>
           <br />
           Точные пути видны в <span className="mono">opencode-rag.json</span> проекта:{" "}
           <span className="mono">vectorStore.path</span> и папка wiki рядом. Глобальный конфиг
-          opencode (<span className="mono">C:\Users\&lt;имя&gt;\.config\opencode</span>) удалять не
+          opencode (<span className="mono">{t("C:\\Users\\<имя>\\.config\\opencode")}</span>) удалять не
           нужно.
         </div>
 
@@ -481,15 +481,15 @@ export function SettingsTab({
             <span className="small" style={{ color: "var(--warn)" }}>
               Векторы будут удалены безвозвратно. Точно?
             </span>
-            <button className="btn danger small" title="Удалить все векторы и создать коллекцию заново" onClick={() => void recreate()} disabled={saving}>
+            <button className="btn danger small" title={t("Удалить все векторы и создать коллекцию заново")} onClick={() => void recreate()} disabled={saving}>
               Да, пересоздать
             </button>
-            <button className="btn small" title="Ничего не делать" onClick={() => setConfirmRecreate(false)}>
+            <button className="btn small" title={t("Ничего не делать")} onClick={() => setConfirmRecreate(false)}>
               Отмена
             </button>
           </div>
         ) : (
-          <button className="btn danger small" title="Очистить коллекцию и манифест: нужна при смене модели эмбеддера" onClick={() => setConfirmRecreate(true)}>
+          <button className="btn danger small" title={t("Очистить коллекцию и манифест: нужна при смене модели эмбеддера")} onClick={() => setConfirmRecreate(true)}>
             Пересоздать коллекцию
           </button>
         )}
@@ -501,7 +501,7 @@ export function SettingsTab({
       </div>
 
       {error && <div className="card" style={{ color: "var(--err)" }}>{error}</div>}
-      {saving && <p className="hint">Сохранение…</p>}
+      {saving && <p className="hint">{t("Сохранение…")}</p>}
     </div>
   );
 }
