@@ -374,6 +374,7 @@ export function SettingsTab({
               defaultValue={config.chunking.size}
               onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
             />
+            <div className="hint">{t("Оценка: 1 русское слово ≈ 2–4 токена")}</div>
           </div>
           <div className="field">
             <label>{t("Перекрытие, токенов")}</label>
@@ -384,10 +385,7 @@ export function SettingsTab({
               defaultValue={config.chunking.overlap}
               onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
             />
-            <div className="hint">
-              {t("Оценка: 1 русское слово ≈ 2–3 токена, 1 английское ≈ 1–2. Точное число зависит от модели.")}
-              { }{t("Перекрытие должно быть меньше размера куска.")}
-            </div>
+            <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
           </div>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>

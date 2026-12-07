@@ -944,5 +944,5 @@ const EN: Record<string, string> = {
   "Перекрытие, токенов": "Overlap, tokens",
   "Длина одного куска текста в токенах": "Length of one text chunk in tokens",
   "Сколько токенов соседние куски делят между собой, чтобы не рвать смысл на границе": "How many tokens adjacent chunks share so meaning is not torn at the boundary",
-  "Оценка: 1 русское слово ≈ 2–3 токена, 1 английское ≈ 1–2. Точное число зависит от модели.": "Estimate: 1 English word ≈ 1–2 tokens, 1 Russian word ≈ 2–3. The exact count depends on the model.",
+  "Оценка: 1 русское слово ≈ 2–4 токена": "Estimate: 1 English word ≈ 1–2 tokens",
 };
