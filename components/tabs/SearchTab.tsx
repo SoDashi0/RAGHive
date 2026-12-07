@@ -14,7 +14,7 @@
 
 import { t } from "@/lib/i18n";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
 import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
@@ -110,27 +110,24 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   // Гибридный поиск: режим (выкл / A / B) и баланс «смысл ↔ слова».
   const [hybridMode, setHybridMode] = useState<"off" | "a" | "b">("off");
   const [hybridWeight, setHybridWeight] = useState(0.6);
-  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
-  
-
   // Снимок настроек блоков на момент открытия: если пользователь вернул
   // всё как было, кнопка перезапуска пропадает (перезагружать нечего).
-  const baseline = useRef<Record<string, string> | null>(null);
+  const [baseline, setBaseline] = useState<Record<string, string> | null>(null);
   useEffect(() => {
-    if (!config || baseline.current) return;
-    baseline.current = {
+    if (!config || baseline) return;
+    setBaseline({
       retrieval: JSON.stringify([
         config.retrieval.limit,
         config.retrieval.minScore,
         config.retrieval.smartCutoff,
       ]),
       hybrid: JSON.stringify(config.retrieval.hybrid),
-    };
-  }, [config]);
+    });
+  }, [config, baseline]);
   /** Отличаются ли настройки блока от исходных? */
   function changed(block: string, value: unknown): boolean {
-    if (!baseline.current) return false;
-    return JSON.stringify(value) !== baseline.current[block];
+    if (!baseline) return false;
+    return JSON.stringify(value) !== baseline[block];
   }
 
   // После сохранения конфиг перечитывается — синхронизируем локальные значения.
@@ -162,6 +159,17 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
       method: "POST",
       body: JSON.stringify({ action: "restart" }),
     });
+    // opencode перезапущен -> настройки применены: кнопки в блоках пропадают.
+    if (config) {
+      setBaseline({
+        retrieval: JSON.stringify([
+          config.retrieval.limit,
+          config.retrieval.minScore,
+          config.retrieval.smartCutoff,
+        ]),
+        hybrid: JSON.stringify(config.retrieval.hybrid),
+      });
+    }
   }
 
   // Список коллекций Qdrant: в какой «векторной базе» искать.

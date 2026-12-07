@@ -6,7 +6,7 @@
 
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
@@ -30,18 +30,18 @@ export function SettingsTab({
   const [error, setError] = useState<string | null>(null);
   // Снимок настроек блоков на момент открытия: если пользователь вернул
   // всё как было, кнопка перезапуска пропадает (перезагружать нечего).
-  const baseline = useRef<Record<string, string> | null>(null);
+  const [baseline, setBaseline] = useState<Record<string, string> | null>(null);
   useEffect(() => {
-    if (!config || baseline.current) return;
-    baseline.current = {
+    if (!config || baseline) return;
+    setBaseline({
       qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
       chunking: JSON.stringify([config.chunking.size, config.chunking.overlap]),
-    };
-  }, [config]);
+    });
+  }, [config, baseline]);
   /** Отличаются ли настройки блока от исходных? */
   function changed(block: string, value: unknown): boolean {
-    if (!baseline.current) return false;
-    return JSON.stringify(value) !== baseline.current[block];
+    if (!baseline) return false;
+    return JSON.stringify(value) !== baseline[block];
   }
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRecreate, setConfirmRecreate] = useState(false);
@@ -136,6 +136,13 @@ export function SettingsTab({
       method: "POST",
       body: JSON.stringify({ action: "restart" }),
     });
+    // opencode перезапущен -> настройки применены: кнопки в блоках пропадают.
+    if (config) {
+      setBaseline({
+        qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
+        chunking: JSON.stringify([config.chunking.size, config.chunking.overlap]),
+      });
+    }
   }
 
   /** Пересоздание коллекции: drop + create под текущий dim, сброс манифеста. */
