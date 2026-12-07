@@ -51,10 +51,12 @@ export async function GET(req: Request) {
     // Вектор запроса считаем ТЕМ ЖЕ эмбеддером, что индексировал базу.
     const [vector] = await embedder.embed([query]);
 
-    // Лимит: параметр запроса важнее настройки, но не выходим за 1..100.
+    // Лимит: параметр запроса может только УМЕНЬШИТЬ выдачу.
+    // Потолок - значение из настроек приложения, чтобы внешний агент
+    // (opencode/MCP) не мог запросить больше, чем пользователь настроил.
     const limitParam = searchParams.get("limit");
     const requested = limitParam !== null ? Number(limitParam) : config.retrieval.limit;
-    const limit = Math.round(clamp(requested, 1, 100));
+    const limit = Math.round(clamp(Math.min(requested, config.retrieval.limit), 1, 100));
 
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 

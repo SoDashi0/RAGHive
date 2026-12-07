@@ -57,24 +57,65 @@ const server = new McpServer({
 });
 
 // ---------------------------------------------------------------------------
+// Бюджет кусков на один вопрос пользователя.
+// Агент может вызвать поиск несколько раз подряд в рамках одного ответа.
+// Чтобы за ответ не набиралось больше, чем настроено в RAGHive, серия
+// вызовов делит ОДИН бюджет: он сбрасывается после 90 секунд тишины
+// (следующий вопрос). Лимит каждого вызова тоже не выше настроенного.
+// ---------------------------------------------------------------------------
+const BUDGET_WINDOW_MS = 90_000;
+let budget = { left: Number.POSITIVE_INFINITY, resetAt: 0 };
+
+/** Сколько кусков можно запросить сейчас. */
+async function takeBudget(requestedLimit) {
+  const now = Date.now();
+  if (now >= budget.resetAt) {
+    let configured = 10;
+    try {
+      const config = await callApi("/api/config");
+      configured = Number(config?.retrieval?.limit) || 10;
+    } catch {
+      // Если конфиг недоступен, сервер сам ограничит лимит запроса.
+    }
+    budget = { left: configured, resetAt: now + BUDGET_WINDOW_MS };
+  }
+  budget.resetAt = now + BUDGET_WINDOW_MS; // скользящее окно
+  const allowed = Math.max(0, Math.floor(Math.min(requestedLimit ?? budget.left, budget.left)));
+  return { allowed, left: Math.floor(budget.left) };
+}
+
+// ---------------------------------------------------------------------------
 // Инструмент 1: rag_search — семантический поиск по базе.
 // Агент вызывает его, когда ему нужен контекст из твоих файлов.
 // ---------------------------------------------------------------------------
 server.tool(
   "rag_search",
-  "Семантический поиск по личной базе знаний (Qdrant RAG). Ищи здесь, когда вопрос касается содержимого проиндексированных папок: лора, персонажи, факты, документы.",
+  "Семантический поиск по личной базе знаний (Qdrant RAG). Ищи здесь, когда вопрос касается содержимого проиндексированных папок: лора, персонажи, факты, документы. Один вызов на вопрос: повторные вызовы подряд делят общий бюджет кусков, настроенный в RAGHive.",
   {
     query: z.string().describe("Поисковый запрос на естественном языке"),
-    limit: z.number().int().min(1).max(25).optional().describe("Сколько кусков вернуть (по умолчанию 6)"),
+    limit: z.number().int().min(1).max(25).optional().describe("Сколько кусков вернуть (не больше настроенного в RAGHive; по умолчанию - настройка)"),
     source: z.string().optional().describe("Фильтр: искать только в файлах источника, чей путь содержит эту подстроку"),
   },
   async ({ query, limit, source }) => {
-    // limit шлём только если агент его явно указал: иначе /api/search применит
-    // настройки из RAGHive (максимум кусков, порог, умную отсечку).
-    const params = new URLSearchParams({ q: query });
-    if (limit !== undefined) params.set("limit", String(limit));
+    // Бюджет серии: несколько вызовов подряд не наберут больше настроенного.
+    const b = await takeBudget(limit);
+    if (b.allowed <= 0) {
+      return {
+        content: [
+          {
+            type: "text",
+            text: "Бюджет RAG на этот вопрос исчерпан (было несколько поисков подряд). Сформулируй один точный запрос или дождись следующего вопроса пользователя.",
+          },
+        ],
+      };
+    }
+
+    const params = new URLSearchParams({ q: query, limit: String(b.allowed) });
     if (source) params.set("source", source);
     const data = await callApi(`/api/search?${params.toString()}`);
+    // Потраченное списываем с бюджета серии.
+    budget.left = Math.max(0, budget.left - data.results.length);
+    const note = `\n\n[бюджет RAG: вернулось ${data.results.length}, осталось ${Math.floor(budget.left)} до следующего вопроса]`;
 
     if (!data.results.length) {
       // Показываем веса: агенту полезно понимать, что база ответила, но не прошла порог.
@@ -86,7 +127,7 @@ server.tool(
         content: [
           {
             type: "text",
-            text: `По запросу «${query}» ничего не найдено.${details} Попробуй переформулировать или проверь настройки выдачи в RAGHive.`,
+            text: `По запросу «${query}» ничего не найдено.${details} Попробуй переформулировать или проверь настройки выдачи в RAGHive.${note}`,
           },
         ],
       };
@@ -99,7 +140,7 @@ server.tool(
         return `${head}\n\`\`\`\n${r.text}\n\`\`\``;
       })
       .join("\n\n");
-    return { content: [{ type: "text", text }] };
+    return { content: [{ type: "text", text: text + note }] };
   },
 );
 
