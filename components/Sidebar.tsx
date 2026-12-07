@@ -12,6 +12,7 @@
 
 import { useEffect, useState } from "react";
 import { VersionBadge } from "./VersionBadge";
+import { t } from "@/lib/i18n";
 
 /** Все вкладки приложения (порядок = порядок в меню). */
 export const TABS = [
@@ -204,8 +205,8 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         <button
           className="sidebar-logo"
           onClick={toggle}
-          title={collapsed ? "Развернуть меню" : "Свернуть меню"}
-          aria-label="Свернуть или развернуть меню"
+          title={t(collapsed ? "Развернуть меню" : "Свернуть меню")}
+          aria-label={t("Свернуть или развернуть меню")}
         >
           <HiveIcon />
           <span className="sidebar-title">RAGHive</span>
@@ -215,17 +216,17 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
 
       {/* --- Вкладки --- */}
       <nav className="sidebar-nav">
-        {TABS.map((t) => (
+        {TABS.map((item) => (
           <button
-            key={t.id}
-            className={`nav-item ${tab === t.id ? "active" : ""}`}
-            onClick={() => onSelect(t.id)}
-            title={collapsed ? t.label : undefined}
+            key={item.id}
+            className={`nav-item ${tab === item.id ? "active" : ""}`}
+            onClick={() => onSelect(item.id)}
+            title={collapsed ? t(item.label) : undefined}
           >
             <span className="nav-icon">
-              <TabIcon id={t.id} />
+              <TabIcon id={item.id} />
             </span>
-            <span className="nav-label">{t.label}</span>
+            <span className="nav-label">{t(item.label)}</span>
           </button>
         ))}
 
@@ -234,11 +235,11 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         <button
           className="theme-row"
           onClick={toggleTheme}
-          title={theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему"}
+          title={t(theme === "dark" ? "Включить светлую тему" : "Включить тёмную тему")}
           aria-pressed={theme === "light"}
         >
           <span className="nav-icon">{theme === "dark" ? <MoonIcon /> : <SunIcon />}</span>
-          <span className="nav-label">Тема</span>
+          <span className="nav-label">{t("Тема")}</span>
           {/* Стеклянный тумблер как на референсе: вдавленная пилюля + монетка.
               Кликабельна вся строка, а не только кружок. */}
           <span

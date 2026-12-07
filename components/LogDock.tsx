@@ -9,6 +9,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { t } from "@/lib/i18n";
 
 export function LogDock({
   log,
@@ -48,10 +49,10 @@ export function LogDock({
     <aside className="log-dock" style={{ width, marginRight }}>
       <div className="row between" style={{ marginBottom: 8 }}>
         <h3 className="card-title" style={{ marginBottom: 0 }}>
-          Лог
+          {t("Лог")}
         </h3>
         <span className="hint">
-          {filtered.length} из {log.length}
+          {filtered.length} {t("из")} {log.length}
         </span>
       </div>
 
@@ -59,35 +60,35 @@ export function LogDock({
         <select
           className="input"
           style={{ width: 130 }}
-          title="Фильтр по типу строки"
+          title={t("Фильтр по типу строки")}
           value={level}
           onChange={(e) => setLevel(e.target.value as typeof level)}
         >
-          <option value="all">Все строки</option>
-          <option value="ok">Успех (+)</option>
-          <option value="err">Ошибки (!)</option>
-          <option value="warn">Предупреждения (−)</option>
-          <option value="info">Инфо</option>
+          <option value="all">{t("Все строки")}</option>
+          <option value="ok">{t("Успех (+)")}</option>
+          <option value="err">{t("Ошибки (!)")}</option>
+          <option value="warn">{t("Предупреждения (−)")}</option>
+          <option value="info">{t("Инфо")}</option>
         </select>
         <input
           className="input"
           style={{ flex: 1, minWidth: 100 }}
-          title="Показать только строки с этим текстом"
-          placeholder="Поиск по логу…"
+          title={t("Показать только строки с этим текстом")}
+          placeholder={t("Поиск по логу…")}
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
         <label
           className="check-row"
           style={{ padding: 0, whiteSpace: "nowrap" }}
-          title="Прокручивать лог вниз автоматически"
+          title={t("Прокручивать лог вниз автоматически")}
         >
           <input
             type="checkbox"
             checked={autoScroll}
             onChange={(e) => setAutoScroll(e.target.checked)}
           />
-          автоскролл
+          {t("автоскролл")}
         </label>
       </div>
 
@@ -112,8 +113,8 @@ export function LogDock({
               </div>
             ))
           : log.length
-            ? "Под фильтр ничего не попало."
-            : "Лог появится здесь после запуска индексации."}
+            ? t("Под фильтр ничего не попало.")
+            : t("Лог появится здесь после запуска индексации.")}
       </div>
     </aside>
   );

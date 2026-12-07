@@ -9,6 +9,8 @@
 import { useEffect, useState } from "react";
 import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
+import { LANGS, Lang, t } from "@/lib/i18n";
+import { useLang } from "../LangContext";
 
 export function SettingsTab({
   config,
@@ -19,6 +21,7 @@ export function SettingsTab({
   collection: CollectionResponse | null;
   reload: () => void;
 }) {
+  const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -165,12 +168,35 @@ export function SettingsTab({
 
   return (
     <div>
+      {/* --- Язык интерфейса (выпадающий список) --- */}
+      <div className="card">
+        <h3 className="card-title">{t("Язык интерфейса")}</h3>
+        <div className="field" style={{ maxWidth: 320, marginBottom: 0 }}>
+          <select
+            className="input"
+            title={t("Язык интерфейса")}
+            value={lang}
+            onChange={(e) => setLang(e.target.value as Lang)}
+          >
+            {LANGS.map((l) => (
+              <option key={l.id} value={l.id}>
+                {l.label}
+              </option>
+            ))}
+          </select>
+          <div className="hint">
+            {t("Русский текст остаётся исходным, английский перевод синхронизируется с ним.")}
+          </div>
+        </div>
+      </div>
+
       {/* --- Сохранение настроек (ручное и авто) --- */}
       <div className="card">
-        <h3 className="card-title">Сохранение настроек</h3>
+        <h3 className="card-title">{t("Сохранение настроек")}</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
-          Копия data/config.json в JSON-файл. Внимание: в копии есть и ключи API — храни файл
-          аккуратно.
+          {t(
+            "Копия data/config.json в JSON-файл. Внимание: в копии есть и ключи API — храни файл аккуратно.",
+          )}
         </p>
 
         {/* Ручная копия: путь + выбор папки + сохранить. */}

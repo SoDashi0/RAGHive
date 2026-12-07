@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { fetchJson } from "./lib-client";
+import { t } from "@/lib/i18n";
 
 interface UpdateInfo {
   currentVersion: string;
@@ -121,16 +122,16 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
 
   return (
     <div className="version-badge">
-      <button className="version-text mono small" title="Скрыть сообщение" onClick={beginHide}>
+      <button className="version-text mono small" title={t("Скрыть сообщение")} onClick={beginHide}>
         v{version}
       </button>
       <button
         className="btn small"
-        title="Проверить новые версии на GitHub"
+        title={t("Проверить новые версии на GitHub")}
         onClick={() => void check()}
         disabled={busy !== null}
       >
-        {busy === "check" ? <span className="spinner" /> : "Обновиться"}
+        {busy === "check" ? <span className="spinner" /> : t("Обновиться")}
       </button>
 
       {info && (
@@ -145,7 +146,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
               onClick={() => void apply()}
               disabled={busy !== null}
             >
-              {busy === "apply" ? <span className="spinner" /> : "Обновить сейчас"}
+              {busy === "apply" ? <span className="spinner" /> : t("Обновить сейчас")}
             </button>
           )}
         </div>

@@ -5,6 +5,7 @@
 
 import type { Metadata } from "next";
 import "./globals.css";
+import { LangProvider } from "@/components/LangContext";
 
 export const metadata: Metadata = {
   title: "RAGHive — локальная RAG-консоль для opencode",
@@ -24,7 +25,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
         {/* id нужен, чтобы глобальный фон из CSS вешался именно на контейнер */}
-        <div id="root-wrapper">{children}</div>
+        <LangProvider>
+          <div id="root-wrapper">{children}</div>
+        </LangProvider>
       </body>
     </html>
   );

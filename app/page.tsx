@@ -27,6 +27,7 @@ import { ImportProgress } from "@/components/ImportProgress";
 import { LogDock } from "@/components/LogDock";
 import { Sidebar } from "@/components/Sidebar";
 import { comboFromEvent, loadHotkeys, saveHotkeys } from "@/lib/hotkeys";
+import { t } from "@/lib/i18n";
 
 /**
  * Тонкая ручка для перетаскивания (отступы, ширина лога).
@@ -254,42 +255,46 @@ export default function Home() {
           <div className="badge-row">
             <button
               className={`badge clickable ${health?.qdrant.ok ? "ok" : "err"}`}
-              title="Открыть настройки Qdrant"
+              title={t("Открыть настройки Qdrant")}
               onClick={() => selectTab("settings")}
             >
-              <span className="dot" /> Qdrant {health?.qdrant.ok ? health.qdrant.version : "нет связи"}
+              <span className="dot" /> Qdrant {health?.qdrant.ok ? health.qdrant.version : t("нет связи")}
             </button>
             <button
               className={`badge clickable ${health?.embedding.ok ? "ok" : health?.embedding.ok === false ? "err" : ""}`}
-              title="Открыть настройки эмбеддера"
+              title={t("Открыть настройки эмбеддера")}
               onClick={() => selectTab("embeddings")}
             >
               <span className="dot" />
-              Эмбеддер: {health?.embedding.provider ?? "…"}
-              {health?.embedding.ok === false ? " (ошибка)" : ""}
+              {t("Эмбеддер")}: {health?.embedding.provider ?? "…"}
+              {health?.embedding.ok === false ? t(" (ошибка)") : ""}
             </button>
             <button
               className={`badge clickable ${health?.collection.exists ? "ok" : "warn"}`}
-              title="Открыть поиск по коллекции"
+              title={t("Открыть поиск по коллекции")}
               onClick={() => selectTab("search")}
             >
               <span className="dot" />
-              Коллекция: {health?.collection.exists ? `${health.collection.pointsCount ?? 0} точек` : "не создана"}
+              {t("Коллекция")}:{" "}
+              {health?.collection.exists
+                ? `${health.collection.pointsCount ?? 0}${t(" точек")}`
+                : t("не создана")}
             </button>
             <button
               className={`badge clickable ${health?.opencode?.running ? "ok" : "err"}`}
-              title={
+              title={t(
                 health?.opencode?.running
                   ? "opencode запущен: вывести его окно поверх остальных"
-                  : "opencode закрыт: открыть его"
-              }
+                  : "opencode закрыт: открыть его",
+              )}
               onClick={() => void handleOpenCode()}
             >
-              <span className="dot" /> opencode {health?.opencode?.running ? "запущен" : "закрыт"}
+              <span className="dot" /> opencode{" "}
+              {health?.opencode?.running ? t("запущен") : t("закрыт")}
             </button>
             {running && (
               <span className="badge warn">
-                <span className="dot" /> Индексация идёт…
+                <span className="dot" /> {t("Индексация идёт…")}
               </span>
             )}
             {openCodeError && (
