@@ -294,10 +294,10 @@ export function ImportModal({
                     <span className="muted">
                       · {f.chunks} кусков · векторы: {f.hasVectors ? `да (dim ${f.dim})` : t("нет")} ·
                       модель: {f.model ?? t("неизвестна")}
-                      {f.collection ? ` · из «${f.collection}»` : ""}
+                      {f.collection ? t(" · из «{name}»", { name: f.collection }) : ""}
                     </span>
                   ) : (
-                    <span style={{ color: "var(--err)" }}>· ошибка: {f.error}</span>
+                    <span style={{ color: "var(--err)" }}>{t("· ошибка:")} {f.error}</span>
                   )}
                 </div>
               ))}
@@ -407,7 +407,7 @@ export function ImportModal({
                         />
                         <span className="mono">{c.name}</span>
                         <span className="muted small">
-                          {c.pointsCount} точек{c.dim ? ` · dim ${c.dim}` : ""}
+                          {c.pointsCount} {t("точек")}{c.dim ? ` · dim ${c.dim}` : ""}
                         </span>
                       </label>
                     ))

@@ -20,6 +20,7 @@ import {
   SourceConfig,
 } from "./types";
 import { CONFIG_PATH, DATA_DIR } from "./paths";
+import { setLang } from "./i18n";
 
 /** Язык по умолчанию: русская система -> ru, любая другая -> en (пока). */
 function defaultLanguage(): "ru" | "en" {
@@ -96,7 +97,7 @@ export async function loadConfig(): Promise<AppConfig> {
     // Глубокое слияние с дефолтом: чтобы при добавлении новых полей
     // в будущих версиях старый конфиг продолжал работать без миграций.
     const def = defaultConfig();
-    return {
+    const config: AppConfig = {
       language:
         parsed.language === "ru" || parsed.language === "en" ? parsed.language : def.language,
       qdrant: { ...def.qdrant, ...parsed.qdrant },
@@ -134,8 +135,14 @@ export async function loadConfig(): Promise<AppConfig> {
       exportSettings: { ...def.exportSettings, ...parsed.exportSettings },
       backup: { ...def.backup, ...parsed.backup },
     };
+    // Язык интерфейса живёт в конфиге: выставляем его для серверных сообщений.
+    setLang(config.language);
+    return config;
   } catch {
-    return defaultConfig();
+    // Конфига ещё нет (первый запуск): язык берём из автоопределения.
+    const fallback = defaultConfig();
+    setLang(fallback.language);
+    return fallback;
   }
 }
 

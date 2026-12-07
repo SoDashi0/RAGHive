@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { cancelImportJob, setImportPaused } from "@/lib/import-job";
 
 export const dynamic = "force-dynamic";
@@ -21,6 +22,6 @@ export async function POST(req: Request) {
     case "cancel":
       return NextResponse.json({ ok: cancelImportJob() });
     default:
-      return NextResponse.json({ error: "Неизвестное действие" }, { status: 400 });
+      return NextResponse.json({ error: t("Неизвестное действие") }, { status: 400 });
   }
 }

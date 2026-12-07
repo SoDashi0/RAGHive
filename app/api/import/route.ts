@@ -12,6 +12,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import fs from "fs/promises";
 import path from "path";
 import { loadConfig } from "@/lib/config";
@@ -40,7 +41,7 @@ export async function POST(req: Request) {
       raws.push({ name: abs, content: await fs.readFile(abs, "utf-8") });
     }
     if (!raws.length) {
-      return NextResponse.json({ error: "Не выбран ни один файл" }, { status: 400 });
+      return NextResponse.json({ error: t("Не выбран ни один файл") }, { status: 400 });
     }
 
     // Разбираем всё, что получилось; ошибка одного файла не валит остальные.
@@ -75,12 +76,12 @@ export async function POST(req: Request) {
     // Импорт во время индексации не запускаем: две записи в Qdrant разом не нужны.
     if (getJob().status === "running") {
       return NextResponse.json(
-        { error: "Сейчас идёт индексация — дождись её окончания и повтори импорт." },
+        { error: t("Сейчас идёт индексация — дождись её окончания и повтори импорт.") },
         { status: 409 },
       );
     }
     if (!parsed.length) {
-      return NextResponse.json({ error: "Ни один файл не удалось разобрать" }, { status: 400 });
+      return NextResponse.json({ error: t("Ни один файл не удалось разобрать") }, { status: 400 });
     }
 
     // Запускаем импорт в фоне: окно импорта можно закрыть, прогресс и

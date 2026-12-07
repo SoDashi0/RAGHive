@@ -15,6 +15,7 @@
 // =============================================================================
 
 import { AppConfig } from "./types";
+import { t } from "./i18n";
 import { getEmbedder, resolveDim } from "./embeddings";
 import { QdrantClient } from "./qdrant";
 import {
@@ -98,14 +99,14 @@ export function startImportJob(args: {
 }): { started: boolean; error?: string } {
   const holder = getGlobal();
   if (holder.job.status === "running" || holder.job.status === "paused") {
-    return { started: false, error: "Импорт уже идёт — дождись его или отмени." };
+    return { started: false, error: t("Импорт уже идёт — дождись его или отмени.") };
   }
   const job: ImportJob = {
     ...freshJob(),
     status: "running",
     startedAt: new Date().toISOString(),
     filesTotal: args.files.length,
-    log: ["=== Запуск импорта ==="],
+    log: [t("=== Запуск импорта ===")],
   };
   holder.job = job;
   void run(job, args);
@@ -128,7 +129,7 @@ async function run(
       (options.vectorPolicy === "revectorize" && files.some((f) => f.withVectors));
     const currentDim = needsRevectorize ? await resolveDim(embedder) : 0;
 
-    job.phase = "Подготовка";
+    job.phase = t("Подготовка");
     const result = await runImport({
       qdrant,
       embedder,
@@ -141,7 +142,7 @@ async function run(
           job.stepsTotal = p.stepsTotal;
           job.current = p.file;
           job.phase =
-            p.phase === "embed" ? "Векторизация" : p.phase === "upsert" ? "Заливка в Qdrant" : "Подготовка";
+            p.phase === "embed" ? t("Векторизация") : p.phase === "upsert" ? t("Заливка в Qdrant") : t("Подготовка");
         },
         onFileDone: () => {
           job.filesDone++;
@@ -154,17 +155,17 @@ async function run(
     job.status = "done";
     job.finishedAt = new Date().toISOString();
     job.log.push(
-      `Готово: точек ${result.pointsWritten}, файлов ${result.filesImported}, ошибок ${result.errors.length}`,
+      t("Готово: точек {points}, файлов {files}, ошибок {errors}", { points: result.pointsWritten, files: result.filesImported, errors: result.errors.length }),
     );
   } catch (err) {
     job.finishedAt = new Date().toISOString();
     if (err instanceof ImportCancelledError) {
       job.status = "cancelled";
-      job.log.push("Импорт отменён");
+      job.log.push(t("Импорт отменён"));
     } else {
       job.status = "error";
       job.error = (err as Error).message;
-      job.log.push(`ФАТАЛЬНО: ${job.error}`);
+      job.log.push(t("ФАТАЛЬНО: {error}", { error: job.error ?? "" }));
     }
   }
 }

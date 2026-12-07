@@ -10,6 +10,7 @@
 // =============================================================================
 
 import { promises as fs } from "fs";
+import { t } from "./i18n";
 import path from "path";
 import { AppConfig, Chunk, FoundFile, IndexReport } from "./types";
 import { getEmbedder, embedInBatches, resolveDim } from "./embeddings";
@@ -123,16 +124,16 @@ export async function runIndexing(
   const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
   // --- Шаг 1. Эмбеддер и размерность -------------------------------------
-  cb.onPhase("Проверка эмбеддера");
+  cb.onPhase(t("Проверка эмбеддера"));
   const embedder = getEmbedder(config);
-  cb.onLog(`Эмбеддер: ${embedder.providerId} / ${embedder.model}`);
+  cb.onLog(t("Эмбеддер: {provider} / {model}", { provider: embedder.providerId, model: embedder.model }));
   let dim: number;
   try {
     dim = await resolveDim(embedder);
-    cb.onLog(`Размерность векторов: ${dim}`);
+    cb.onLog(t("Размерность векторов: {dim}", { dim }));
   } catch (err) {
     throw new Error(
-      `Эмбеддер недоступен: ${(err as Error).message}. ` +
+      t("Эмбеддер недоступен: {error}.", { error: (err as Error).message }) + " " +
         (config.embedding.provider === "ollama"
           ? "Проверь, что Ollama запущена и модель скачана (ollama list)."
           : "Проверь baseUrl и API-ключ на вкладке «Эмбеддер»."),
@@ -140,27 +141,27 @@ export async function runIndexing(
   }
 
   // --- Шаг 2. Коллекция Qdrant и «отпечаток» модели ----------------------
-  cb.onPhase("Проверка Qdrant");
+  cb.onPhase(t("Проверка Qdrant"));
   const ping = await qdrant.ping();
   if (!ping) {
     throw new Error(
-      `Qdrant не отвечает на ${config.qdrant.url}. Подними контейнер: docker start qdrant`,
+      t("Qdrant не отвечает на {url}. Подними контейнер: docker start qdrant", { url: config.qdrant.url }),
     );
   }
-  cb.onLog(`Qdrant ${ping.version} отвечает`);
+  cb.onLog(t("Qdrant {version} отвечает", { version: ping.version }));
 
   const info = await qdrant.collectionInfo(config.qdrant.collection);
   if (!info.exists) {
-    cb.onLog(`Коллекции «${config.qdrant.collection}» нет — создаю под dim=${dim}`);
+    cb.onLog(t("Коллекции «{name}» нет — создаю под dim={dim}", { name: config.qdrant.collection, dim }));
     await qdrant.createCollection(config.qdrant.collection, dim);
   } else if (info.dim !== dim) {
     // Это бывший «fingerprint mismatch» — теперь честное сообщение вместо загадки.
     throw new Error(
-      `Коллекция «${config.qdrant.collection}» создана под dim=${info.dim}, а выбранный эмбеддер даёт dim=${dim}. ` +
-        `Сменишь модель — коллекцию нужно пересоздать (кнопка в «Настройках»): векторы разных моделей несовместимы.`,
+      t("Коллекция «{name}» создана под dim={have}, а выбранный эмбеддер даёт dim={wanted}.", { name: config.qdrant.collection, have: info.dim ?? "?", wanted: dim }) + " " +
+        t("Сменишь модель — коллекцию нужно пересоздать (кнопка в «Настройках»): векторы разных моделей несовместимы."),
     );
   } else {
-    cb.onLog(`Коллекция «${config.qdrant.collection}»: ${info.pointsCount ?? 0} точек, dim=${dim}`);
+    cb.onLog(t("Коллекция «{name}»: {count} точек, dim={dim}", { name: config.qdrant.collection, count: info.pointsCount ?? 0, dim }));
   }
 
   let manifest = await loadManifest();
@@ -169,25 +170,25 @@ export async function runIndexing(
   let cleanup: IndexReport["opencodeCleanup"] = null;
 
   if (fullRebuild) {
-    cb.onPhase("Полная пересборка");
-    cb.onLog("Полная пересборка: удаляю все точки коллекции…");
+    cb.onPhase(t("Полная пересборка"));
+    cb.onLog(t("Полная пересборка: удаляю все точки коллекции…"));
     await qdrant.deleteAllPoints(config.qdrant.collection);
     manifest = await resetManifest();
-    cb.onLog("Старые точки и манифест очищены");
+    cb.onLog(t("Старые точки и манифест очищены"));
 
     // Чистка кэша OpenCodeRAG: wiki/rag_db живут отдельно от Qdrant, поэтому
     // без неё модель в opencode может отвечать по «фантомным» знаниям.
     if (options.cleanOpenCode) {
       if (config.opencodeCleanup.enabled) {
-        cb.onPhase("Чистка кэша OpenCodeRAG");
-        cb.onLog("Удаляю кэш OpenCodeRAG (wiki/rag_db), чтобы не осталось фантомных знаний…");
+        cb.onPhase(t("Чистка кэша OpenCodeRAG"));
+        cb.onLog(t("Удаляю кэш OpenCodeRAG (wiki/rag_db), чтобы не осталось фантомных знаний…"));
         const result = await deleteCleanupTargets(config.opencodeCleanup.paths);
-        for (const p of result.removed) cb.onLog(`- кэш удалён: ${p}`);
-        for (const p of result.absent) cb.onLog(`· кэш уже отсутствует: ${p}`);
-        for (const f of result.failed) cb.onLog(`! не удалось удалить ${f.path}: ${f.message}`);
+        for (const p of result.removed) cb.onLog(t("- кэш удалён: {path}", { path: p }));
+        for (const p of result.absent) cb.onLog(t("· кэш уже отсутствует: {path}", { path: p }));
+        for (const f of result.failed) cb.onLog(t("! не удалось удалить {path}: {error}", { path: f.path, error: f.message }));
         cleanup = result;
       } else {
-        cb.onLog("Чистка кэша OpenCodeRAG отключена в настройках — пропускаю");
+        cb.onLog(t("Чистка кэша OpenCodeRAG отключена в настройках — пропускаю"));
       }
     }
   }
@@ -202,11 +203,11 @@ export async function runIndexing(
   });
 
   // --- Шаг 3. Обход источников ------------------------------------------
-  cb.onPhase("Обход папок");
+  cb.onPhase(t("Обход папок"));
   const allFiles: { source: string; file: FoundFile }[] = [];
   for (const source of config.sources) {
     const files = await scanSource(source);
-    cb.onLog(`Источник ${source.path}: найдено ${files.length} файлов`);
+    cb.onLog(t("Источник {path}: найдено {n} файлов", { path: source.path, n: files.length }));
     for (const file of files) allFiles.push({ source: source.path, file });
   }
 
@@ -229,11 +230,11 @@ export async function runIndexing(
   };
 
   // --- Шаг 4. Обработка файлов ------------------------------------------
-  cb.onPhase("Индексация");
+  cb.onPhase(t("Индексация"));
   let done = 0;
   for (const { source, file } of allFiles) {
     if (cb.isCancelled()) {
-      cb.onLog("Остановлено пользователем — прогресс сохранён");
+      cb.onLog(t("Остановлено пользователем — прогресс сохранён"));
       break;
     }
     cb.onProgress({ filesDone: done, filesTotal: allFiles.length, current: file.rel });
@@ -257,7 +258,7 @@ export async function runIndexing(
 
       const text = await parseFileToText(file.abs);
       if (!text.trim()) {
-        cb.onLog(`· ${file.rel}: пустой текст, пропущен`);
+        cb.onLog(t("· {file}: пустой текст, пропущен", { file: file.rel }));
         manifest.files[file.abs] = {
           hash,
           ids: [],
@@ -286,7 +287,7 @@ export async function runIndexing(
           cb.onProgress({
             filesDone: done,
             filesTotal: allFiles.length,
-            current: `${file.rel} (${doneB}/${totalB} кусков)`,
+            current: t("{file} ({done}/{total} кусков)", { file: file.rel, done: doneB, total: totalB }),
           });
         },
       );
@@ -316,7 +317,7 @@ export async function runIndexing(
       };
       report.filesUpdated++;
       report.chunksAdded += chunks.length;
-      cb.onLog(`+ ${file.rel}: ${chunks.length} кусков`);
+      cb.onLog(t("+ {file}: {n} кусков", { file: file.rel, n: chunks.length }));
       done++;
     } catch (err) {
       // Один битый файл не роняет индексацию — пишем в отчёт и идём дальше.
@@ -328,7 +329,7 @@ export async function runIndexing(
   }
 
   // --- Шаг 5. Удаление исчезнувших файлов -------------------------------
-  cb.onPhase("Очистка удалённых");
+  cb.onPhase(t("Очистка удалённых"));
   for (const abs of deletedFiles) {
     try {
       const entry = manifest.files[abs];
@@ -337,20 +338,20 @@ export async function runIndexing(
       }
       delete manifest.files[abs];
       report.filesDeleted++;
-      cb.onLog(`- ${abs}: удалён из базы`);
+      cb.onLog(t("- {path}: удалён из базы", { path: abs }));
     } catch (err) {
       report.errors.push({ file: abs, message: (err as Error).message });
     }
   }
 
   // --- Шаг 6. Сохраняем манифест и отдаём отчёт -------------------------
-  cb.onPhase("Сохранение");
+  cb.onPhase(t("Сохранение"));
   await saveManifest(manifest);
   report.durationMs = Date.now() - startedAt;
-  cb.onPhase("Готово");
+  cb.onPhase(t("Готово"));
   cb.onLog(
-    `Готово за ${(report.durationMs / 1000).toFixed(1)}с: обновлено ${report.filesUpdated}, ` +
-      `пропущено ${report.filesSkipped}, удалено ${report.filesDeleted}, кусков залито ${report.chunksAdded}`,
+    t("Готово за {sec}с: обновлено {updated}, пропущено {skipped}, удалено {deleted}, кусков залито {chunks}", { sec: (report.durationMs / 1000).toFixed(1), updated: report.filesUpdated, skipped: report.filesSkipped, deleted: report.filesDeleted, chunks: report.chunksAdded }) +
+      "",
   );
   return report;
 }

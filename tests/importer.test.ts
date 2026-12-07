@@ -63,10 +63,8 @@ describe("parseImport", () => {
 
   it("отклоняет мусор", () => {
     expect(() => parseImport("x", "{не json")).toThrow(/JSON/);
-    expect(() => parseImport("x", '{"a":1}')).toThrow(/формат/);
-    expect(() => parseImport("x", '{"format":"raghive-chunks","version":1,"chunks":[]}')).toThrow(
-      /кусков/,
-    );
+    expect(() => parseImport("x", '{"a":1}')).toThrow(/format/);
+    expect(() => parseImport("x", '{"format":"raghive-chunks","version":1,"chunks":[]}')).toThrow(/chunks/);
   });
 });
 
@@ -176,7 +174,7 @@ describe("runImport", () => {
       },
     });
     expect(result.filesFailed).toBe(1);
-    expect(result.errors[0].message).toMatch(/размерность/);
+    expect(result.errors[0].message).toMatch(/dimension/);
   });
 
   it("«заменить всё» очищает коллекцию перед заливкой", async () => {

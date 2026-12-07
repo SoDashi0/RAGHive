@@ -13,6 +13,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { loadConfig } from "@/lib/config";
 import { getEmbedder } from "@/lib/embeddings";
 import { QdrantClient } from "@/lib/qdrant";
@@ -40,7 +41,7 @@ export async function GET(req: Request) {
   const collectionParam = searchParams.get("collection")?.trim();
 
   if (!query) {
-    return NextResponse.json({ error: "Пустой запрос" }, { status: 400 });
+    return NextResponse.json({ error: t("Пустой запрос") }, { status: 400 });
   }
 
   try {

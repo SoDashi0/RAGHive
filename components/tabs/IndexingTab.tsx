@@ -365,14 +365,15 @@ export function IndexingTab({
             {t("Полная пересборка")}
           </h3>
           <p className="small muted" style={{ marginTop: 0 }}>
-            {t("Будут удалены")} <b style={{ color: "var(--text)" }}>{t("все векторы")}</b> коллекции «
-            {collection?.collection ?? "…"}»{collection?.exists ? ` (${collection.pointsCount ?? 0} точек)` : ""} и
-            манифест индексации. Потом все файлы проиндексируются заново — это может занять время.
+            {t("Будут удалены")} <b style={{ color: "var(--text)" }}>{t("все векторы")}</b>{" "}
+            {t("коллекции")} «{collection?.collection ?? "…"}»
+            {collection?.exists ? ` (${collection.pointsCount ?? 0} ${t("точек")})` : ""}.{" "}
+            {t("Манифест индексации тоже сбросится, потом все файлы проиндексируются заново — это может занять время.")}
           </p>
 
           {cleanupError && (
             <p className="small" style={{ color: "var(--err)" }}>
-              Не удалось проверить кэш OpenCodeRAG: {cleanupError}
+              {t("Не удалось проверить кэш OpenCodeRAG:")} {cleanupError}
             </p>
           )}
           {!cleanup && !cleanupError && (
@@ -438,7 +439,7 @@ export function IndexingTab({
             {t("Найдено процессов:")} <b>{openCodeWarning.processes.length}</b>{t(". opencode держит открытыми файлы кэша/wiki и может мешать корректной работе базы во время индексации. Закрой его вручную через диспетчер задач или разреши консоли закрыть самой.")}
           </p>
           <p className="small muted">
-            Если закрыть сейчас,{" "}
+            {t("Если закрыть сейчас,")}{" "}
             <b style={{ color: "var(--gold-2)" }}>{t("opencode откроется автоматически")}</b> {t("после завершения индексации.")}
           </p>
           <div className="row" style={{ flexWrap: "wrap" }}>
@@ -492,7 +493,7 @@ export function IndexingTab({
             <div className="progress-fill" style={{ width: `${percent}%` }} />
           </div>
           <p className="small muted mono" style={{ margin: 0, wordBreak: "break-all" }}>
-            {status?.current || "…"} ({status?.filesDone ?? 0}/{status?.filesTotal ?? 0} файлов)
+            {status?.current || "…"} ({status?.filesDone ?? 0}/{status?.filesTotal ?? 0} {t("файлов")})
           </p>
         </div>
       )}
@@ -516,16 +517,17 @@ export function IndexingTab({
             </div>
           </div>
           {status.report.filesDeleted > 0 && (
-            <p className="small muted">Удалено исчезнувших файлов: {status.report.filesDeleted}</p>
+            <p className="small muted">{t("Удалено исчезнувших файлов:")} {status.report.filesDeleted}</p>
           )}
           {status.report.opencodeCleanup && (
             <div>
               <p className="small muted" style={{ margin: "6px 0 2px" }}>
-                Кэш OpenCodeRAG: удалено папок{" "}
-                {status.report.opencodeCleanup.removed.length}, уже отсутствовало{" "}
-                {status.report.opencodeCleanup.absent.length}
+                {t("Кэш OpenCodeRAG: удалено папок {removed}, уже отсутствовало {absent}", {
+                  removed: status.report.opencodeCleanup.removed.length,
+                  absent: status.report.opencodeCleanup.absent.length,
+                })}
                 {status.report.opencodeCleanup.failed.length > 0 &&
-                  `, ошибок ${status.report.opencodeCleanup.failed.length}`}
+                  `, ${t("ошибок")} ${status.report.opencodeCleanup.failed.length}`}
               </p>
               {status.report.opencodeCleanup.failed.map((f, i) => (
                 <p key={i} className="small mono" style={{ margin: "2px 0", color: "var(--err)" }}>
@@ -537,7 +539,7 @@ export function IndexingTab({
           {status.report.errors.length > 0 && (
             <div>
               <p className="small" style={{ color: "var(--warn)", margin: "8px 0 4px" }}>
-                Ошибки по {status.report.errors.length} файлам:
+                {t("Ошибки по {n} файлам:", { n: status.report.errors.length })}
               </p>
               {status.report.errors.map((e, i) => (
                 <p key={i} className="small mono" style={{ margin: "2px 0", color: "var(--err)" }}>

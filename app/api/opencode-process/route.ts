@@ -28,7 +28,7 @@ export async function POST(req: Request) {
 
   if (action === "open") {
     const running = await findOpenCodeProcesses();
-    if (running.length) return NextResponse.json({ message: "opencode уже запущен" });
+    if (running.length) return NextResponse.json({ message: t("opencode уже запущен") });
     const exe = path.join(
       process.env.LOCALAPPDATA ?? "",
       "Programs",
@@ -37,17 +37,17 @@ export async function POST(req: Request) {
     );
     const { opened } = await launchOpenCode([exe]);
     if (!opened.length) {
-      return NextResponse.json({ error: "OpenCode.exe не найден — установи opencode" }, { status: 404 });
+      return NextResponse.json({ error: t("OpenCode.exe не найден — установи opencode") }, { status: 404 });
     }
-    return NextResponse.json({ message: "opencode открыт" });
+    return NextResponse.json({ message: t("opencode открыт") });
   }
 
   if (action === "focus") {
     const focused = await focusOpenCode();
     return focused
-      ? NextResponse.json({ message: "opencode выведен поверх окон" })
+      ? NextResponse.json({ message: t("opencode выведен поверх окон") })
       : NextResponse.json(
-          { error: "Не удалось вывести opencode: он не запущен или окно не найдено" },
+          { error: t("Не удалось вывести opencode: он не запущен или окно не найдено") },
           { status: 409 },
         );
   }
@@ -64,7 +64,7 @@ export async function POST(req: Request) {
         return NextResponse.json(
           {
             error:
-              "Не удалось закрыть opencode: " +
+              t("Не удалось закрыть opencode: ") +
               closed.failed.map((f) => `${f.pid}: ${f.message}`).join("; "),
           },
           { status: 500 },
@@ -84,10 +84,10 @@ export async function POST(req: Request) {
           ],
     );
     if (!opened.length) {
-      return NextResponse.json({ error: "OpenCode.exe не найден" }, { status: 404 });
+      return NextResponse.json({ error: t("OpenCode.exe не найден") }, { status: 404 });
     }
     return NextResponse.json({ message: t("opencode перезапущен") });
   }
 
-  return NextResponse.json({ error: "action должен быть open или focus" }, { status: 400 });
+  return NextResponse.json({ error: t("action должен быть open или focus") }, { status: 400 });
 }

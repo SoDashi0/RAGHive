@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import fs from "fs/promises";
 import { scanSource } from "@/lib/indexer";
 import { SourceConfig } from "@/lib/types";
@@ -19,7 +20,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as { source?: SourceConfig };
   const source = body.source;
   if (!source?.path) {
-    return NextResponse.json({ error: "Не передан источник" }, { status: 400 });
+    return NextResponse.json({ error: t("Не передан источник") }, { status: 400 });
   }
 
   // Нормализуем на случай мусора из UI.
@@ -46,7 +47,7 @@ export async function POST(req: Request) {
       bytes += file.size;
       const ext = file.rel.includes(".")
         ? "." + file.rel.split(".").pop()!.toLowerCase()
-        : "(без расширения)";
+        : t("(без расширения)");
       byExtension[ext] = (byExtension[ext] ?? 0) + 1;
     }
     return NextResponse.json({ exists: true, files: found.length, bytes, byExtension });

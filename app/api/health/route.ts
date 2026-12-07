@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { loadConfig } from "@/lib/config";
 import { QdrantClient } from "@/lib/qdrant";
 import { loadCollectionMeta } from "@/lib/collection-meta";
@@ -94,7 +95,7 @@ export async function GET() {
       ok: Boolean(config.embedding.openai.apiKey),
       error: config.embedding.openai.apiKey
         ? undefined
-        : "Не задан API-ключ — введи его на вкладке «Эмбеддер» и нажми «Проверить».",
+        : t("Не задан API-ключ — введи его на вкладке «Эмбеддер» и нажми «Проверить»."),
     };
   }
 

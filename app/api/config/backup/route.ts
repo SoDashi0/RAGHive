@@ -5,6 +5,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { getSettingsBackupStatus, saveSettingsBackup } from "@/lib/settings-backup";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +17,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const { path: dir } = (await req.json().catch(() => ({}))) as { path?: string };
   if (!dir?.trim()) {
-    return NextResponse.json({ error: "Не указана папка для копии" }, { status: 400 });
+    return NextResponse.json({ error: t("Не указана папка для копии") }, { status: 400 });
   }
   try {
     return NextResponse.json({ file: await saveSettingsBackup(dir.trim()) });

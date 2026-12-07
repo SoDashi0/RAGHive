@@ -9,6 +9,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import fs from "fs/promises";
 import os from "os";
 import path from "path";
@@ -48,7 +49,7 @@ export async function POST(req: Request) {
     const collections = (body.collections ?? []).filter((name) => available.includes(name));
     if (!collections.length) {
       return NextResponse.json(
-        { error: "Не выбрана ни одна существующая коллекция" },
+        { error: t("Не выбрана ни одна существующая коллекция") },
         { status: 400 },
       );
     }
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
         : (body.destination?.path ?? "").trim() ||
           (mode === "custom" ? config.exportSettings.customPath : config.exportSettings.lastPath);
     if (!dir) {
-      return NextResponse.json({ error: "Не указана папка для экспорта" }, { status: 400 });
+      return NextResponse.json({ error: t("Не указана папка для экспорта") }, { status: 400 });
     }
     const destinationDir = path.resolve(dir);
     await fs.mkdir(destinationDir, { recursive: true });

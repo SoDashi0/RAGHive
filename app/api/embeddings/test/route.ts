@@ -59,7 +59,7 @@ export async function POST(req: Request) {
 
     const embedder = getEmbedder(testConfig);
     const t0 = Date.now();
-    const [vector] = await embedder.embed(["проверка связи"]);
+    const [vector] = await embedder.embed([t("проверка связи")]);
     const latencyMs = Date.now() - t0;
 
     return NextResponse.json({

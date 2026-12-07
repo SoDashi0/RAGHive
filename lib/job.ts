@@ -14,7 +14,7 @@ import { AppConfig, HistoryEntry, IndexReport } from "./types";
 import { IndexOptions, runIndexing } from "./indexer";
 import { appendHistory } from "./history";
 import { findOpenCodeProcesses, launchOpenCode } from "./opencode-process";
-import { setLang } from "./i18n";
+import { setLang, t } from "./i18n";
 
 export interface IndexJob {
   status: "idle" | "running" | "done" | "error" | "cancelled";
@@ -64,20 +64,20 @@ export function getJob(): IndexJob {
 export function startIndexJob(config: AppConfig, options: IndexOptions): { started: boolean; error?: string } {
   const holder = getGlobal();
   if (holder.job.status === "running") {
-    return { started: false, error: "Индексация уже идёт — дождитесь завершения." };
+    return { started: false, error: t("Индексация уже идёт — дождитесь завершения.") };
   }
   // Язык для фоновых сообщений фиксируем на старте задачи.
   setLang(config.language);
   const mode = options.fullRebuild
     ? options.cleanOpenCode
-      ? "ПОЛНАЯ ПЕРЕСБОРКА + чистка кэша OpenCodeRAG"
+      ? t("ПОЛНАЯ ПЕРЕСБОРКА + чистка кэша OpenCodeRAG")
       : "ПОЛНАЯ ПЕРЕСБОРКА"
-    : "инкрементально";
+    : t("инкрементально");
   const job: IndexJob = {
     ...freshJob(),
     status: "running",
     startedAt: new Date().toISOString(),
-    log: [`=== Запуск индексации (${mode}) ===`],
+    log: [t("=== Запуск индексации ({mode}) ===", { mode })],
   };
   holder.job = job;
 
@@ -132,7 +132,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
       job.status = "error";
       job.error = err.message;
       job.finishedAt = new Date().toISOString();
-      job.log.push(`ФАТАЛЬНО: ${err.message}`);
+      job.log.push(t("ФАТАЛЬНО: {error}", { error: err.message }));
       void appendHistory({
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         startedAt: job.startedAt ?? job.finishedAt,
@@ -157,9 +157,9 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
           // Пользователь мог уже открыть его сам — второй экземпляр не нужен.
           if ((await findOpenCodeProcesses()).length) return;
           const { opened } = await launchOpenCode(options.reopenOpenCode!);
-          if (opened.length) job.log.push(`opencode снова запущен: ${opened.join(", ")}`);
+          if (opened.length) job.log.push(t("opencode снова запущен: {paths}", { paths: opened.join(", ") }));
         } catch (err) {
-          job.log.push(`! не удалось открыть opencode: ${(err as Error).message}`);
+          job.log.push(t("! не удалось открыть opencode: {error}", { error: (err as Error).message }));
         }
       })();
     });
@@ -172,6 +172,6 @@ export function cancelJob(): boolean {
   const job = getGlobal().job;
   if (job.status !== "running") return false;
   job.cancelRequested = true;
-  job.log.push("… запрошена остановка (завершится после текущего файла)");
+  job.log.push(t("… запрошена остановка (завершится после текущего файла)"));
   return true;
 }

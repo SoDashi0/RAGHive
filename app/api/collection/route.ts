@@ -7,6 +7,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { loadConfig } from "@/lib/config";
 import { QdrantClient } from "@/lib/qdrant";
 import { loadCollectionMeta, saveCollectionMeta, clearCollectionMeta } from "@/lib/collection-meta";
@@ -30,7 +31,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const { action } = (await req.json().catch(() => ({}))) as { action?: string };
   if (action !== "recreate") {
-    return NextResponse.json({ error: "Неизвестное действие" }, { status: 400 });
+    return NextResponse.json({ error: t("Неизвестное действие") }, { status: 400 });
   }
 
   try {

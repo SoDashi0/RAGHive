@@ -19,6 +19,7 @@
 // =============================================================================
 
 import crypto from "crypto";
+import { t } from "./i18n";
 import path from "path";
 import { Embedder } from "./embeddings";
 import { QdrantClient, QdrantPoint } from "./qdrant";
@@ -28,7 +29,7 @@ import { Manifest } from "./types";
 /** Отмена импорта пользователем (отличаем от настоящей ошибки). */
 export class ImportCancelledError extends Error {
   constructor() {
-    super("Импорт отменён");
+    super(t("Импорт отменён"));
     this.name = "ImportCancelledError";
   }
 }
@@ -118,7 +119,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   try {
     data = JSON.parse(raw);
   } catch {
-    throw new Error("это не JSON");
+    throw new Error(t("это не JSON"));
   }
 
   let collection = "";
@@ -144,17 +145,17 @@ export function parseImport(name: string, raw: string): ParsedImport {
     ["raghive-chunks", "openrag-chunks", "rag-console-chunks"].includes(String((data as any).format))
   ) {
     const head = data as any;
-    if (Number(head.version) > 1) throw new Error(`версия формата ${head.version} не поддерживается`);
+    if (Number(head.version) > 1) throw new Error(t("версия формата {version} не поддерживается", { version: head.version }));
     collection = String(head.collection ?? "");
     embedding = head.embedding?.model
       ? { provider: String(head.embedding.provider ?? "?"), model: String(head.embedding.model) }
       : null;
     items = Array.isArray(head.chunks) ? head.chunks : [];
   } else {
-    throw new Error("незнакомый формат: ждём raghive-chunks или массив chunks.json");
+    throw new Error(t("незнакомый формат: ждём raghive-chunks или массив chunks.json"));
   }
 
-  if (!items.length) throw new Error("в файле нет кусков");
+  if (!items.length) throw new Error(t("в файле нет кусков"));
 
   const chunks: ParsedChunk[] = [];
   for (const it of items) {
@@ -177,13 +178,13 @@ export function parseImport(name: string, raw: string): ParsedImport {
       vector,
     });
   }
-  if (!chunks.length) throw new Error("все куски пустые");
+  if (!chunks.length) throw new Error(t("все куски пустые"));
 
   // Векторами считаем файл, только если они есть у КАЖДОГО куска.
   const withVectors = chunks.every((c) => Array.isArray(c.vector));
   const dim = withVectors ? chunks[0].vector!.length : undefined;
   if (withVectors && chunks.some((c) => c.vector!.length !== dim)) {
-    throw new Error("векторы разной размерности");
+    throw new Error(t("векторы разной размерности"));
   }
 
   return { name, collection, embedding, withVectors, dim, chunks };
@@ -262,16 +263,16 @@ export async function runImport(args: {
   let targets: string[];
   if (options.target.mode === "new") {
     const name = options.target.name.trim();
-    if (!name) throw new Error("Не задано имя новой коллекции");
+    if (!name) throw new Error(t("Не задано имя новой коллекции"));
     if (existing.includes(name)) {
       throw new Error(
-        `Коллекция «${name}» уже существует — выбери другое имя или отметь её среди существующих`,
+        t("Коллекция «{name}» уже существует — выбери другое имя или отметь её среди существующих", { name }),
       );
     }
     targets = [name];
   } else {
     targets = options.target.collections.filter((c) => existing.includes(c));
-    if (!targets.length) throw new Error("Не выбрана ни одна существующая коллекция");
+    if (!targets.length) throw new Error(t("Не выбрана ни одна существующая коллекция"));
   }
 
   // --- 2. Размерность, с которой каждый файл реально зальётся ----------------
@@ -290,7 +291,7 @@ export async function runImport(args: {
   }
   if (options.target.mode === "new") {
     const dim = finalDim(files[0]);
-    if (!dim) throw new Error("Не удалось определить размерность векторов");
+    if (!dim) throw new Error(t("Не удалось определить размерность векторов"));
     collectionDims.set(targets[0], dim);
   }
   const readyCollections = new Set(targets.filter((t) => existing.includes(t)));
@@ -322,7 +323,7 @@ export async function runImport(args: {
     if (!compatible.length) {
       result.errors.push({
         file: file.name,
-        message: `размерность векторов ${dim || "?"} не совпадает ни с одной целевой коллекцией`,
+        message: t("размерность векторов {dim} не совпадает ни с одной целевой коллекцией", { dim: dim || "?" }),
       });
       result.filesFailed++;
       hooks?.onFileDone?.();

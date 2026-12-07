@@ -12,6 +12,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { execFile } from "child_process";
 import { promisify } from "util";
 
@@ -51,13 +52,13 @@ $owner.Dispose()
 export async function POST(req: Request) {
   if (process.platform !== "win32") {
     return NextResponse.json(
-      { error: "Нативный проводник доступен только на Windows" },
+      { error: t("Нативный проводник доступен только на Windows") },
       { status: 400 },
     );
   }
   const { type } = (await req.json().catch(() => ({}))) as { type?: string };
   if (type !== "folder" && type !== "file") {
-    return NextResponse.json({ error: "type должен быть folder или file" }, { status: 400 });
+    return NextResponse.json({ error: t("type должен быть folder или file") }, { status: 400 });
   }
 
   try {

@@ -17,6 +17,7 @@
 // =============================================================================
 
 import crypto from "crypto";
+import { t } from "./i18n";
 import { AppConfig } from "./types";
 
 /** Единый интерфейс эмбеддера для индексатора и поиска. */
@@ -44,19 +45,19 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
     });
     const text = await res.text();
     if (!res.ok) {
-      throw new Error(`HTTP ${res.status} от ${url}: ${text.slice(0, 300)}`);
+      throw new Error(t("HTTP {status} от {url}: {text}", { status: res.status, url, text: text.slice(0, 300) }));
     }
     return JSON.parse(text);
   } catch (err) {
     if (err instanceof Error && err.name === "AbortError") {
-      throw new Error(`Таймаут запроса к ${url}`);
+      throw new Error(t("Таймаут запроса к {url}", { url }));
     }
     // undici прячет настоящую причину в err.cause (ECONNREFUSED, ECONNRESET...).
     // Без этого пользователь видит бесполезное «fetch failed».
     const cause = (err as { cause?: { code?: string; message?: string } }).cause;
     if (cause) {
       throw new Error(
-        `Не удалось связаться с ${url}: ${[cause.code, cause.message].filter(Boolean).join(" ")}`,
+        t("Не удалось связаться с {url}: {reason}", { url, reason: [cause.code, cause.message].filter(Boolean).join(" ") }),
       );
     }
     throw err;
@@ -86,7 +87,7 @@ class LocalEmbedder implements Embedder {
   }
   get dim() {
     if (this._dim) return this._dim;
-    throw new Error("Размерность ещё неизвестна — сначала вызовите probeDim()");
+    throw new Error(t("Размерность ещё неизвестна — сначала вызовите probeDim()"));
   }
   private _dim?: number;
 
@@ -94,7 +95,7 @@ class LocalEmbedder implements Embedder {
   private static parseOpenAI(data: any, texts: string[]): number[][] {
     const items = data?.data;
     if (!Array.isArray(items) || items.length !== texts.length) {
-      throw new Error(`Сервер вернул неожиданный формат: ${JSON.stringify(data).slice(0, 200)}`);
+      throw new Error(t("Сервер вернул неожиданный формат: {data}", { data: JSON.stringify(data).slice(0, 200) }));
     }
     // Некоторые API возвращают куски не по порядку — сортируем по index.
     items.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
@@ -112,7 +113,7 @@ class LocalEmbedder implements Embedder {
       const emb = data?.embeddings;
       if (!Array.isArray(emb) || emb.length !== texts.length) {
         throw new Error(
-          `Ollama вернула неожиданный формат ответа: ${JSON.stringify(data).slice(0, 200)}`,
+          t("Ollama вернула неожиданный формат ответа: {data}", { data: JSON.stringify(data).slice(0, 200) }),
         );
       }
       vectors = emb;
@@ -142,12 +143,12 @@ class OpenAIEmbedder implements Embedder {
   }
   get dim() {
     if (this._dim) return this._dim;
-    throw new Error("Размерность API ещё неизвестна — сначала вызовите probeDim()");
+    throw new Error(t("Размерность API ещё неизвестна — сначала вызовите probeDim()"));
   }
   private _dim?: number;
   async embed(texts: string[]): Promise<number[][]> {
     const { baseUrl, apiKey, model } = this.config.embedding.openai;
-    if (!apiKey) throw new Error("Не задан API-ключ (вкладка «Эмбеддер»)");
+    if (!apiKey) throw new Error(t("Не задан API-ключ (вкладка «Эмбеддер»)"));
     const data = await postJson(
       `${baseUrl.replace(/\/+$/, "")}/embeddings`,
       { model, input: texts },
@@ -155,7 +156,7 @@ class OpenAIEmbedder implements Embedder {
     );
     const items = data?.data;
     if (!Array.isArray(items) || items.length !== texts.length) {
-      throw new Error(`API вернул неожиданный формат: ${JSON.stringify(data).slice(0, 200)}`);
+      throw new Error(t("API вернул неожиданный формат: {data}", { data: JSON.stringify(data).slice(0, 200) }));
     }
     // Некоторые API возвращают куски не по порядку — сортируем по index.
     items.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
@@ -208,7 +209,7 @@ export function getEmbedder(config: AppConfig): Embedder {
     case "mock":
       return new MockEmbedder(config);
     default:
-      throw new Error(`Неизвестный провайдер: ${config.embedding.provider}`);
+      throw new Error(t("Неизвестный провайдер: {provider}", { provider: config.embedding.provider }));
   }
 }
 

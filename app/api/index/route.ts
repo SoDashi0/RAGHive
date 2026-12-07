@@ -7,7 +7,7 @@ import { NextResponse } from "next/server";
 import { loadConfig } from "@/lib/config";
 import { startIndexJob } from "@/lib/job";
 import { closeOpenCode, findOpenCodeProcesses } from "@/lib/opencode-process";
-import { setLang } from "@/lib/i18n";
+import { setLang, t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     fullRebuild?: boolean;
     cleanOpenCode?: boolean;
-    /** Что делать с запущенным opencode: "close" (закрыть и открыть после) или "ignore". */
+    /** Что делать с запущенным opencode: "closet(" (закрыть и открыть после) или ")ignore". */
     openCodeAction?: "close" | "ignore";
   };
   const config = await loadConfig();
@@ -24,7 +24,7 @@ export async function POST(req: Request) {
 
   if (!config.sources.length) {
     return NextResponse.json(
-      { error: "Не выбрана ни одна папка. Добавь источник на вкладке «Источники»." },
+      { error: t("Не выбрана ни одна папка. Добавь источник на вкладке «Источники».") },
       { status: 400 },
     );
   }
@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   if (running.length > 0 && !openCodeAction) {
     return NextResponse.json(
       {
-        error: "opencode запущен — закрой его перед индексацией или разреши закрыть.",
+        error: t("opencode запущен — закрой его перед индексацией или разреши закрыть."),
         openCode: {
           running: true,
           processes: running.map((p) => ({ pid: p.pid, name: p.name })),
@@ -57,7 +57,7 @@ export async function POST(req: Request) {
       return NextResponse.json(
         {
           error:
-            "Не удалось закрыть opencode: " +
+            t("Не удалось закрыть opencode: ") +
             closed.failed.map((f) => `${f.pid}: ${f.message}`).join("; "),
         },
         { status: 500 },

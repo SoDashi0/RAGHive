@@ -18,6 +18,7 @@
 // =============================================================================
 
 import fs from "fs";
+import { t } from "./i18n";
 import path from "path";
 import { AppConfig } from "./types";
 import { loadConfig } from "./config";
@@ -174,7 +175,7 @@ export async function syncAutoIndex(config?: AppConfig): Promise<void> {
 
   // Режим «по изменениям»: вотчеры на папки-источники.
   if (!cfg.sources.length) {
-    s.error = "Нет папок-источников — следить не за чем.";
+    s.error = t("Нет папок-источников — следить не за чем.");
     return;
   }
   for (const source of cfg.sources) {
@@ -190,12 +191,12 @@ export async function syncAutoIndex(config?: AppConfig): Promise<void> {
         onFileChanged();
       });
       watcher.on("error", (err) => {
-        s.error = `Вотчер (${source.path}): ${(err as Error).message}`;
+        s.error = t("Вотчер ({path}): {error}", { path: source.path, error: (err as Error).message });
       });
       s.watchers.push(watcher);
       s.watchedPaths.push(source.path);
     } catch (err) {
-      s.error = `Не удалось следить за ${source.path}: ${(err as Error).message}`;
+      s.error = t("Не удалось следить за {path}: {error}", { path: source.path, error: (err as Error).message });
     }
   }
 }
@@ -243,8 +244,8 @@ async function triggerIndex(reason: "changes" | "schedule"): Promise<void> {
     // Заметка в логе задачи: почему она вообще запустилась.
     getJob().log.push(
       reason === "schedule"
-        ? "=== Автоиндексация: по расписанию ==="
-        : `=== Автоиндексация: изменилось файлов/событий: ${changed} ===`,
+        ? t("=== Автоиндексация: по расписанию ===")
+        : t("=== Автоиндексация: изменилось файлов/событий: {n} ===", { n: changed }),
     );
   } else if (!s.timer) {
     // Гонка: кто-то запустил задачу между проверкой и стартом.

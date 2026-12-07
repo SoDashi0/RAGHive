@@ -11,6 +11,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
+import { t } from "@/lib/i18n";
 import { loadConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -77,7 +78,7 @@ export async function POST(req: Request) {
   // --- Облачный API ---
   const key = body.apiKey || config.embedding.openai.apiKey;
   if (!key) {
-    return NextResponse.json({ models: [], via: "openai", error: "Не задан API-ключ" });
+    return NextResponse.json({ models: [], via: "openai", error: t("Не задан API-ключ") });
   }
   try {
     const res = await fetch(`${apiBase(base)}/models`, {
