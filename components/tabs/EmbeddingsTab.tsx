@@ -23,7 +23,7 @@ import { t } from "@/lib/i18n";
 
 import { useState } from "react";
 import { ConfigResponse, ModelsResponse, fetchJson } from "../lib-client";
-import { RestartOpencodeHint } from "../RestartOpencodeHint";
+import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
 interface TestResult {
   ok: boolean;
@@ -67,7 +67,7 @@ export function EmbeddingsTab({
   // Подпись нового сохраняемого подключения.
   const [connectionName, setConnectionName] = useState("");
   /** После правки настроек предлагаем перезапустить opencode (кнопка). */
-  const [restartNeeded, setRestartNeeded] = useState(false);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
 
   // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
   if (!config) return <div className="empty">{t("Загрузка…")}</div>;
@@ -88,13 +88,13 @@ export function EmbeddingsTab({
         : "";
 
   /** Сохранить кусок конфига и перечитать. */
-  async function save(patch: Record<string, unknown>) {
+  async function save(patch: Record<string, unknown>, block?: string) {
     setError(null);
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(patch) });
       reload();
-      // Эмбеддер влияет и на MCP-поиск в opencode: предлагаем перезапуск.
-      setRestartNeeded(true);
+      // Помечаем конкретный блок: в его шапке появится кнопка перезапуска.
+      if (block) setDirty((prev) => ({ ...prev, [block]: true }));
     } catch (err) {
       setError((err as Error).message);
     }
@@ -112,7 +112,7 @@ export function EmbeddingsTab({
   async function switchProvider(id: ProviderId) {
     setModels(null);
     setModelsError(null);
-    await save({ embedding: { provider: id } });
+    await save({ embedding: { provider: id } }, "provider");
   }
 
   /** Подтянуть список моделей с текущего сервера. */
@@ -176,7 +176,7 @@ export function EmbeddingsTab({
       conn.provider === "ollama"
         ? { embedding: { provider: "ollama", ollama: { baseUrl: conn.baseUrl, model: conn.model } } }
         : { embedding: { provider: "openai", openai: { baseUrl: conn.baseUrl, model: conn.model } } };
-    await save(patch);
+    await save(patch, "provider");
   }
 
   /** Удалить подключение из списка. */
@@ -210,6 +210,7 @@ export function EmbeddingsTab({
       });
       setApiKeyInput("");
       reload();
+      setDirty((prev) => ({ ...prev, api: true }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -250,8 +251,8 @@ export function EmbeddingsTab({
 
   /** Сохранить модель текущего провайдера. */
   async function saveModel(model: string) {
-    if (provider === "ollama") await save({ embedding: { ollama: { model } } });
-    else await save({ embedding: { openai: { model } } });
+    if (provider === "ollama") await save({ embedding: { ollama: { model } } }, "local");
+    else await save({ embedding: { openai: { model } } }, "api");
   }
 
   /**
@@ -329,7 +330,12 @@ export function EmbeddingsTab({
     <div>
       {/* --- Провайдер: выпадающий список --- */}
       <div className="card">
-        <h3 className="card-title">{t("Провайдер эмбеддингов")}</h3>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            {t("Провайдер эмбеддингов")}
+          </h3>
+          <RestartOpencodeButton show={Boolean(dirty.provider)} onRestart={restartOpencode} />
+        </div>
         <div className="field" style={{ maxWidth: 420 }}>
           <select
             className="input"
@@ -350,7 +356,12 @@ export function EmbeddingsTab({
       {/* --- Локальный сервер --- */}
       {provider === "ollama" && (
         <div className="card">
-          <h3 className="card-title">{t("Настройки локального сервера")}</h3>
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <h3 className="card-title" style={{ marginBottom: 0 }}>
+              {t("Настройки локального сервера")}
+            </h3>
+            <RestartOpencodeButton show={Boolean(dirty.local)} onRestart={restartOpencode} />
+          </div>
           <div className="grid-2">
             <div className="field">
               <label>Base URL</label>
@@ -359,7 +370,7 @@ export function EmbeddingsTab({
                 className="input mono"
                 title={t("Адрес локального сервера: у Ollama обычно 11434, у vLLM/LM Studio свой порт с путём /v1")}
                 defaultValue={cfg.embedding.ollama.baseUrl}
-                onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } })}
+                onBlur={(e) => void save({ embedding: { ollama: { baseUrl: e.target.value.trim() } } }, "local")}
               />
               <div className="hint">Ollama: http://localhost:11434 · vLLM: http://localhost:8000/v1</div>
             </div>
@@ -376,7 +387,12 @@ export function EmbeddingsTab({
       {/* --- Облачный API --- */}
       {provider === "openai" && (
         <div className="card">
-          <h3 className="card-title">{t("Настройки облачного API")}</h3>
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <h3 className="card-title" style={{ marginBottom: 0 }}>
+              {t("Настройки облачного API")}
+            </h3>
+            <RestartOpencodeButton show={Boolean(dirty.api)} onRestart={restartOpencode} />
+          </div>
           <div className="grid-2">
             <div className="field">
               <label>{t("Base URL (OpenAI-совместимый)")}</label>
@@ -385,7 +401,7 @@ export function EmbeddingsTab({
                 className="input mono"
                 title={t("Корень OpenAI-совместимого API, обычно оканчивается на /v1")}
                 defaultValue={cfg.embedding.openai.baseUrl}
-                onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } })}
+                onBlur={(e) => void save({ embedding: { openai: { baseUrl: e.target.value.trim() } } }, "api")}
               />
               <div className="hint">
                 OpenAI: https://api.openai.com/v1 · Voyage: https://api.voyageai.com/v1 · Jina:
@@ -534,8 +550,6 @@ export function EmbeddingsTab({
         )}
       </div>
 
-      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
-      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
     </div>
   );
 }

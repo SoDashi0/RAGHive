@@ -16,7 +16,7 @@ import { t } from "@/lib/i18n";
 
 import { useEffect, useState } from "react";
 import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
-import { RestartOpencodeHint } from "../RestartOpencodeHint";
+import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
 /** Ползунок с подписью: значение применяется по отпусканию (или уходу фокуса). */
 function SliderRow({
@@ -111,7 +111,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   const [hybridMode, setHybridMode] = useState<"off" | "a" | "b">("off");
   const [hybridWeight, setHybridWeight] = useState(0.6);
   /** После правки настроек предлагаем перезапустить opencode (кнопка). */
-  const [restartNeeded, setRestartNeeded] = useState(false);
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
 
   // После сохранения конфиг перечитывается — синхронизируем локальные значения.
   useEffect(() => {
@@ -126,13 +126,13 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   }, [config]);
 
   /** Сохранить правку настроек. */
-  async function patch(body: Record<string, unknown>) {
+  async function patch(body: Record<string, unknown>, block?: string) {
     setError(null);
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(body) });
       reload();
-      // Настройки изменились: показываем пометку с кнопкой перезапуска opencode.
-      setRestartNeeded(true);
+      // Помечаем конкретный блок: кнопка перезапуска появится в его шапке.
+      if (block) setDirty((prev) => ({ ...prev, [block]: true }));
     } catch (err) {
       setError((err as Error).message);
     }
@@ -336,7 +336,12 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
       {/* --- Детальные настройки выдачи --- */}
       <div className="card">
-        <h3 className="card-title">{t("Настройки выдачи")}</h3>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            {t("Настройки выдачи")}
+          </h3>
+          <RestartOpencodeButton show={Boolean(dirty.retrieval)} onRestart={restartOpencode} />
+        </div>
         <p className="hint" style={{ marginTop: 0 }}>
           {t("Действуют и на эту вкладку, и на инструмент rag_search в opencode (MCP).")}
         </p>
@@ -351,7 +356,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           value={limit}
           onChange={setLimit}
           onCommit={(v) => {
-            if (config && v !== config.retrieval.limit) void patch({ retrieval: { limit: v } });
+            if (config && v !== config.retrieval.limit) void patch({ retrieval: { limit: v } }, "retrieval");
           }}
           hint="Сколько кусков максимум вернуть. Для файла на 100к слов (это ~600 кусков) обычно хватает 5–10."
         />
@@ -366,7 +371,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           value={minScore}
           onChange={setMinScore}
           onCommit={(v) => {
-            if (config && v !== config.retrieval.minScore) void patch({ retrieval: { minScore: v } });
+            if (config && v !== config.retrieval.minScore) void patch({ retrieval: { minScore: v } }, "retrieval");
           }}
           hint="Кусок вставляется, только если его вес не ниже порога. 0.3 — разумный старт; смотри на «максимальный вес» выше и подстраивай."
         />
@@ -388,7 +393,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
             onClick={() => {
               const next = !smartOn;
               setSmartOn(next);
-              void patch({ retrieval: { smartCutoff: { enabled: next } } });
+              void patch({ retrieval: { smartCutoff: { enabled: next } } }, "retrieval");
             }}
           />
         </div>
@@ -406,7 +411,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               onChange={setRatio}
               onCommit={(v) => {
                 if (config && v !== config.retrieval.smartCutoff.relativeRatio) {
-                  void patch({ retrieval: { smartCutoff: { relativeRatio: v } } });
+                  void patch({ retrieval: { smartCutoff: { relativeRatio: v } } }, "retrieval");
                 }
               }}
               hint="Куски слабее этой доли от лучшего результата не вставляются. 70% — мягко, 90% — жёстко."
@@ -422,7 +427,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               onChange={setGap}
               onCommit={(v) => {
                 if (config && v !== config.retrieval.smartCutoff.absoluteGap) {
-                  void patch({ retrieval: { smartCutoff: { absoluteGap: v } } });
+                  void patch({ retrieval: { smartCutoff: { absoluteGap: v } } }, "retrieval");
                 }
               }}
               hint="И куски, отставшие от лучшего больше чем на эту величину веса."
@@ -433,7 +438,12 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
       {/* --- Гибридный поиск: смысл + точные слова --- */}
       <div className="card">
-        <h3 className="card-title">{t("Гибридный поиск")}</h3>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            {t("Гибридный поиск")}
+          </h3>
+          <RestartOpencodeButton show={Boolean(dirty.hybrid)} onRestart={restartOpencode} />
+        </div>
         <p className="small muted" style={{ marginTop: 0 }}>
           {t("Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и смешивает результаты. Выбери, что важнее: скорость или качество.")}
         </p>
@@ -452,7 +462,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               checked={hybridMode === id}
               onChange={() => {
                 setHybridMode(id);
-                void patch({ retrieval: { hybrid: { mode: id } } });
+                void patch({ retrieval: { hybrid: { mode: id } } }, "hybrid");
               }}
             />
             <span>{t(label)}</span>
@@ -473,7 +483,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               onChange={setHybridWeight}
               onCommit={(v) => {
                 if (config && v !== config.retrieval.hybrid.weight) {
-                  void patch({ retrieval: { hybrid: { weight: v } } });
+                  void patch({ retrieval: { hybrid: { weight: v } } }, "hybrid");
                 }
               }}
               hint="100% — решают только векторы, 0% — только точные слова. 60% — разумный старт."
@@ -494,9 +504,6 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
           <li>{t("Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.")}</li>
         </ol>
       </div>
-
-      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
-      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
 
       {/* --- Раскрытая плитка целиком (модалка) --- */}
       {opened && (

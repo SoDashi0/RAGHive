@@ -570,6 +570,12 @@ body::before {
   line-height: 1;
 }
 
+/* Кнопка перезапуска opencode в шапке блока настроек. */
+.restart-btn {
+  color: var(--gold-2);
+  border-color: var(--gold-border);
+}
+
 /* ---------- Поля ввода ---------- */
 
 .field {

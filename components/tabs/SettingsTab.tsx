@@ -11,7 +11,7 @@ import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
 import { LANGS, Lang, t } from "@/lib/i18n";
 import { useLang } from "../LangContext";
-import { RestartOpencodeHint } from "../RestartOpencodeHint";
+import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
 export function SettingsTab({
   config,
@@ -25,8 +25,8 @@ export function SettingsTab({
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** После правки настроек предлагаем перезапустить opencode (кнопка). */
-  const [restartNeeded, setRestartNeeded] = useState(false);
+  /** Какие блоки менялись (для кнопки перезапуска в шапке блока). */
+  const [dirty, setDirty] = useState<Record<string, boolean>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRecreate, setConfirmRecreate] = useState(false);
   // Мини-редактор путей кэша OpenCodeRAG: текстовое поле + браузер папок.
@@ -100,14 +100,14 @@ export function SettingsTab({
     }
   }
 
-  async function patch(body: Record<string, unknown>) {
+  async function patch(body: Record<string, unknown>, block?: string) {
     setSaving(true);
     setError(null);
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify(body) });
       reload();
-      // Настройки изменились: показываем пометку с кнопкой перезапуска opencode.
-      setRestartNeeded(true);
+      // Помечаем ИМЕННО этот блок: в его шапке появится кнопка перезапуска.
+      if (block) setDirty((prev) => ({ ...prev, [block]: true }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -294,7 +294,12 @@ export function SettingsTab({
       </div>
 
       <div className="card">
-        <h3 className="card-title">Qdrant</h3>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            Qdrant
+          </h3>
+          <RestartOpencodeButton show={Boolean(dirty.qdrant)} onRestart={restartOpencode} />
+        </div>
         <div className="grid-2">
           <div className="field">
             <label>URL</label>
@@ -302,7 +307,7 @@ export function SettingsTab({
               className="input mono"
               title={t("Куда консоль обращается за векторами (REST API Qdrant)")}
               defaultValue={config.qdrant.url}
-              onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } })}
+              onBlur={(e) => void patch({ qdrant: { url: e.target.value.trim() } }, "qdrant")}
             />
             <div className="hint">{t("Локальный контейнер обычно http://localhost:6333")}</div>
           </div>
@@ -312,7 +317,7 @@ export function SettingsTab({
               className="input mono"
               title={t("В этой коллекции живут векторы: сюда пишет индексация, отсюда читает поиск")}
               defaultValue={config.qdrant.collection}
-              onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } })}
+              onBlur={(e) => void patch({ qdrant: { collection: e.target.value.trim() } }, "qdrant")}
             />
             <div className="hint">{t("Сменишь имя — база станет «пустой», старая коллекция останется в Qdrant.")}</div>
           </div>
@@ -324,14 +329,19 @@ export function SettingsTab({
             title={t("Если Qdrant запущен с ключом доступа: он уходит в заголовке api-key")}
             type="password"
             placeholder={t("не задан")}
-            onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } })}
+            onBlur={(e) => e.target.value && void patch({ qdrant: { apiKey: e.target.value.trim() } }, "qdrant")}
           />
           <div className="hint">{t("Для локального docker-контейнера без ключа — оставь пустым.")}</div>
         </div>
       </div>
 
       <div className="card">
-        <h3 className="card-title">{t("Чанкование")}</h3>
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            {t("Чанкование")}
+          </h3>
+          <RestartOpencodeButton show={Boolean(dirty.chunking)} onRestart={restartOpencode} />
+        </div>
         <div className="grid-2">
           <div className="field">
             <label>{t("Размер куска, символов")}</label>
@@ -340,7 +350,7 @@ export function SettingsTab({
               title={t("Длина одного куска текста в символах")}
               type="number"
               defaultValue={config.chunking.size}
-              onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } })}
+              onBlur={(e) => void patch({ chunking: { size: Number(e.target.value) || 1000 } }, "chunking")}
             />
           </div>
           <div className="field">
@@ -350,7 +360,7 @@ export function SettingsTab({
               title={t("Сколько символов соседние куски делят между собой, чтобы не рвать смысл на границе")}
               type="number"
               defaultValue={config.chunking.overlap}
-              onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } })}
+              onBlur={(e) => void patch({ chunking: { overlap: Number(e.target.value) || 100 } }, "chunking")}
             />
             <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
           </div>
@@ -510,9 +520,6 @@ export function SettingsTab({
 
       {error && <div className="card" style={{ color: "var(--err)" }}>{error}</div>}
       {saving && <p className="hint">{t("Сохранение…")}</p>}
-
-      {/* После правок настроек: пометка + кнопка перезапуска opencode. */}
-      <RestartOpencodeHint show={restartNeeded} onRestart={restartOpencode} />
     </div>
   );
 }

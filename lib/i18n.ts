@@ -835,4 +835,5 @@ const EN: Record<string, string> = {
   "Да, перезапустить": "Yes, restart",
   "Перезапустить opencode": "Restart opencode",
   "opencode перезапущен": "opencode restarted",
+  "Чтобы opencode точно подхватил изменения из этого блока, его нужно перезапустить (сессия откроется снова)": "For opencode to pick up the changes from this block for sure, restart it (the session will reopen)",
 };
