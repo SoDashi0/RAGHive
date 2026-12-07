@@ -330,8 +330,7 @@ export function EmbeddingsTab({
           </select>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
-          Сменишь модель эмбеддингов — размерность векторов изменится, и коллекцию придётся
-          пересоздать (кнопка в «Настройках»). Векторы разных моделей несравнимы между собой.
+          {t("Сменишь модель эмбеддингов — размерность векторов изменится, и коллекцию придётся пересоздать (кнопка в «Настройках»). Векторы разных моделей несравнимы между собой.")}
         </p>
       </div>
 
@@ -400,7 +399,7 @@ export function EmbeddingsTab({
               onChange={(e) => setApiKeyInput(e.target.value)}
             />
             <div className="hint">
-              Ключ хранится в data/config.json на твоей машине (в UI никогда не показывается целиком).
+              {t("Ключ хранится в data/config.json на твоей машине (в UI никогда не показывается целиком).")}
             </div>
           </div>
         </div>
@@ -415,8 +414,7 @@ export function EmbeddingsTab({
             <input className="input mono" title={t("Размерность тестовых векторов (для проверки пайплайна)")} type="number" value={cfg.embedding.mock.dim} disabled />
           </div>
           <p className="hint" style={{ marginBottom: 0 }}>
-            Векторы считаются из sha256 текста: детерминированные, но БЕЗ смыслового поиска.
-            Годится только чтобы проверить пайплайн (чанкование, Qdrant, поиск) без сервера и без ключа.
+            {t("Векторы считаются из sha256 текста: детерминированные, но БЕЗ смыслового поиска. Годится только чтобы проверить пайплайн (чанкование, Qdrant, поиск) без сервера и без ключа.")}
           </p>
         </div>
       )}
@@ -425,8 +423,7 @@ export function EmbeddingsTab({
       <div className="card">
         <h3 className="card-title">Сохранённые подключения ({cfg.embedding.savedConnections.length})</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
-          Наборы «сервер + модель» под своими подписями: даже с одним URL можно держать разные
-          модели. Ключ API тут не хранится — он один общий у облачного провайдера.
+          {t("Наборы «сервер + модель» под своими подписями: даже с одним URL можно держать разные модели. Ключ API тут не хранится — он один общий у облачного провайдера.")}
         </p>
         <div className="row" style={{ marginBottom: 10 }}>
           <input
@@ -442,7 +439,7 @@ export function EmbeddingsTab({
             onClick={() => void saveConnection()}
             disabled={provider === "mock"}
           >
-            Сохранить текущее
+            {t("Сохранить текущее")}
           </button>
         </div>
         {cfg.embedding.savedConnections.length === 0 ? (
@@ -463,7 +460,7 @@ export function EmbeddingsTab({
                 title={t("Сделать это подключение активным (тип, URL и модель)")}
                 onClick={() => void applyConnection(conn)}
               >
-                Применить
+                {t("Применить")}
               </button>
               <button
                 className="btn danger small"
@@ -482,11 +479,10 @@ export function EmbeddingsTab({
         <div className="row between">
           <div>
             <h3 className="card-title" style={{ marginBottom: 0 }}>
-              Проверка и сохранение
+              {t("Проверка и сохранение")}
             </h3>
             <p className="hint" style={{ marginBottom: 0 }}>
-              «Проверить» шлёт один пробный текст и показывает размерность — можно тестировать
-              до сохранения.
+              {t("«Проверить» шлёт один пробный текст и показывает размерность — можно тестировать до сохранения.")}
             </p>
           </div>
           <div className="row">
@@ -504,7 +500,7 @@ export function EmbeddingsTab({
               onClick={() => void saveSettings()}
               disabled={saving}
             >
-              Сохранить
+              {t("Сохранить")}
             </button>
           </div>
         </div>

@@ -210,7 +210,7 @@ export function SettingsTab({
             onChange={(e) => setManualBackupPath(e.target.value)}
           />
           <button className="btn small" title={t("Выбрать папку")} onClick={() => openBrowserAt("manualBackup", manualBackupPath)}>
-            Выбрать
+            {t("Выбрать")}
           </button>
           <button
             className="btn primary small"
@@ -267,7 +267,7 @@ export function SettingsTab({
             }}
           />
           <button className="btn small" title={t("Выбрать папку")} onClick={() => openBrowserAt("autoBackup", autoBackupPath)}>
-            Выбрать
+            {t("Выбрать")}
           </button>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
@@ -343,15 +343,14 @@ export function SettingsTab({
           </div>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
-          Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются —
-          при желании сделай «Полную пересборку» на вкладке «Индексация».
+          {t("Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются — при желании сделай «Полную пересборку» на вкладке «Индексация».")}
         </p>
       </div>
 
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            Чистка кэша OpenCodeRAG
+            {t("Чистка кэша OpenCodeRAG")}
           </h3>
           <span className="small muted">
             Сейчас:{" "}
@@ -363,9 +362,7 @@ export function SettingsTab({
           </span>
         </div>
         <p className="small muted" style={{ marginTop: 0 }}>
-          Эти папки удаляются при «Полной пересборке», если в предупреждении выбрать
-          «Пересобрать и удалить кэш». Нужно, чтобы opencode не отвечал по устаревшей
-          wiki-базе плагина OpenCodeRAG.
+          {t("Эти папки удаляются при «Полной пересборке», если в предупреждении выбрать «Пересобрать и удалить кэш». Нужно, чтобы opencode не отвечал по устаревшей wiki-базе плагина OpenCodeRAG.")}
         </p>
 
         {/* Верх: ввод вручную. Одна строка = один путь, как и раньше. */}
@@ -393,7 +390,7 @@ export function SettingsTab({
 
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <button className="btn small" title={t("Выбрать папку кэша в проводнике")} onClick={() => openBrowserAt("cleanup")}>
-            + Добавить папку
+            {t("+ Добавить папку")}
           </button>
           <button
             className="btn small"
@@ -443,18 +440,16 @@ export function SettingsTab({
 
         {/* Примеры: где кэш лежит по архитектуре OpenCodeRAG. */}
         <div className="hint" style={{ marginTop: 10, lineHeight: 1.7 }}>
-          Обычно кэш лежит внутри папки проекта, где запущен opencode:
+          {t("Обычно кэш лежит внутри папки проекта, где запущен opencode:")}
           <br />
           <span className="mono">{t("<папка проекта>\\.opencode\\wiki")}</span> и{" "}
           <span className="mono">{t("<папка проекта>\\.opencode\\rag_db")}</span>
           <br />
-          Примеры: <span className="mono">{t("C:\\Users\\<имя>\\Documents\\<проект>\\.opencode\\wiki")}</span>,{" "}
+          {t("Примеры:")} <span className="mono">{t("C:\\Users\\<имя>\\Documents\\<проект>\\.opencode\\wiki")}</span>,{" "}
           <span className="mono">{t("D:\\проекты\\<проект>\\.opencode\\rag_db")}</span>
           <br />
-          Точные пути видны в <span className="mono">opencode-rag.json</span> проекта:{" "}
-          <span className="mono">vectorStore.path</span> и папка wiki рядом. Глобальный конфиг
-          opencode (<span className="mono">{t("C:\\Users\\<имя>\\.config\\opencode")}</span>) удалять не
-          нужно.
+          {t("Точные пути видны в")} <span className="mono">opencode-rag.json</span> проекта:{" "}
+          <span className="mono">vectorStore.path</span> {t("и папка wiki рядом. Глобальный конфиг opencode (")}<span className="mono">{t("C:\\Users\\<имя>\\.config\\opencode")}</span>{t(") удалять не нужно.")}
         </div>
 
         {browserOpen && (
@@ -479,18 +474,18 @@ export function SettingsTab({
         {confirmRecreate ? (
           <div className="row">
             <span className="small" style={{ color: "var(--warn)" }}>
-              Векторы будут удалены безвозвратно. Точно?
+              {t("Векторы будут удалены безвозвратно. Точно?")}
             </span>
             <button className="btn danger small" title={t("Удалить все векторы и создать коллекцию заново")} onClick={() => void recreate()} disabled={saving}>
-              Да, пересоздать
+              {t("Да, пересоздать")}
             </button>
             <button className="btn small" title={t("Ничего не делать")} onClick={() => setConfirmRecreate(false)}>
-              Отмена
+              {t("Отмена")}
             </button>
           </div>
         ) : (
           <button className="btn danger small" title={t("Очистить коллекцию и манифест: нужна при смене модели эмбеддера")} onClick={() => setConfirmRecreate(true)}>
-            Пересоздать коллекцию
+            {t("Пересоздать коллекцию")}
           </button>
         )}
         {notice && (

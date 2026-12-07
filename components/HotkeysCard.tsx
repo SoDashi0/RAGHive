@@ -57,18 +57,18 @@ export function HotkeysCard({
     <div className="card">
       <div className="row between" style={{ marginBottom: 8 }}>
         <h3 className="card-title" style={{ marginBottom: 0 }}>
-          Горячие клавиши
+          {t("Горячие клавиши")}
         </h3>
         <button
           className="btn small"
           title={t("Вернуть комбинации по умолчанию")}
           onClick={() => onChange(defaultHotkeys())}
         >
-          Сбросить
+          {t("Сбросить")}
         </button>
       </div>
       <p className="hint" style={{ marginTop: 0 }}>
-        Нажми на комбинацию и введи новую. Esc — отмена. Одна комбинация = одно действие.
+        {t("Нажми на комбинацию и введи новую. Esc — отмена. Одна комбинация = одно действие.")}
       </p>
       {HOTKEY_ACTIONS.map((action) => (
         <div

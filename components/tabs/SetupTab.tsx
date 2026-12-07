@@ -111,11 +111,10 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         <div className="row between" style={{ flexWrap: "wrap" }}>
           <div style={{ paddingRight: 16 }}>
             <h3 className="card-title" style={{ marginBottom: 4 }}>
-              Начало
+              {t("Начало")}
             </h3>
             <p className="hint" style={{ margin: 0 }}>
-              Проверка окружения: что готово, а что надо доделать. Красное — без этого не
-              заработает, жёлтое — необязательно, зелёное с галочкой — готово.
+              {t("Проверка окружения: что готово, а что надо доделать. Красное — без этого не заработает, жёлтое — необязательно, зелёное с галочкой — готово.")}
             </p>
           </div>
           <div className="row">
@@ -128,7 +127,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 : "Проверяю…"}
             </span>
             <button className="btn small" title={t("Перепроверить всё окружение заново")} onClick={() => void refresh()} disabled={busy !== null}>
-              Обновить проверки
+              {t("Обновить проверки")}
             </button>
           </div>
         </div>
@@ -190,7 +189,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 </button>
               )}
               <div className="small muted" style={{ marginBottom: 2 }}>
-                Эмбед-модель на выбор:
+                {t("Эмбед-модель на выбор:")}
               </div>
               {MODEL_OPTIONS.map((m) => (
                 <label key={m.id} className="check-row">

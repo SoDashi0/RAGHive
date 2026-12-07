@@ -457,4 +457,135 @@ const EN: Record<string, string> = {
     "C:\\Users\\<name>\\Documents\\<project>\\.opencode\\wiki",
   "D:\\проекты\\<проект>\\.opencode\\rag_db": "D:\\projects\\<project>\\.opencode\\rag_db",
   "C:\\Users\\<имя>\\.config\\opencode": "C:\\Users\\<name>\\.config\\opencode",
+
+  // --- Вкладки: длинные пояснения и оставшиеся подписи ---
+  "Один режим за раз: включаешь один — второй выключается сам.":
+    "One mode at a time: enabling one turns the other off.",
+  "По изменениям файлов": "On file changes",
+  "Следит за папками-источниками и запускает индексацию после правок (с паузой).":
+    "Watches source folders and indexes after edits (with a pause).",
+  "По расписанию": "On a schedule",
+  "Проверяю…": "Checking…",
+  "Работает, пока запущено приложение (start.bat / npm start). Прогресс индексации виден на вкладке «Индексация».":
+    "Runs while the app is running (start.bat / npm start). Indexing progress is on the “Indexing” tab.",
+  "Чем больше пауза, тем реже индексация при массовой правке файлов.":
+    "The longer the pause, the rarer indexing during bulk edits.",
+  "Сменишь модель эмбеддингов — размерность векторов изменится, и коллекцию придётся пересоздать (кнопка в «Настройках»). Векторы разных моделей несравнимы между собой.":
+    "Changing the embedding model changes the vector dimension, so the collection must be recreated (button in “Settings”). Vectors from different models are not comparable.",
+  "Ключ хранится в data/config.json на твоей машине (в UI никогда не показывается целиком).":
+    "The key is stored in data/config.json on your machine (never shown in full in the UI).",
+  "Векторы считаются из sha256 текста: детерминированные, но БЕЗ смыслового поиска. Годится только чтобы проверить пайплайн (чанкование, Qdrant, поиск) без сервера и без ключа.":
+    "Vectors are derived from the text's sha256: deterministic, but WITHOUT semantic search. Only useful to test the pipeline (chunking, Qdrant, search) with no server and no key.",
+  "Наборы «сервер + модель» под своими подписями: даже с одним URL можно держать разные модели. Ключ API тут не хранится — он один общий у облачного провайдера.":
+    "“Server + model” presets with their own labels: even with one URL you can keep different models. The API key is not stored here — it is shared for the cloud provider.",
+  "Сохранить текущее": "Save current",
+  "Применить": "Apply",
+  "Проверка и сохранение": "Test and save",
+  "«Проверить» шлёт один пробный текст и показывает размерность — можно тестировать до сохранения.":
+    "“Test” sends one sample text and shows the dimension — you can try before saving.",
+  "Сохранить": "Save",
+  "Запуск": "Run",
+  "Инкрементально: только изменённые файлы.": "Incremental: only changed files.",
+  "Полная пересборка": "Full rebuild",
+  "Будут удалены": "Will be deleted",
+  "все векторы": "all vectors",
+  "Чистка кэша OpenCodeRAG выключена во вкладке «Настройки» — можно только пересобрать.":
+    "OpenCodeRAG cache cleanup is off in “Settings” — you can only rebuild.",
+  "Дополнительно можно удалить": "Optionally you can also delete",
+  "— это собственный индекс плагина OpenCodeRAG по файлам проекта. opencode может отвечать по нему даже после того, как база RAG пересобрана, — получаются «фантомные» знания. Где лежит кэш — смотри в «Настройках» перед нажатием.":
+    "— this is the OpenCodeRAG plugin's own index of project files. opencode may answer from it even after the RAG base is rebuilt, producing “phantom” knowledge. Where the cache lives is shown in “Settings”.",
+  "Если плагин OpenCodeRAG включён, он может собрать wiki заново при следующем запуске opencode — тогда чистку придётся повторить.":
+    "If the OpenCodeRAG plugin is enabled, it may rebuild the wiki on the next opencode start, so you would have to clean again.",
+  "Отмена": "Cancel",
+  "opencode сейчас запущен": "opencode is running",
+  "Найдено процессов:": "Processes found:",
+  ". opencode держит открытыми файлы кэша/wiki и может мешать корректной работе базы во время индексации. Закрой его вручную через диспетчер задач или разреши консоли закрыть самой.":
+    ". opencode keeps cache/wiki files open and may interfere with the base during indexing. Close it via Task Manager, or let the console close it.",
+  "после завершения индексации.": "after indexing finishes.",
+  "Закрыть opencode и продолжить": "Close opencode and continue",
+  "Продолжить, не закрывая": "Continue without closing",
+  "История индексаций": "Indexing history",
+  "Обновить": "Refresh",
+  "Журнал будет очищен. Точно?": "The journal will be cleared. Sure?",
+  "Да, очистить": "Yes, clear",
+  "Очистить": "Clear",
+  "0 в поле = без ограничения. Например: хранить 200 прогонов и удалять старше 30 дней.":
+    "0 = no limit. For example: keep 200 runs and delete anything older than 30 days.",
+  "Ошибок нет.": "No errors.",
+  "Файл истории:": "History file:",
+  "— обычный JSON, можно просто забрать файл.": "— plain JSON, you can just take the file.",
+  "файл сильно больше, зато база восстановится без пересчёта":
+    "a much bigger file, but the base restores without recomputing",
+  "Куда сохранить": "Where to save",
+  "Отпечаток модели не совпадает": "Model fingerprint mismatch",
+  "Коллекция создана под": "The collection was created for",
+  "Окружение не готово": "The environment is not ready",
+  "Последняя индексация": "Last indexing",
+  "Индексировать": "Index",
+  "Ещё не запускалась. Начни с вкладки «Папки», если база пустая.":
+    "Has not run yet. Start with the “Sources” tab if the base is empty.",
+  "База": "Database",
+  "Действуют и на эту вкладку, и на инструмент rag_search в opencode (MCP).":
+    "Applies to this tab and to the rag_search tool in opencode (MCP).",
+  "Умная отсечка": "Smart cutoff",
+  "Если лучший кусок явно сильнее остальных, слабые отбрасываются автоматически.":
+    "If the best chunk is clearly stronger, weak ones are dropped automatically.",
+  "Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и смешивает результаты. Выбери, что важнее: скорость или качество.":
+    "Plain search goes by meaning: it understands paraphrases but can miss an exact name or a rare word. Hybrid also searches exact words (BM25) and blends the results. Pick what matters more: speed or quality.",
+  "Как проверить, что работает:": "How to verify it works:",
+  "Точное имя или редкий термин: введи его одним словом и сравни «Выключен» и «B» — гибрид должен поднять куски с этим словом.":
+    "An exact name or rare term: type it as a single word and compare “Off” and “B” — hybrid should raise chunks containing it.",
+  "Перефраз: спроси своими словами, не используя слов из документов. Тут обычно выигрывает чистый смысл.":
+    "A paraphrase: ask in your own words without using the documents' words. Pure meaning usually wins here.",
+  "Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются — при желании сделай «Полную пересборку» на вкладке «Индексация».":
+    "Changes apply from the next indexing. Already uploaded chunks are not recomputed — do a “Full rebuild” on the “Indexing” tab if you want.",
+  "Чистка кэша OpenCodeRAG": "OpenCodeRAG cache cleanup",
+  "Эти папки удаляются при «Полной пересборке», если в предупреждении выбрать «Пересобрать и удалить кэш». Нужно, чтобы opencode не отвечал по устаревшей wiki-базе плагина OpenCodeRAG.":
+    "These folders are deleted on a “Full rebuild” if you choose “Rebuild and delete cache” in the warning. It keeps opencode from answering from the stale wiki base of the OpenCodeRAG plugin.",
+  "+ Добавить папку": "+ Add folder",
+  "Обычно кэш лежит внутри папки проекта, где запущен opencode:":
+    "The cache usually lives inside the project folder where opencode runs:",
+  "Примеры:": "Examples:",
+  "Точные пути видны в": "Exact paths are shown in",
+  "и папка wiki рядом. Глобальный конфиг opencode (":
+    "and the wiki folder next to it. The global opencode config (",
+  ") удалять не нужно.": ") does not need to be deleted.",
+  "Векторы будут удалены безвозвратно. Точно?": "Vectors will be deleted permanently. Sure?",
+  "Да, пересоздать": "Yes, recreate",
+  "Пересоздать коллекцию": "Recreate the collection",
+  "Проверка окружения: что готово, а что надо доделать. Красное — без этого не заработает, жёлтое — необязательно, зелёное с галочкой — готово.":
+    "Environment check: what is ready and what is left. Red — won't work without it, yellow — optional, green with a check — done.",
+  "Обновить проверки": "Refresh checks",
+  "Эмбед-модель на выбор:": "Embedding model to pick:",
+  "Папка индексируется целиком (с выбранными расширениями), отдельный файл — как есть. Повторная индексация обновляет только изменённые файлы.":
+    "A folder is indexed entirely (with the selected extensions); a single file as-is. Re-indexing updates only changed files.",
+  "Выбран один файл: расширения и исключения не применяются, он индексируется целиком.":
+    "A single file is selected: extensions and exclusions don't apply, it is indexed entirely.",
+  "Источников пока нет. Добавь папку или отдельный файл — например, свою лору.":
+    "No sources yet. Add a folder or a single file.",
+  "На уровень выше": "Up one level",
+  "Выбрать эту папку": "Choose this folder",
+  "Горячие клавиши": "Keyboard shortcuts",
+  "Сбросить": "Reset",
+  "Нажми на комбинацию и введи новую. Esc — отмена. Одна комбинация = одно действие.":
+    "Click a shortcut and press the new one. Esc cancels. One combination = one action.",
+  "Выбрать JSON-файлы…": "Choose JSON files…",
+  "можно несколько сразу": "several at once",
+  "Добавить": "Add",
+  "Модель векторов не совпадает": "Vector model mismatch",
+  "Подключённая модель:": "Connected model:",
+  ". Векторы разных моделей несравнимы — поиск по ним будет врать.":
+    ". Vectors from different models are not comparable — search will be wrong.",
+  "Перевекторизовать": "Recompute vectors",
+  "Загрузить как есть": "Upload as-is",
+  "Куда импортировать": "Where to import",
+  "Существующая коллекция (можно несколько)": "Existing collection (several allowed)",
+  "Недоступно: векторы в файле от другой модели. Перевекторизуй, чтобы класть в существующую коллекцию.":
+    "Unavailable: the file's vectors come from another model. Recompute them to use an existing collection.",
+  "Как записывать": "How to write",
+  "индексация будет знать, что эти файлы уже залиты":
+    "indexing will know these files are already uploaded",
+  "ИМПОРТ ЧАНКОВ": "IMPORTING CHUNKS",
+  "Отменено. Часть точек могла успеть записаться, манифест не обновлён.":
+    "Cancelled. Some points may have been written; the manifest was not updated.",
 };

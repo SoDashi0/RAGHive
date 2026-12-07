@@ -321,7 +321,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
       <div className="card">
         <h3 className="card-title">{t("Настройки выдачи")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
-          Действуют и на эту вкладку, и на инструмент rag_search в opencode (MCP).
+          {t("Действуют и на эту вкладку, и на инструмент rag_search в opencode (MCP).")}
         </p>
 
         <SliderRow
@@ -357,10 +357,10 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         <div className="row between" style={{ marginTop: 4 }}>
           <div style={{ paddingRight: 16 }}>
             <div className="small" style={{ fontWeight: 600 }} title={t("Отбрасывает куски, заметно слабее лучшего результата")}>
-              Умная отсечка
+              {t("Умная отсечка")}
             </div>
             <div className="hint">
-              Если лучший кусок явно сильнее остальных, слабые отбрасываются автоматически.
+              {t("Если лучший кусок явно сильнее остальных, слабые отбрасываются автоматически.")}
             </div>
           </div>
           <button
@@ -418,9 +418,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
       <div className="card">
         <h3 className="card-title">{t("Гибридный поиск")}</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
-          Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо
-          точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и
-          смешивает результаты. Выбери, что важнее: скорость или качество.
+          {t("Обычный поиск идёт «по смыслу»: он понимает перефраз, но может промахнуться мимо точного имени или редкого слова. Гибрид дополнительно ищет по точным словам (BM25) и смешивает результаты. Выбери, что важнее: скорость или качество.")}
         </p>
 
         {(
@@ -467,16 +465,14 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         )}
 
         <div className="hint" style={{ marginTop: 6 }}>
-          Как проверить, что работает:
+          {t("Как проверить, что работает:")}
         </div>
         <ol className="muted small" style={{ margin: 0, paddingLeft: 20, lineHeight: 1.8 }}>
           <li>
-            Точное имя или редкий термин: введи его одним словом и сравни «Выключен» и «B» —
-            гибрид должен поднять куски с этим словом.
+            {t("Точное имя или редкий термин: введи его одним словом и сравни «Выключен» и «B» — гибрид должен поднять куски с этим словом.")}
           </li>
           <li>
-            Перефраз: спроси своими словами, не используя слов из документов. Тут обычно
-            выигрывает чистый смысл.
+            {t("Перефраз: спроси своими словами, не используя слов из документов. Тут обычно выигрывает чистый смысл.")}
           </li>
           <li>{t("Числа и аббревиатуры (даты, артикулы, сокращения) — родная стихия поиска по словам.")}</li>
         </ol>
@@ -505,7 +501,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
                 {opened.indexedAt ? `проиндексировано: ${opened.indexedAt}` : ""}
               </span>
               <button className="btn small" title={t("Закрыть")} onClick={() => setOpenIndex(null)}>
-                Закрыть
+                {t("Закрыть")}
               </button>
             </div>
           </div>

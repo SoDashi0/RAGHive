@@ -205,10 +205,10 @@ export function ImportModal({
               title={t("Открыть выбор JSON-файлов (можно несколько)")}
               onClick={() => fileInput.current?.click()}
             >
-              Выбрать JSON-файлы…
+              {t("Выбрать JSON-файлы…")}
             </button>
             <span className="hint" style={{ margin: 0 }}>
-              можно несколько сразу
+              {t("можно несколько сразу")}
             </span>
           </div>
 
@@ -254,7 +254,7 @@ export function ImportModal({
                 setAnalysis(null);
               }}
             >
-              Добавить
+              {t("Добавить")}
             </button>
           </div>
           {paths.map((p) => (
@@ -311,12 +311,11 @@ export function ImportModal({
               style={{ borderColor: "rgba(251,191,36,.45)", marginTop: 12, marginBottom: 0 }}
             >
               <h3 className="card-title" style={{ color: "var(--warn)", marginBottom: 6 }}>
-                Модель векторов не совпадает
+                {t("Модель векторов не совпадает")}
               </h3>
               <p className="small muted" style={{ marginTop: 0 }}>
-                Подключённая модель: <b>{modelLabel}</b>. В файле:{" "}
-                <b>{mismatchFiles.map((f) => f.model ?? "неизвестна").join(", ")}</b>. Векторы
-                разных моделей несравнимы — поиск по ним будет врать.
+                {t("Подключённая модель:")} <b>{modelLabel}</b>. В файле:{" "}
+                <b>{mismatchFiles.map((f) => f.model ?? "неизвестна").join(", ")}</b>{t(". Векторы разных моделей несравнимы — поиск по ним будет врать.")}
               </p>
               <div className="row" style={{ flexWrap: "wrap" }}>
                 <button
@@ -324,17 +323,17 @@ export function ImportModal({
                   title={t("Пересчитать векторы текущим эмбеддером")}
                   onClick={() => setPolicy("revectorize")}
                 >
-                  Перевекторизовать
+                  {t("Перевекторизовать")}
                 </button>
                 <button
                   className="btn small"
                   title={t("Залить векторы из файла как есть (поиск может врать)")}
                   onClick={() => setPolicy("as-is")}
                 >
-                  Загрузить как есть
+                  {t("Загрузить как есть")}
                 </button>
                 <button className="btn small" title={t("Не импортировать")} onClick={onClose}>
-                  Отмена
+                  {t("Отмена")}
                 </button>
               </div>
             </div>
@@ -344,7 +343,7 @@ export function ImportModal({
           {analysis && policyResolved && (
             <>
               <h3 className="card-title" style={{ marginTop: 16 }}>
-                Куда импортировать
+                {t("Куда импортировать")}
               </h3>
               <label className="check-row">
                 <input
@@ -377,13 +376,12 @@ export function ImportModal({
                   onChange={() => setTargetMode("existing")}
                 />
                 <span style={{ opacity: existingAllowed ? 1 : 0.5 }}>
-                  Существующая коллекция (можно несколько)
+                  {t("Существующая коллекция (можно несколько)")}
                 </span>
               </label>
               {!existingAllowed && (
                 <p className="hint" style={{ marginTop: 0 }}>
-                  Недоступно: векторы в файле от другой модели. Перевекторизуй, чтобы класть в
-                  существующую коллекцию.
+                  {t("Недоступно: векторы в файле от другой модели. Перевекторизуй, чтобы класть в существующую коллекцию.")}
                 </p>
               )}
               {effectiveTarget === "existing" && (
@@ -418,7 +416,7 @@ export function ImportModal({
               )}
 
               <h3 className="card-title" style={{ marginTop: 16 }}>
-                Как записывать
+                {t("Как записывать")}
               </h3>
               <label className="check-row">
                 <input
@@ -463,7 +461,7 @@ export function ImportModal({
                 />
                 <span>{t("Обновить манифест")}</span>
                 <span className="muted small">
-                  индексация будет знать, что эти файлы уже залиты
+                  {t("индексация будет знать, что эти файлы уже залиты")}
                 </span>
               </label>
 
@@ -490,7 +488,7 @@ export function ImportModal({
         <div className="modal-foot">
           <span className="crumb">{t("Формат: raghive-chunks v1 или старый chunks.json")}</span>
           <button className="btn small" title={t("Закрыть окно (импорт продолжится в фоне)")} onClick={onClose} disabled={running}>
-            Закрыть
+            {t("Закрыть")}
           </button>
         </div>
       </div>

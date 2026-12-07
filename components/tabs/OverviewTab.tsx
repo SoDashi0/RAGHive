@@ -57,10 +57,10 @@ export function OverviewTab({
       {meta && collection?.dim && meta.dim !== collection.dim && (
         <div className="card" style={{ borderColor: "rgba(251,191,36,.4)" }}>
           <div className="card-title" style={{ color: "var(--warn)" }}>
-            Отпечаток модели не совпадает
+            {t("Отпечаток модели не совпадает")}
           </div>
           <p className="muted small" style={{ marginTop: 0 }}>
-            Коллекция создана под <b>{meta.provider}/{meta.model}</b> (dim={meta.dim}), а текущий
+            {t("Коллекция создана под")} <b>{meta.provider}/{meta.model}</b> (dim={meta.dim}), а текущий
             эмбеддер даёт dim={collection.dim}. Поиск будет врать. Пересоздай коллекцию в
             «Настройках» и запусти полную индексацию.
           </p>
@@ -71,7 +71,7 @@ export function OverviewTab({
       {health && (!health.qdrant.ok || health.embedding.ok === false) && (
         <div className="card" style={{ borderColor: "rgba(248,113,113,.4)" }}>
           <div className="card-title" style={{ color: "var(--err)" }}>
-            Окружение не готово
+            {t("Окружение не готово")}
           </div>
           <ul className="muted small" style={{ margin: 0, paddingLeft: 18 }}>
             {!health.qdrant.ok && (
@@ -88,14 +88,14 @@ export function OverviewTab({
       <div className="card">
         <div className="row between">
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            Последняя индексация
+            {t("Последняя индексация")}
           </h3>
           <div className="row">
             <button className="btn small" title={t("Перечитать состояние базы и конфиг")} onClick={reload}>
-              Обновить
+              {t("Обновить")}
             </button>
             <button className="btn primary small" title={t("Перейти к запуску индексации")} onClick={() => onGo("indexing")}>
-              Индексировать
+              {t("Индексировать")}
             </button>
           </div>
         </div>
@@ -112,7 +112,7 @@ export function OverviewTab({
           </p>
         ) : (
           <p className="muted small" style={{ marginBottom: 0 }}>
-            Ещё не запускалась. Начни с вкладки «Папки», если база пустая.
+            {t("Ещё не запускалась. Начни с вкладки «Папки», если база пустая.")}
           </p>
         )}
       </div>
@@ -121,7 +121,7 @@ export function OverviewTab({
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            База
+            {t("База")}
           </h3>
           <button
             className="btn small"

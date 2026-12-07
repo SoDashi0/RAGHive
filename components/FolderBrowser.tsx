@@ -63,7 +63,7 @@ export function FolderBrowser({
         <div className="modal-body">
           {loading && (
             <div className="empty">
-              <span className="spinner" /> Загрузка…
+              <span className="spinner" /> {t("Загрузка…")}
             </div>
           )}
           {error && <div className="empty" style={{ color: "var(--err)" }}>{error}</div>}
@@ -82,7 +82,7 @@ export function FolderBrowser({
               {/* Вверх на уровень */}
               {current.parent !== null && (
                 <button className="dir-row" onClick={() => void open(current.parent)}>
-                  <span className="icon">↑</span> На уровень выше
+                  <span className="icon">↑</span> {t("На уровень выше")}
                 </button>
               )}
               {/* Папки внутри */}
@@ -101,14 +101,14 @@ export function FolderBrowser({
           <span className="crumb">{current?.path || "Корень"}</span>
           <span className="row">
             <button className="btn small" onClick={onClose}>
-              Отмена
+              {t("Отмена")}
             </button>
             <button
               className="btn primary small"
               disabled={!current?.path}
               onClick={() => current && onPick(current.path)}
             >
-              Выбрать эту папку
+              {t("Выбрать эту папку")}
             </button>
           </span>
         </div>

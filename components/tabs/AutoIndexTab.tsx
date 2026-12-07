@@ -108,16 +108,16 @@ export function AutoIndexTab({
       <div className="card">
         <h3 className="card-title">{t("Режим автоиндексации")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
-          Один режим за раз: включаешь один — второй выключается сам.
+          {t("Один режим за раз: включаешь один — второй выключается сам.")}
         </p>
 
         <div className="row between" style={{ marginBottom: 16 }}>
           <div style={{ paddingRight: 16 }}>
             <div className="small" style={{ fontWeight: 600 }}>
-              По изменениям файлов
+              {t("По изменениям файлов")}
             </div>
             <div className="hint">
-              Следит за папками-источниками и запускает индексацию после правок (с паузой).
+              {t("Следит за папками-источниками и запускает индексацию после правок (с паузой).")}
             </div>
           </div>
           <button
@@ -133,7 +133,7 @@ export function AutoIndexTab({
         <div className="row between">
           <div style={{ paddingRight: 16 }}>
             <div className="small" style={{ fontWeight: 600 }}>
-              По расписанию
+              {t("По расписанию")}
             </div>
             <div className="hint">{t("Индексирует через равные промежутки времени.")}</div>
           </div>
@@ -228,12 +228,11 @@ export function AutoIndexTab({
           </>
         ) : (
           <p className="hint" style={{ margin: 0 }}>
-            Проверяю…
+            {t("Проверяю…")}
           </p>
         )}
         <p className="hint" style={{ marginBottom: 0 }}>
-          Работает, пока запущено приложение (start.bat / npm start). Прогресс индексации
-          виден на вкладке «Индексация».
+          {t("Работает, пока запущено приложение (start.bat / npm start). Прогресс индексации виден на вкладке «Индексация».")}
         </p>
       </div>
 
@@ -257,7 +256,7 @@ export function AutoIndexTab({
               }}
             />
             <div className="hint">
-              Чем больше пауза, тем реже индексация при массовой правке файлов.
+              {t("Чем больше пауза, тем реже индексация при массовой правке файлов.")}
             </div>
           </div>
         </div>

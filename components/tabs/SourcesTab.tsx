@@ -138,8 +138,7 @@ export function SourcesTab({
           </div>
         </div>
         <p className="hint" style={{ marginBottom: 0 }}>
-          Папка индексируется целиком (с выбранными расширениями), отдельный файл — как есть.
-          Повторная индексация обновляет только изменённые файлы.
+          {t("Папка индексируется целиком (с выбранными расширениями), отдельный файл — как есть. Повторная индексация обновляет только изменённые файлы.")}
         </p>
       </div>
 
@@ -168,7 +167,7 @@ export function SourcesTab({
 
             {kind === "file" ? (
               <p className="hint" style={{ marginBottom: 0 }}>
-                Выбран один файл: расширения и исключения не применяются, он индексируется целиком.
+                {t("Выбран один файл: расширения и исключения не применяются, он индексируется целиком.")}
               </p>
             ) : (
               <div className="grid-2">
@@ -210,7 +209,7 @@ export function SourcesTab({
                     }}
                     onBlur={() => void saveSources(config.sources)}
                   />
-                  <div className="hint">Например: node_modules, .git, tmp</div>
+                  <div className="hint">{t("Например: node_modules, .git, tmp")}</div>
                 </div>
               </div>
             )}
@@ -242,7 +241,7 @@ export function SourcesTab({
 
       {config.sources.length === 0 && (
         <div className="empty">
-          Источников пока нет. Добавь папку или отдельный файл — например, свою лору.
+          {t("Источников пока нет. Добавь папку или отдельный файл — например, свою лору.")}
         </div>
       )}
     </div>

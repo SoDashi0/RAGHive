@@ -286,10 +286,10 @@ export function IndexingTab({
         <div className="row between">
           <div>
             <h3 className="card-title" style={{ marginBottom: 0 }}>
-              Запуск
+              {t("Запуск")}
             </h3>
             <p className="hint" style={{ marginBottom: 0 }}>
-              Инкрементально: только изменённые файлы.
+              {t("Инкрементально: только изменённые файлы.")}
             </p>
           </div>
           {/* Кнопки при нехватке ширины переносятся вниз, а не уходят под лог. */}
@@ -319,7 +319,7 @@ export function IndexingTab({
                   onClick={() => setConfirmFull((v) => !v)}
                   disabled={busy !== null}
                 >
-                  Полная пересборка
+                  {t("Полная пересборка")}
                 </button>
                 <button
                   className="btn icon-btn"
@@ -362,10 +362,10 @@ export function IndexingTab({
       {confirmFull && !running && (
         <div className="card" style={{ borderColor: "rgba(248,113,113,.45)" }}>
           <h3 className="card-title" style={{ color: "var(--err)" }}>
-            Полная пересборка
+            {t("Полная пересборка")}
           </h3>
           <p className="small muted" style={{ marginTop: 0 }}>
-            Будут удалены <b style={{ color: "var(--text)" }}>все векторы</b> коллекции «
+            {t("Будут удалены")} <b style={{ color: "var(--text)" }}>{t("все векторы")}</b> коллекции «
             {collection?.collection ?? "…"}»{collection?.exists ? ` (${collection.pointsCount ?? 0} точек)` : ""} и
             манифест индексации. Потом все файлы проиндексируются заново — это может занять время.
           </p>
@@ -380,7 +380,7 @@ export function IndexingTab({
           )}
           {cleanup && !cleanup.enabled && (
             <p className="hint">
-              Чистка кэша OpenCodeRAG выключена во вкладке «Настройки» — можно только пересобрать.
+              {t("Чистка кэша OpenCodeRAG выключена во вкладке «Настройки» — можно только пересобрать.")}
             </p>
           )}
           {panelNotice && (
@@ -391,14 +391,10 @@ export function IndexingTab({
           {cleanup?.enabled && (
             <>
               <p className="small muted">
-                Дополнительно можно удалить <b style={{ color: "var(--text)" }}>{t("кэш OpenCodeRAG")}</b> —
-                это собственный индекс плагина OpenCodeRAG по файлам проекта. opencode может
-                отвечать по нему даже после того, как база RAG пересобрана, — получаются
-                «фантомные» знания. Где лежит кэш — смотри в «Настройках» перед нажатием.
+                {t("Дополнительно можно удалить")} <b style={{ color: "var(--text)" }}>{t("кэш OpenCodeRAG")}</b> {t("— это собственный индекс плагина OpenCodeRAG по файлам проекта. opencode может отвечать по нему даже после того, как база RAG пересобрана, — получаются «фантомные» знания. Где лежит кэш — смотри в «Настройках» перед нажатием.")}
               </p>
               <p className="hint">
-                Если плагин OpenCodeRAG включён, он может собрать wiki заново при следующем
-                запуске opencode — тогда чистку придётся повторить.
+                {t("Если плагин OpenCodeRAG включён, он может собрать wiki заново при следующем запуске opencode — тогда чистку придётся повторить.")}
               </p>
             </>
           )}
@@ -426,7 +422,7 @@ export function IndexingTab({
               onClick={() => setConfirmFull(false)}
               disabled={busy !== null}
             >
-              Отмена
+              {t("Отмена")}
             </button>
           </div>
         </div>
@@ -436,18 +432,14 @@ export function IndexingTab({
       {openCodeWarning && !running && (
         <div className="card" style={{ borderColor: "rgba(251,191,36,.45)" }}>
           <h3 className="card-title" style={{ color: "var(--warn)" }}>
-            opencode сейчас запущен
+            {t("opencode сейчас запущен")}
           </h3>
           <p className="small muted" style={{ marginTop: 0 }}>
-            Найдено процессов: <b>{openCodeWarning.processes.length}</b>. opencode держит
-            открытыми файлы кэша/wiki и может мешать корректной работе базы во время
-            индексации. Закрой его вручную через диспетчер задач или разреши консоли
-            закрыть самой.
+            {t("Найдено процессов:")} <b>{openCodeWarning.processes.length}</b>{t(". opencode держит открытыми файлы кэша/wiki и может мешать корректной работе базы во время индексации. Закрой его вручную через диспетчер задач или разреши консоли закрыть самой.")}
           </p>
           <p className="small muted">
             Если закрыть сейчас,{" "}
-            <b style={{ color: "var(--gold-2)" }}>{t("opencode откроется автоматически")}</b> после
-            завершения индексации.
+            <b style={{ color: "var(--gold-2)" }}>{t("opencode откроется автоматически")}</b> {t("после завершения индексации.")}
           </p>
           <div className="row" style={{ flexWrap: "wrap" }}>
             <button
@@ -462,7 +454,7 @@ export function IndexingTab({
               }
               disabled={busy !== null}
             >
-              Закрыть opencode и продолжить
+              {t("Закрыть opencode и продолжить")}
             </button>
             <button
               className="btn"
@@ -476,7 +468,7 @@ export function IndexingTab({
               }
               disabled={busy !== null}
             >
-              Продолжить, не закрывая
+              {t("Продолжить, не закрывая")}
             </button>
             <button
               className="btn small"
@@ -484,7 +476,7 @@ export function IndexingTab({
               onClick={() => setOpenCodeWarning(null)}
               disabled={busy !== null}
             >
-              Отмена
+              {t("Отмена")}
             </button>
           </div>
         </div>
@@ -565,16 +557,16 @@ export function IndexingTab({
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
-            История индексаций
+            {t("История индексаций")}
           </h3>
           <div className="row">
             <button className="btn small" onClick={() => void refreshHistory()}>
-              Обновить
+              {t("Обновить")}
             </button>
             {confirmClear ? (
               <>
                 <span className="small" style={{ color: "var(--warn)" }}>
-                  Журнал будет очищен. Точно?
+                  {t("Журнал будет очищен. Точно?")}
                 </span>
                 <button
                   className="btn danger small"
@@ -589,15 +581,15 @@ export function IndexingTab({
                     }
                   }}
                 >
-                  Да, очистить
+                  {t("Да, очистить")}
                 </button>
                 <button className="btn small" title={t("Не очищать журнал")} onClick={() => setConfirmClear(false)}>
-                  Отмена
+                  {t("Отмена")}
                 </button>
               </>
             ) : (
               <button className="btn small" title={t("Удалить весь журнал прогонов")} onClick={() => setConfirmClear(true)}>
-                Очистить
+                {t("Очистить")}
               </button>
             )}
           </div>
@@ -647,7 +639,7 @@ export function IndexingTab({
           </div>
         </div>
         <p className="hint" style={{ marginTop: 0 }}>
-          0 в поле = без ограничения. Например: хранить 200 прогонов и удалять старше 30 дней.
+          {t("0 в поле = без ограничения. Например: хранить 200 прогонов и удалять старше 30 дней.")}
         </p>
 
         {history && history.entries.length > 0 ? (
@@ -759,7 +751,7 @@ export function IndexingTab({
                           )}
                           {e.errors.length === 0 && !e.fatalError && (
                             <div className="small" style={{ color: "var(--ok)", marginTop: 6 }}>
-                              Ошибок нет.
+                              {t("Ошибок нет.")}
                             </div>
                           )}
                           {e.errors.map((err, i) => (
@@ -786,8 +778,7 @@ export function IndexingTab({
         )}
 
         <p className="hint" style={{ marginBottom: 0, marginTop: 10 }}>
-          Файл истории: <span className="mono">{history?.path ?? "data\\history.json"}</span> —
-          обычный JSON, можно просто забрать файл.
+          {t("Файл истории:")} <span className="mono">{history?.path ?? "data\\history.json"}</span> {t("— обычный JSON, можно просто забрать файл.")}
         </p>
       </div>
 
@@ -845,12 +836,12 @@ export function IndexingTab({
                 />
                 <span>{t("включить векторы")}</span>
                 <span className="muted small">
-                  файл сильно больше, зато база восстановится без пересчёта
+                  {t("файл сильно больше, зато база восстановится без пересчёта")}
                 </span>
               </label>
 
               <h3 className="card-title" style={{ marginTop: 16 }}>
-                Куда сохранить
+                {t("Куда сохранить")}
               </h3>
               <label className="check-row" title={t("Сохранить в папку загрузок (путь определяется сам)")}>
                 <input
@@ -881,7 +872,7 @@ export function IndexingTab({
                     placeholder={t("папка не выбрана")}
                   />
                   <button className="btn small" title={t("Выбрать папку")} onClick={() => setBrowserTarget("custom")}>
-                    Выбрать
+                    {t("Выбрать")}
                   </button>
                 </div>
               )}
@@ -904,7 +895,7 @@ export function IndexingTab({
                     placeholder="D:\backup\rag"
                   />
                   <button className="btn small" title={t("Выбрать папку")} onClick={() => setBrowserTarget("path")}>
-                    Выбрать
+                    {t("Выбрать")}
                   </button>
                 </div>
               )}
@@ -950,7 +941,7 @@ export function IndexingTab({
                 {exportResult?.destinationDir ?? "Формат: JSON (raghive-chunks v1)"}
               </span>
               <button className="btn small" onClick={() => setExportOpen(false)} disabled={exporting}>
-                Закрыть
+                {t("Закрыть")}
               </button>
             </div>
           </div>

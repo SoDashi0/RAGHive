@@ -90,7 +90,7 @@ export function ImportProgress() {
     <div className="import-float">
       <div className="row between" style={{ marginBottom: 8 }}>
         <b className="small" style={{ color: "var(--gold-2)", letterSpacing: "0.06em" }}>
-          ИМПОРТ ЧАНКОВ
+          {t("ИМПОРТ ЧАНКОВ")}
         </b>
         {!active && (
           <button
@@ -140,7 +140,7 @@ export function ImportProgress() {
             disabled={busy}
             onClick={() => void control("cancel")}
           >
-            Отмена
+            {t("Отмена")}
           </button>
         </div>
       )}
@@ -166,7 +166,7 @@ export function ImportProgress() {
       )}
       {state.status === "cancelled" && (
         <div className="small" style={{ color: "var(--warn)" }}>
-          Отменено. Часть точек могла успеть записаться, манифест не обновлён.
+          {t("Отменено. Часть точек могла успеть записаться, манифест не обновлён.")}
         </div>
       )}
     </div>
