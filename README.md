@@ -145,6 +145,7 @@ The base state at a glance:
 - the last indexing summary;
 - the "Database" card: source count, active collection, files in the last run and a button to the Qdrant web panel;
 - **keyboard shortcuts**: assign your own combinations or reset them.
+- the “Collections” card: AI access toggles (opencode only) for every Qdrant collection and deletion of “our” collections only (for older ones “ours” is estimated from the data structure).
 
 ### Sources
 The list of **sources** — folders or individual files whose contents go into the base:
@@ -534,6 +535,7 @@ docker run -d --name qdrant -p 6333:6333 -v qdrant_data:/qdrant/storage qdrant/q
 - итог последней индексации;
 - карточка «База»: число источников, активная коллекция, файлов в последнем прогоне и кнопка в веб-панель Qdrant;
 - настройка **горячих клавиш**: назначить свои комбинации или сбросить.
+- карточка «Коллекции»: тумблеры доступа ИИ (действует только на opencode) к каждой коллекции Qdrant и удаление только «своих» коллекций (для старых «наша» определяется приблизительно по структуре данных).
 
 #### Источники
 Список **источников** — папок или отдельных файлов, содержимое которых попадает в базу:

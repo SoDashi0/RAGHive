@@ -213,6 +213,16 @@ export class QdrantClient {
     }
   }
 
+  /** Одна точка коллекции (нужна, чтобы понять, чья это коллекция). */
+  async samplePoint(name: string): Promise<QdrantRawPoint | null> {
+    const data = await this.request<any>(
+      "POST",
+      `/collections/${encodeURIComponent(name)}/points/scroll`,
+      { limit: 1, with_payload: true, with_vector: false },
+    );
+    return data?.result?.points?.[0] ?? null;
+  }
+
   /** Имена всех коллекций Qdrant (нужно окну экспорта). */
   async listCollections(): Promise<string[]> {
     const data = await this.request<any>("GET", "/collections");

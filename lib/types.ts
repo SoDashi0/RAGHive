@@ -239,6 +239,14 @@ export interface AppConfig {
   exportSettings: ExportSettings;
   /** Авто-бэкап файла настроек. */
   backup: BackupSettings;
+  /**
+   * Доступ ИИ (opencode) к коллекциям Qdrant.
+   * Пустой список = все коллекции доступны.
+   */
+  collectionAccess: {
+    /** Имена коллекций, закрытых для ИИ. Это НЕ удаление. */
+    disabled: string[];
+  };
 }
 
 /** Одна порция текста, готовая к эмбеддингу и загрузке в Qdrant. */

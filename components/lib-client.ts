@@ -200,7 +200,19 @@ export interface HistoryResponse {
 
 /** Ответ GET /api/collections (список коллекций Qdrant для экспорта). */
 export interface CollectionsResponse {
-  collections: { name: string; pointsCount: number; dim?: number }[];
+  collections: {
+    name: string;
+    pointsCount: number;
+    dim?: number;
+    /** Это коллекция из конфига (в неё пишет индексация). */
+    active?: boolean;
+    /** Доступ ИИ (opencode) к коллекции; это не удаление. */
+    enabledForAi?: boolean;
+    /** Можно ли удалить: только «наши» коллекции. */
+    deletable?: boolean;
+    /** true = «наша» определена ПРИБЛИЗИТЕЛЬНО по структуре payload. */
+    guessed?: boolean;
+  }[];
 }
 
 /** Ответ GET /api/export (путь загрузок + запомненный выбор). */

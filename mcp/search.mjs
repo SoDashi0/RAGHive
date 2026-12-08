@@ -110,7 +110,7 @@ server.tool(
       };
     }
 
-    const params = new URLSearchParams({ q: query, limit: String(b.allowed) });
+    const params = new URLSearchParams({ q: query, limit: String(b.allowed), agent: "1" });
     if (source) params.set("source", source);
     const data = await callApi(`/api/search?${params.toString()}`);
     // Потраченное списываем с бюджета серии.

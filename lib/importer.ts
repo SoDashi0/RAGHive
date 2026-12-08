@@ -19,6 +19,7 @@
 // =============================================================================
 
 import crypto from "crypto";
+import { registerCollection } from "./collection-registry";
 import { t } from "./i18n";
 import path from "path";
 import { Embedder } from "./embeddings";
@@ -367,6 +368,7 @@ export async function runImport(args: {
           if (!readyCollections.has(target)) {
             await qdrant.createCollection(target, collectionDims.get(target) ?? 0);
             readyCollections.add(target);
+            await registerCollection(target, "import");
           }
           const batch = points.slice(i, i + 128);
           await qdrant.upsertPoints(target, batch);

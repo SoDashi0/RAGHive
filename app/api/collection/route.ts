@@ -13,6 +13,7 @@ import { QdrantClient } from "@/lib/qdrant";
 import { loadCollectionMeta, saveCollectionMeta, clearCollectionMeta } from "@/lib/collection-meta";
 import { getEmbedder, resolveDim } from "@/lib/embeddings";
 import { resetManifest } from "@/lib/manifest";
+import { registerCollection } from "@/lib/collection-registry";
 
 export const dynamic = "force-dynamic";
 
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
 
     await qdrant.deleteCollection(config.qdrant.collection);
     await qdrant.createCollection(config.qdrant.collection, dim);
+    await registerCollection(config.qdrant.collection, "recreate");
     await resetManifest();
     await saveCollectionMeta({
       provider: embedder.providerId as never,

@@ -10,6 +10,7 @@
 // =============================================================================
 
 import { promises as fs } from "fs";
+import { registerCollection } from "./collection-registry";
 import { t } from "./i18n";
 import path from "path";
 import { AppConfig, Chunk, FoundFile, IndexReport } from "./types";
@@ -154,6 +155,7 @@ export async function runIndexing(
   if (!info.exists) {
     cb.onLog(t("Коллекции «{name}» нет — создаю под dim={dim}", { name: config.qdrant.collection, dim }));
     await qdrant.createCollection(config.qdrant.collection, dim);
+    await registerCollection(config.qdrant.collection, "index");
   } else if (info.dim !== dim) {
     // Это бывший «fingerprint mismatch» — теперь честное сообщение вместо загадки.
     throw new Error(

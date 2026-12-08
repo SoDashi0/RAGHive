@@ -8,8 +8,17 @@
 
 import { t } from "@/lib/i18n";
 
-import { CollectionResponse, ConfigResponse, HealthResponse, StatusResponse } from "../lib-client";
+import { useEffect, useState } from "react";
+import {
+  CollectionResponse,
+  CollectionsResponse,
+  ConfigResponse,
+  HealthResponse,
+  StatusResponse,
+  fetchJson,
+} from "../lib-client";
 import { HotkeysCard } from "../HotkeysCard";
+import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
 export function OverviewTab({
   health,
@@ -32,6 +41,86 @@ export function OverviewTab({
 }) {
   const meta = collection?.meta;
   const lastReport = status?.report;
+
+  // --- Коллекции: доступ ИИ (opencode) и удаление «своих» ---
+  const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
+  /** Состояние доступа на момент открытия: если вернуть как было — кнопка пропадает. */
+  const [initialAccess, setInitialAccess] = useState<Record<string, boolean> | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
+  const [collBusy, setCollBusy] = useState(false);
+  const [collError, setCollError] = useState<string | null>(null);
+
+  async function refreshCollections() {
+    try {
+      const res = await fetchJson<CollectionsResponse>("/api/collections");
+      setCollections(res.collections);
+      setInitialAccess(
+        (prev) =>
+          prev ?? Object.fromEntries(res.collections.map((c) => [c.name, Boolean(c.enabledForAi)])),
+      );
+    } catch (err) {
+      setCollError((err as Error).message);
+    }
+  }
+
+  useEffect(() => {
+    void refreshCollections();
+  }, []);
+
+  /** Включить/выключить доступ ИИ к коллекции (не удаление). */
+  async function toggleCollection(name: string, enabled: boolean) {
+    setCollBusy(true);
+    setCollError(null);
+    try {
+      await fetchJson("/api/collections", {
+        method: "POST",
+        body: JSON.stringify({ action: "toggle", name, enabled }),
+      });
+      await refreshCollections();
+    } catch (err) {
+      setCollError((err as Error).message);
+    } finally {
+      setCollBusy(false);
+    }
+  }
+
+  /** Удалить коллекцию из Qdrant (только «свою»). */
+  async function deleteCollection(name: string) {
+    setCollBusy(true);
+    setCollError(null);
+    try {
+      await fetchJson("/api/collections", {
+        method: "POST",
+        body: JSON.stringify({ action: "delete", name }),
+      });
+      setConfirmDelete(null);
+      await refreshCollections();
+    } catch (err) {
+      setCollError((err as Error).message);
+    } finally {
+      setCollBusy(false);
+    }
+  }
+
+  /** Перезапустить opencode после смены доступов. */
+  async function restartOpencode() {
+    await fetchJson("/api/opencode-process", {
+      method: "POST",
+      body: JSON.stringify({ action: "restart" }),
+    });
+    // Перезапустили: считаем текущие доступы применёнными, кнопка пропадает.
+    setInitialAccess(
+      collections
+        ? Object.fromEntries(collections.map((c) => [c.name, Boolean(c.enabledForAi)]))
+        : null,
+    );
+  }
+
+  /** Есть ли несохранённые изменения доступов. */
+  const accessChanged =
+    collections !== null &&
+    initialAccess !== null &&
+    collections.some((c) => Boolean(c.enabledForAi) !== initialAccess[c.name]);
 
   return (
     <div>
@@ -172,6 +261,102 @@ export function OverviewTab({
             <div className="stat-label">{t("файлов в последнем прогоне")}</div>
           </div>
         </div>
+      </div>
+
+      {/* --- Коллекции: доступ ИИ и удаление «своих» --- */}
+      <div className="card">
+        <div className="row between" style={{ marginBottom: 8 }}>
+          <h3 className="card-title" style={{ marginBottom: 0 }}>
+            {t("Коллекции")}
+          </h3>
+          <RestartOpencodeButton show={accessChanged} onRestart={restartOpencode} />
+        </div>
+        <p className="hint" style={{ marginTop: 0 }}>
+          {t(
+            "Доступ для ИИ действует ТОЛЬКО на opencode: выключенную коллекцию агент искать не сможет. Это не удаление. Удалить можно только коллекции, созданные RAGHive или импортированные через неё; для старых коллекций это определяется ПРИБЛИЗИТЕЛЬНО по структуре данных.",
+          )}
+        </p>
+        {collError && (
+          <p className="small" style={{ color: "var(--err)", marginTop: 0 }}>
+            {collError}
+          </p>
+        )}
+        {collections === null ? (
+          <p className="hint" style={{ margin: 0 }}>
+            {t("Загружаю…")}
+          </p>
+        ) : collections.length === 0 ? (
+          <div className="empty">{t("Коллекций нет")}</div>
+        ) : (
+          collections.map((coll) => (
+            <div
+              key={coll.name}
+              className="source-item"
+              style={{ padding: "8px 10px", marginBottom: 6 }}
+            >
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                  <span className="mono small" style={{ wordBreak: "break-all" }}>
+                    {coll.name}
+                  </span>
+                  {coll.active && <span className="chip">{t("активная")}</span>}
+                  {coll.guessed && (
+                    <span
+                      className="chip"
+                      title={t(
+                        "Приблизительно определено, что коллекция наша (по структуре данных). Удаление необратимо.",
+                      )}
+                    >
+                      {t("≈ наша")}
+                    </span>
+                  )}
+                  <span className="muted small">
+                    {coll.pointsCount} {t("точек")}
+                    {coll.dim ? ` · dim ${coll.dim}` : ""}
+                  </span>
+                </div>
+              </div>
+              <button
+                className={`switch ${coll.enabledForAi ? "on" : ""}`}
+                title={t(
+                  "Доступ ИИ (opencode) к этой коллекции. Это не удаление: данные остаются на месте.",
+                )}
+                aria-label={t("Доступ ИИ")}
+                aria-pressed={Boolean(coll.enabledForAi)}
+                disabled={collBusy}
+                onClick={() => void toggleCollection(coll.name, !coll.enabledForAi)}
+              />
+              {coll.deletable &&
+                (confirmDelete === coll.name ? (
+                  <>
+                    <button
+                      className="btn danger small"
+                      disabled={collBusy}
+                      onClick={() => void deleteCollection(coll.name)}
+                    >
+                      {t("Да, удалить")}
+                    </button>
+                    <button className="btn small" onClick={() => setConfirmDelete(null)}>
+                      {t("Отмена")}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    className="btn danger small"
+                    title={
+                      coll.guessed
+                        ? t("Приблизительно определено, что коллекция наша. Удаление необратимо.")
+                        : t("Удалить коллекцию (необратимо)")
+                    }
+                    aria-label={t("Удалить коллекцию")}
+                    onClick={() => setConfirmDelete(coll.name)}
+                  >
+                    ×
+                  </button>
+                ))}
+            </div>
+          ))
+        )}
       </div>
 
       {/* Горячие клавиши: можно переназначить или сбросить. */}

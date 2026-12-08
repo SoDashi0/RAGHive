@@ -7,5 +7,6 @@ data/collection-meta.json
 *.log
 .DS_Store
 data/history.json
+data/collections.json
 # Личные контекст-файлы (не публикуем)
 rag_console_vs_batnik*.txt

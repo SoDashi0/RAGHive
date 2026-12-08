@@ -74,6 +74,16 @@ export async function GET(req: Request) {
       collection = collectionParam;
     }
 
+    // Доступ ИИ (opencode) к коллекциям: действует ТОЛЬКО на запросы от MCP-моста
+    // (agent=1). Веб-поиск в самой консоли не ограничивается.
+    const forAgent = searchParams.get("agent") === "1";
+    if (forAgent && config.collectionAccess.disabled.includes(collection)) {
+      return NextResponse.json(
+        { error: t("Коллекция «{name}» отключена для ИИ в RAGHive.", { name: collection }) },
+        { status: 403 },
+      );
+    }
+
     // В гибридном режиме берём больше кандидатов: переранжированию нужно из чего выбирать.
     const candidateLimit =
       hybrid.mode === "off" ? limit : Math.min(100, Math.max(40, limit * 5));

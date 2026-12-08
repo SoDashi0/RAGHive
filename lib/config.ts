@@ -86,6 +86,8 @@ export function defaultConfig(): AppConfig {
     exportSettings: { destination: "downloads", customPath: "", lastPath: "" },
     // Авто-бэкап настроек выключен, пока его не включат.
     backup: { enabled: false, every: 1, unit: "days", path: "" },
+    // По умолчанию ИИ видит все коллекции; пользователь сам закрывает лишние.
+    collectionAccess: { disabled: [] },
   };
 }
 
@@ -143,6 +145,13 @@ export async function loadConfig(): Promise<AppConfig> {
       history: { ...def.history, ...parsed.history },
       exportSettings: { ...def.exportSettings, ...parsed.exportSettings },
       backup: { ...def.backup, ...parsed.backup },
+      collectionAccess: {
+        ...def.collectionAccess,
+        ...parsed.collectionAccess,
+        disabled: Array.isArray(parsed.collectionAccess?.disabled)
+          ? parsed.collectionAccess.disabled
+          : def.collectionAccess.disabled,
+      },
     };
     // Язык интерфейса живёт в конфиге: выставляем его для серверных сообщений.
     setLang(config.language);
@@ -214,6 +223,13 @@ export function mergeConfig(
     history: { ...current.history, ...patch.history },
     exportSettings: { ...current.exportSettings, ...patch.exportSettings },
     backup: { ...current.backup, ...patch.backup },
+    collectionAccess: {
+      ...current.collectionAccess,
+      ...patch.collectionAccess,
+      disabled: Array.isArray(patch.collectionAccess?.disabled)
+        ? patch.collectionAccess.disabled
+        : current.collectionAccess.disabled,
+    },
   };
   // Обработка ключа: undefined = «не трогать», строка = «записать».
   if (patch.apiKeyUpdate !== undefined) {
