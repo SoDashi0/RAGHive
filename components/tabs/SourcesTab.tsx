@@ -10,6 +10,7 @@
 "use client";
 
 import { t } from "@/lib/i18n";
+import { AutoIndexTab } from "./AutoIndexTab";
 
 import { useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
@@ -244,6 +245,9 @@ export function SourcesTab({
           {t("Источников пока нет. Добавь папку или отдельный файл — например, свою лору.")}
         </div>
       )}
+
+      {/* --- Автоиндексация: слежение за источниками или расписание --- */}
+      <AutoIndexTab config={config} reload={reload} />
     </div>
   );
 }

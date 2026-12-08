@@ -596,8 +596,7 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- Автоиндексация (перенесена из отдельной вкладки) --- */}
-      <AutoIndexTab config={config} reload={reload} />
+      {/* --- Автоиндексация живёт в «Источниках»: это про то, ЧТО и КОГДА обходить --- */}
 
       {/* --- История индексаций: журнал прогонов из data/history.json --- */}
       <div className="card">
