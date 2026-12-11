@@ -197,8 +197,10 @@ async function readLogTail(lines = 20): Promise<string | undefined> {
 // Прогресс установки: что сейчас качается (полоса в «Начале»).
 // ---------------------------------------------------------------------------
 
-/** Что сейчас скачивается/устанавливается. */
+/** Что сейчас скачивается/устанавливается (для полосы прогресса в «Начале»). */
 export interface SetupActivity {
+  /** К какому блоку относится (id проверки): docker или ollama. */
+  id: "docker" | "ollama";
   kind: "model" | "installer";
   /** Процент 0..100 (null = ещё неизвестно). */
   percent: number | null;
@@ -247,8 +249,9 @@ async function readTail(file: string, lines = 80): Promise<string> {
   }
 }
 
-/** Что сейчас происходит при установке (для полосы прогресса). */
-export async function getSetupActivity(): Promise<SetupActivity | null> {
+/** Что сейчас происходит при установке (для полос прогресса по блокам). */
+export async function getSetupActivities(): Promise<SetupActivity[]> {
+  const out: SetupActivity[] = [];
   // Свежесть: прогресс из давних запусков не показываем.
   const fresh = (file: string): boolean => {
     try {
@@ -258,18 +261,38 @@ export async function getSetupActivity(): Promise<SetupActivity | null> {
     }
   };
 
+  // --- Скачивание модели Ollama ---
   const pullLog = path.join(process.cwd(), "data", "ollama-pull.log");
   if (fresh(pullLog)) {
     const parsed = parseModelPull(await readTail(pullLog));
-    if (parsed.percent !== null || parsed.done) return { kind: "model", ...parsed };
+    if (parsed.percent !== null || parsed.done) {
+      out.push({ id: "ollama", kind: "model", ...parsed });
+    }
   }
 
+  // --- Скачивание установщика: чей прогресс, решает последний «Скачиваю <url>» ---
   if (fresh(SETUP_LOG())) {
-    const parsed = parseCurlProgress(await readTail(SETUP_LOG()));
-    if (parsed.percent !== null || parsed.done) return { kind: "installer", ...parsed };
+    const log = await readTail(SETUP_LOG(), 200);
+    const starts = [...log.matchAll(/(?:Скачиваю|Downloading)\s+(\S+)/g)];
+    const last = starts[starts.length - 1];
+    if (last) {
+      const url = last[1].toLowerCase();
+      const id: "docker" | "ollama" | null = url.includes("docker")
+        ? "docker"
+        : url.includes("ollama")
+          ? "ollama"
+          : null;
+      if (id) {
+        // Прогресс curl ищем только после начала ЭТОГО скачивания.
+        const parsed = parseCurlProgress(log.slice(last.index ?? 0));
+        if (parsed.percent !== null || parsed.done) {
+          out.push({ id, kind: "installer", ...parsed });
+        }
+      }
+    }
   }
 
-  return null;
+  return out;
 }
 
 /** Собрать полный статус окружения. */
@@ -517,7 +540,10 @@ function findOllamaExe(): string {
 
 /** Скачать модель Ollama в фоне (логи в data/ollama-pull.log). */
 async function pullOllamaModel(model: string): Promise<string> {
-  if (!OLLAMA_MODEL_CHOICES.includes(model)) throw new Error(t("Неизвестная модель"));
+  // Разрешаем и свои модели: имя должно быть безопасным (без кавычек и пробелов).
+  if (!/^[A-Za-z0-9._:\/-]{1,128}$/.test(model)) {
+    throw new Error(t("Недопустимое имя модели"));
+  }
   const exe = findOllamaExe();
   const logPath = path.join(process.cwd(), "data", "ollama-pull.log");
   await fsp.mkdir(path.dirname(logPath), { recursive: true });

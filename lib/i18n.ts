@@ -962,4 +962,9 @@ const EN: Record<string, string> = {
   "Скачивание модели Ollama": "Downloading the Ollama model",
   "Скачивание установщика": "Downloading the installer",
   "Идёт скачивание…": "Downloading…",
+  "Недопустимое имя модели": "Invalid model name",
+  "своя модель, например bge-m3": "custom model, e.g. bge-m3",
+  "Любая модель из библиотеки Ollama: введи имя и нажми «Скачать»": "Any model from the Ollama library: type a name and press “Download”",
+  "Скачать": "Download",
+  "Закрыть прогресс": "Dismiss progress",
 };

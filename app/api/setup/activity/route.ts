@@ -11,7 +11,7 @@
 // =============================================================================
 
 import { NextResponse } from "next/server";
-import { getSetupActivity } from "@/lib/setup";
+import { getSetupActivities } from "@/lib/setup";
 import { loadConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export async function GET() {
   try {
     // loadConfig заодно выставляет язык для серверных сообщений.
     await loadConfig();
-    return NextResponse.json({ activity: await getSetupActivity() });
+    return NextResponse.json({ activities: await getSetupActivities() });
   } catch (err) {
     return NextResponse.json({ error: (err as Error).message }, { status: 500 });
   }

@@ -66,6 +66,8 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
   const [notice, setNotice] = useState<string | null>(null);
   // Выбор модели Ollama и параметры записи MCP.
   const [model, setModel] = useState(MODEL_OPTIONS[0].id);
+  /** Своя модель Ollama: пользователь вводит имя сам (ollama pull <имя>). */
+  const [customModel, setCustomModel] = useState("");
   const [mcpPath, setMcpPath] = useState("");
   const [restartOpencode, setRestartOpencode] = useState(true);
 
@@ -82,25 +84,44 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
   }, [refresh]);
 
   // Прогресс установки: лёгкий опрос /api/setup/activity раз в 2 секунды.
-  const [activity, setActivity] = useState<{
-    kind: "model" | "installer";
-    percent: number | null;
-    detail: string;
-    done: boolean;
-  } | null>(null);
-  const lastDone = useRef(false);
+  const [activities, setActivities] = useState<
+    {
+      id: "docker" | "ollama";
+      kind: "model" | "installer";
+      percent: number | null;
+      detail: string;
+      done: boolean;
+    }[]
+  >([]);
+  /** Какие завершённые прогрессы пользователь закрыл (по id блока). */
+  const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
+  const lastDone = useRef<Record<string, boolean>>({});
   useEffect(() => {
     let alive = true;
     async function poll() {
       try {
-        const res = await fetchJson<{ activity: { kind: "model" | "installer"; percent: number | null; detail: string; done: boolean } | null }>(
-          "/api/setup/activity",
-        );
+        const res = await fetchJson<{
+          activities: {
+            id: "docker" | "ollama";
+            kind: "model" | "installer";
+            percent: number | null;
+            detail: string;
+            done: boolean;
+          }[];
+        }>("/api/setup/activity");
         if (!alive) return;
-        setActivity(res.activity);
+        setActivities(res.activities);
+        // Новый прогресс снова показываем после закрытия старого.
+        setDismissed((prev) => {
+          const next = { ...prev };
+          for (const a of res.activities) if (!a.done) next[a.id] = false;
+          return next;
+        });
         // Только что завершилось -> перечитываем проверки (модель появится в списке).
-        if (res.activity?.done && !lastDone.current) void refresh();
-        lastDone.current = Boolean(res.activity?.done);
+        for (const a of res.activities) {
+          if (a.done && !lastDone.current[a.id]) void refresh();
+          lastDone.current[a.id] = a.done;
+        }
       } catch {
         // сервер перезапускается - подождём следующий опрос
       }
@@ -175,29 +196,6 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         )}
       </div>
 
-      {/* --- Прогресс установки (если что-то качается) --- */}
-      {activity && (
-        <div className="card">
-          <div className="row between" style={{ marginBottom: 6 }}>
-            <h3 className="card-title" style={{ marginBottom: 0 }}>
-              {activity.kind === "model" ? t("Скачивание модели Ollama") : t("Скачивание установщика")}
-            </h3>
-            <span className="mono small" style={{ color: "var(--gold-2)" }}>
-              {activity.done ? "100%" : activity.percent !== null ? `${activity.percent}%` : "…"}
-            </span>
-          </div>
-          <div className="progress-track">
-            <div
-              className="progress-fill"
-              style={{ width: `${activity.done ? 100 : activity.percent ?? 3}%` }}
-            />
-          </div>
-          <p className="hint" style={{ marginBottom: 0 }}>
-            {activity.detail || (activity.done ? t("Готово") : t("Идёт скачивание…"))}
-          </p>
-        </div>
-      )}
-
       {/* --- Блоки проверок --- */}      {status?.checks.map((check) => (
         <div
           key={check.id}
@@ -224,9 +222,47 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
             )}
           </div>
           <div className="small muted" style={{ marginTop: 6 }}>
-            {check.detail}
+            {t(check.detail)}
           </div>
-          {check.hint && <div className="hint">{check.hint}</div>}
+          {check.hint && <div className="hint">{t(check.hint)}</div>}
+
+          {/* Прогресс именно этого блока (Docker, Ollama и т.д.). */}
+          {activities
+            .filter((a) => a.id === check.id && !dismissed[a.id])
+            .map((a) => (
+              <div key={a.id} style={{ marginTop: 10 }}>
+                <div className="row between" style={{ marginBottom: 4 }}>
+                  <span className="small muted">
+                    {a.kind === "model"
+                      ? t("Скачивание модели Ollama")
+                      : t("Скачивание установщика")}
+                  </span>
+                  <span className="row" style={{ gap: 8 }}>
+                    <span className="mono small" style={{ color: "var(--gold-2)" }}>
+                      {a.done ? "100%" : a.percent !== null ? `${a.percent}%` : "…"}
+                    </span>
+                    {a.done && (
+                      <button
+                        className="modal-close"
+                        style={{ fontSize: 16 }}
+                        title={t("Закрыть прогресс")}
+                        aria-label={t("Закрыть прогресс")}
+                        onClick={() => setDismissed((prev) => ({ ...prev, [a.id]: true }))}
+                      >
+                        ×
+                      </button>
+                    )}
+                  </span>
+                </div>
+                <div className="progress-track">
+                  <div
+                    className="progress-fill"
+                    style={{ width: `${a.done ? 100 : a.percent ?? 3}%` }}
+                  />
+                </div>
+                {a.detail && <div className="hint">{a.detail}</div>}
+              </div>
+            ))}
 
           {/* --- Ollama: установка (опционально) + выбор эмбед-модели --- */}
           {check.id === "ollama" && (
@@ -270,6 +306,25 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                   {busy === "ollama-pull" ? <span className="spinner" /> : t("Скачать выбранную модель")}
                 </button>
                 {!check.ok && <span className="hint">{t("Сначала установи и запусти Ollama.")}</span>}
+              </div>
+
+              {/* Своя модель: любое имя из библиотеки Ollama (ollama pull <имя>). */}
+              <div className="row" style={{ marginTop: 6 }}>
+                <input
+                  className="input mono"
+                  placeholder={t("своя модель, например bge-m3")}
+                  title={t("Любая модель из библиотеки Ollama: введи имя и нажми «Скачать»")}
+                  value={customModel}
+                  onChange={(e) => setCustomModel(e.target.value)}
+                />
+                <button
+                  className="btn small"
+                  disabled={busy !== null || !check.ok || !customModel.trim()}
+                  onClick={() => void act("ollama-pull", { model: customModel.trim() })}
+                  title={check.ok ? t("Скачать модель в фоне") : t("Сначала установи и запусти Ollama")}
+                >
+                  {t("Скачать")}
+                </button>
               </div>
             </div>
           )}
