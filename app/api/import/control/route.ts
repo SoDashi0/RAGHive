@@ -1,9 +1,10 @@
 // =============================================================================
-// app/api/import/control/route.ts — управление фоновым импортом.
+// app/api/import/control/route.ts - controlling the background import.
 // POST { action: "pause" | "resume" | "cancel" }
 //
-// Пауза/отмена кооперативные: задача встаёт между пачками кусков
-// (см. lib/import-job.ts). Ответ { ok } говорит, было ли что останавливать.
+// Pause/cancel are cooperative: the job stops between batches of chunks
+// (see lib/import-job.ts). The { ok } answer says whether there was anything
+// to stop.
 // =============================================================================
 
 import { NextResponse } from "next/server";

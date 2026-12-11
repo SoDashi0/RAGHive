@@ -1,6 +1,6 @@
 // =============================================================================
-// app/api/update/apply/route.ts — «Обновить RAGHive»: git pull --ff-only
-// (+ npm install, если менялись зависимости). Работает только на чистом дереве.
+// app/api/update/apply/route.ts - the update action: git pull --ff-only
+// (+ npm install if dependencies changed). Works only on a clean tree.
 // POST -> { updated, message, needsRestart }
 // =============================================================================
 

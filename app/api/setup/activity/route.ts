@@ -1,13 +1,14 @@
 // =============================================================================
-// app/api/setup/activity/route.ts — прогресс установки для вкладки «Начало».
+// app/api/setup/activity/route.ts - install progress for the Start tab.
 //
-// GET -> { activity: SetupActivity | null }
-//   kind: "model"     — скачивается модель Ollama (лог ollama pull);
-//         "installer" — скачивается установщик Docker/Ollama (лог curl).
+// GET -> { activities: SetupActivity[] }
+//   id:     which block it belongs to (docker | ollama);
+//   kind:   "model"     - an Ollama model is downloading (ollama pull log);
+//           "installer" - a Docker/Ollama installer is downloading (curl log).
 //   percent, detail, done.
 //
-// Лёгкий роут: читает только хвосты логов, поэтому UI может опрашивать
-// его каждые 2 секунды, не дёргая тяжёлые проверки окружения.
+// A lightweight route: it only reads log tails, so the UI can poll it every
+// 2 seconds without triggering the heavy environment checks.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    // loadConfig заодно выставляет язык для серверных сообщений.
+    // loadConfig also sets the language for server messages.
     await loadConfig();
     return NextResponse.json({ activities: await getSetupActivities() });
   } catch (err) {

@@ -1,9 +1,9 @@
 // =============================================================================
-// app/api/opencode-process/route.ts — запущен ли opencode (диагностика).
+// app/api/opencode-process/route.ts - is opencode running (diagnostics).
 // GET -> { running, processes: [{ pid, name, path? }] }
 //
-// Используется для проверки перед индексацией: сам /api/index при открытом
-// opencode отвечает 409 и просит решить — закрыть его или продолжить.
+// Used for the pre-indexing check: /api/index answers 409 when opencode is
+// open and asks whether to close it or continue.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -19,9 +19,10 @@ export async function GET() {
 }
 
 /**
- * POST { action: "open" | "focus" }
- *   open  — запустить opencode, если он закрыт;
- *   focus — вывести окно на передний план, если запущен.
+ * POST { action: "open" | "focus" | "restart" }
+ *   open    - launch opencode if it is closed;
+ *   focus   - bring its window to the front if it is running;
+ *   restart - close everything and launch it again (to apply settings).
  */
 export async function POST(req: Request) {
   const { action } = (await req.json().catch(() => ({}))) as { action?: string };
@@ -52,7 +53,7 @@ export async function POST(req: Request) {
         );
   }
 
-  // Перезапуск: закрыть все процессы и открыть заново (для применения настроек).
+  // Restart: close all processes and launch again (to apply settings).
   if (action === "restart") {
     const running = await findOpenCodeProcesses();
     const exePaths = [

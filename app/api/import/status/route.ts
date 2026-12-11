@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/import/status/route.ts — состояние фонового импорта.
+// app/api/import/status/route.ts - state of the background import.
 // GET -> { status, phase, current, stepsDone, stepsTotal, percent, filesTotal,
 //          filesDone, result?, error?, startedAt, finishedAt }
 //
-// UI опрашивает его раз в ~1.5 секунды и рисует маленькое окно прогресса
-// в правом нижнем углу (можно закрыть окно импорта и пользоваться дальше).
+// The UI polls it every ~1.5 seconds and draws a small progress window in the
+// bottom-right corner (the import dialog can be closed and work continued).
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   const job = getImportJob();
-  // Честный процент: если часть файлов упала, 100% не показываем.
+  // Honest percentage: never 100% if some files failed.
   const percent =
     job.stepsTotal > 0 ? Math.min(100, Math.round((job.stepsDone / job.stepsTotal) * 100)) : 0;
   return NextResponse.json({

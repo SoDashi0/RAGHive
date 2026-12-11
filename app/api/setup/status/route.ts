@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/setup/status/route.ts — проверка окружения для вкладки «Начало».
-// GET -> SetupStatus (см. lib/setup.ts): список пунктов с уровнями
-// critical/optional, общий флаг allCriticalOk, путь к opencode.json и лог.
+// app/api/setup/status/route.ts - environment check for the Start tab.
+// GET -> SetupStatus (see lib/setup.ts): a list of items with critical/optional
+// levels, the allCriticalOk flag, the opencode.json path and the log.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    // Язык для серверных сообщений (детали проверок и т.п.).
+    // Language for server messages (check details etc.).
     setLang((await loadConfig()).language);
     return NextResponse.json(await getSetupStatus());
   } catch (err) {

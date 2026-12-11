@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/update/check/route.ts — проверка обновлений из GitHub.
-// GET -> UpdateInfo (см. lib/update.ts): версия, позади/впереди, можно ли обновить.
-// Делает git fetch — то есть нужен интернет (или локальный remote).
+// app/api/update/check/route.ts - checking for updates from GitHub.
+// GET -> UpdateInfo (see lib/update.ts): version, behind/ahead, can update.
+// Performs a git fetch - so internet (or a local remote) is required.
 // =============================================================================
 
 import { NextResponse } from "next/server";

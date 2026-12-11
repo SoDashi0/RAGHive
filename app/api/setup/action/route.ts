@@ -1,9 +1,9 @@
 // =============================================================================
-// app/api/setup/action/route.ts — «сделай за меня» для вкладки «Начало».
+// app/api/setup/action/route.ts - "do it for me" for the Start tab.
 // POST { action, model?, configPath?, restart? }
 //   docker-install | docker-start | qdrant-start | ollama-install |
 //   ollama-pull | mcp-write | opencode-open
-// Возвращает { message } или { error }.
+// Returns { message } or { error }.
 // =============================================================================
 
 import { NextResponse } from "next/server";
