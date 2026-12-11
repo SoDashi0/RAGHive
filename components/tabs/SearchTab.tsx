@@ -1,13 +1,13 @@
 // =============================================================================
-// components/tabs/SearchTab.tsx — «Поиск»: песочница + настройки выдачи.
+// components/tabs/SearchTab.tsx - Search: sandbox plus retrieval settings.
 //
-// Сверху — тестовый поиск (тот же /api/search, что у MCP в opencode):
-//   * «максимальный вес по запросу» — лучший score среди кандидатов;
-//   * «отсечка» и «отсеяно» — что именно отбросили настройки.
-// Результаты показываем ПЛИТКОЙ в отдельном скроллящемся блоке фиксированной
-// высоты: 25 кусков не растягивают страницу, а плитку можно открыть целиком.
-// Ниже — детальные настройки: лимит, порог, умная отсечка и гибридный поиск
-// (смысл + точные слова). Всё это действует и на rag_search в opencode.
+// On top - a test search (the same /api/search the MCP uses in opencode):
+//   * "top weight for the query" - the best score among candidates;
+//   * "cutoff" and "dropped" - what the settings actually discarded.
+// Results are shown as TILES in a separate scrolling block of fixed height:
+// 25 chunks do not stretch the page, and a tile opens in full.
+// Below - detailed settings: limit, threshold, smart cutoff and hybrid search
+// (meaning + exact words). All of it also applies to rag_search in opencode.
 // =============================================================================
 
 "use client";
@@ -18,7 +18,7 @@ import { useEffect, useState } from "react";
 import { CollectionsResponse, ConfigResponse, SearchResponse, fetchJson } from "../lib-client";
 import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
-/** Ползунок с подписью: значение применяется по отпусканию (или уходу фокуса). */
+/** Slider with a label: the value applies on release (or blur). */
 function SliderRow({
   label,
   hint,
@@ -33,7 +33,7 @@ function SliderRow({
 }: {
   label: string;
   hint: string;
-  /** Всплывающая подсказка (title) на самом ползунке. */
+  /** Hover tooltip (title) on the slider itself. */
   tooltip?: string;
   display: string;
   min: number;
@@ -68,7 +68,7 @@ function SliderRow({
   );
 }
 
-/** Иконка открытой папки. */
+/** Open-folder icon. */
 function OpenFolderIcon() {
   return (
     <svg width={14} height={14} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -78,7 +78,7 @@ function OpenFolderIcon() {
   );
 }
 
-/** Открыть папку с найденным файлом в проводнике (через локальный сервер). */
+/** Open the found file's folder in Explorer (via the local server). */
 async function openInExplorer(source: string, relPath: string): Promise<void> {
   try {
     await fetchJson("/api/open-path", {
@@ -86,7 +86,7 @@ async function openInExplorer(source: string, relPath: string): Promise<void> {
       body: JSON.stringify({ source, relPath }),
     });
   } catch {
-    // Не критично: проводник мог не открыться, файл всё равно виден по пути.
+    // Not critical: Explorer may not open, the file is still visible by its path.
   }
 }
 
@@ -97,21 +97,21 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
   const [result, setResult] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /** Индекс раскрытой плитки (null = ничего не раскрыто). */
+  /** Index of the expanded tile (null = nothing expanded). */
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
-  // Локальные значения ползунков: во время перетаскивания обновляем их,
-  // а в конфиг пишем только по отпусканию, чтобы не дёргать API на каждый пиксель.
+  // Local slider values: updated while dragging, but written to the config
+  // only on release, to avoid an API call per pixel.
   const [limit, setLimit] = useState(6);
   const [minScore, setMinScore] = useState(0.3);
   const [smartOn, setSmartOn] = useState(false);
   const [ratio, setRatio] = useState(0.7);
   const [gap, setGap] = useState(0.1);
-  // Гибридный поиск: режим (выкл / A / B) и баланс «смысл ↔ слова».
+  // Hybrid search: mode (off / A / B) and the "meaning ↔ words" balance.
   const [hybridMode, setHybridMode] = useState<"off" | "a" | "b">("off");
   const [hybridWeight, setHybridWeight] = useState(0.6);
-  // Снимок настроек блоков на момент открытия: если пользователь вернул
-  // всё как было, кнопка перезапуска пропадает (перезагружать нечего).
+  // Snapshot of the block settings on open: if everything is reverted,
+  // the restart button disappears (nothing to reload).
   const [baseline, setBaseline] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     if (!config || baseline) return;
@@ -124,13 +124,13 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
       hybrid: JSON.stringify(config.retrieval.hybrid),
     });
   }, [config, baseline]);
-  /** Отличаются ли настройки блока от исходных? */
+  /** Do the block settings differ from the original ones? */
   function changed(block: string, value: unknown): boolean {
     if (!baseline) return false;
     return JSON.stringify(value) !== baseline[block];
   }
 
-  // После сохранения конфиг перечитывается — синхронизируем локальные значения.
+  // After saving, the config is re-read - sync the local values.
   useEffect(() => {
     if (!config) return;
     setLimit(config.retrieval.limit);
@@ -142,7 +142,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     setHybridWeight(config.retrieval.hybrid.weight);
   }, [config]);
 
-  /** Сохранить правку настроек. */
+  /** Save a settings change. */
   async function patch(body: Record<string, unknown>) {
     setError(null);
     try {
@@ -153,13 +153,13 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     }
   }
 
-  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
+  /** Restart opencode so it definitely picks up the settings. */
   async function restartOpencode() {
     await fetchJson("/api/opencode-process", {
       method: "POST",
       body: JSON.stringify({ action: "restart" }),
     });
-    // opencode перезапущен -> настройки применены: кнопки в блоках пропадают.
+    // opencode restarted -> settings applied: the block buttons disappear.
     if (config) {
       setBaseline({
         retrieval: JSON.stringify([
@@ -172,14 +172,14 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
     }
   }
 
-  // Список коллекций Qdrant: в какой «векторной базе» искать.
+  // Qdrant collection list: which vector base to search in.
   useEffect(() => {
     void fetchJson<CollectionsResponse>("/api/collections")
       .then((r) => setCollections(r.collections))
       .catch(() => setCollections([]));
   }, []);
 
-  // По умолчанию выбираем коллекцию, настроенную в консоли.
+  // By default select the collection configured in the console.
   useEffect(() => {
     if (!collections?.length) return;
     setCollection((prev) => {
@@ -213,7 +213,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
 
   return (
     <div>
-      {/* --- Тестовый поиск --- */}
+      {/* --- Test search --- */}
       <div className="card">
         <div className="field">
           <label>{t("Запрос по смыслу (не по словам — по значению)")}</label>
@@ -291,7 +291,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         </div>
       )}
 
-      {/* --- Результаты: отдельный скроллящийся блок, страницу не растягивает --- */}
+      {/* --- Results: a separate scrolling block that does not stretch the page --- */}
       {result && (
         <div className="card">
           <div className="row between" style={{ marginBottom: 10 }}>
@@ -360,7 +360,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         </div>
       )}
 
-      {/* --- Детальные настройки выдачи --- */}
+      {/* --- Detailed retrieval settings --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -462,7 +462,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         )}
       </div>
 
-      {/* --- Гибридный поиск: смысл + точные слова --- */}
+      {/* --- Hybrid search: meaning + exact words --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -531,7 +531,7 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
         </ol>
       </div>
 
-      {/* --- Раскрытая плитка целиком (модалка) --- */}
+      {/* --- The expanded tile in full (modal) --- */}
       {opened && (
         <div className="modal-backdrop" onClick={() => setOpenIndex(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>

@@ -1,14 +1,14 @@
 // =============================================================================
-// components/tabs/SetupTab.tsx — «Начало»: настройка окружения с нуля.
+// components/tabs/SetupTab.tsx - Start: setting up the environment from scratch.
 //
-// Показывает проверки из /api/setup/status блоками:
-//   зелёный + галочка  — готово;
-//   красный            — критично, без этого RAG в opencode не заработает;
-//   жёлтый             — необязательно (например, Ollama при облачном ключе).
+// Shows checks from /api/setup/status as blocks:
+//   green with a check - ready;
+//   red                - critical, RAG in opencode will not work without it;
+//   yellow             - optional (e.g. Ollama when a cloud key is used).
 //
-// Где возможно, есть кнопка «сделай за меня»: консоль сама скачает установщик
-// (окна установки покажет сам установщик), поднимет Qdrant, скачает модель
-// Ollama, впишет MCP в opencode.json и перезапустит opencode.
+// Where possible there is a "do it for me" button: the console downloads the
+// installer (its windows are shown by the installer itself), starts Qdrant,
+// downloads an Ollama model, writes MCP into opencode.json and restarts opencode.
 // =============================================================================
 
 "use client";
@@ -36,7 +36,7 @@ interface SetupStatus {
   logTail?: string;
 }
 
-/** Варианты эмбед-модели Ollama: от лёгкой к тяжёлой. */
+/** Ollama embedding model options: from light to heavy. */
 const MODEL_OPTIONS = [
   { id: "nomic-embed-text", size: "~275 МБ", note: "самая лёгкая и быстрая" },
   { id: "mxbai-embed-large", size: "~670 МБ", note: "средняя, качество выше" },
@@ -52,7 +52,7 @@ const ACTION_LABELS: Record<string, string> = {
   "opencode-open": "Открыть opencode",
 };
 
-/** Подпись кнопки для действия (goto:... -> «Перейти»). */
+/** Button label for an action (goto:... -> "Go"). */
 function actionLabel(action?: string): string {
   if (!action) return "";
   if (action.startsWith("goto:")) return t("Перейти");
@@ -64,9 +64,9 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  // Выбор модели Ollama и параметры записи MCP.
+  // Ollama model choice and MCP write options.
   const [model, setModel] = useState(MODEL_OPTIONS[0].id);
-  /** Своя модель Ollama: пользователь вводит имя сам (ollama pull <имя>). */
+  /** Custom Ollama model: the user types the name (ollama pull <name>). */
   const [customModel, setCustomModel] = useState("");
   const [mcpPath, setMcpPath] = useState("");
   const [restartOpencode, setRestartOpencode] = useState(true);
@@ -83,7 +83,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
     void refresh();
   }, [refresh]);
 
-  // Прогресс установки: лёгкий опрос /api/setup/activity раз в 2 секунды.
+  // Install progress: a light poll of /api/setup/activity every 2 seconds.
   const [activities, setActivities] = useState<
     {
       id: "docker" | "ollama";
@@ -93,7 +93,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
       done: boolean;
     }[]
   >([]);
-  /** Какие завершённые прогрессы пользователь закрыл (по id блока). */
+  /** Finished progress bars the user dismissed (by block id). */
   const [dismissed, setDismissed] = useState<Record<string, boolean>>({});
   const lastDone = useRef<Record<string, boolean>>({});
   useEffect(() => {
@@ -111,19 +111,19 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         }>("/api/setup/activity");
         if (!alive) return;
         setActivities(res.activities);
-        // Новый прогресс снова показываем после закрытия старого.
+        // New progress is shown again after the old one is dismissed.
         setDismissed((prev) => {
           const next = { ...prev };
           for (const a of res.activities) if (!a.done) next[a.id] = false;
           return next;
         });
-        // Только что завершилось -> перечитываем проверки (модель появится в списке).
+        // Just finished -> re-read the checks (the model appears in the list).
         for (const a of res.activities) {
           if (a.done && !lastDone.current[a.id]) void refresh();
           lastDone.current[a.id] = a.done;
         }
       } catch {
-        // сервер перезапускается - подождём следующий опрос
+        // the server is restarting - wait for the next poll
       }
     }
     void poll();
@@ -134,7 +134,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
     };
   }, [refresh]);
 
-  /** Выполнить действие (или перейти на вкладку для goto:...). */
+  /** Run an action (or jump to a tab for goto:...). */
   async function act(action: string, extra: Record<string, unknown> = {}) {
     if (action.startsWith("goto:")) {
       onGo(action.slice(5));
@@ -159,7 +159,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
 
   return (
     <div>
-      {/* --- Шапка: общий статус --- */}
+      {/* --- Header: overall status --- */}
       <div className={`card ${status?.allCriticalOk ? "setup-all-ok" : ""}`}>
         <div className="row between" style={{ flexWrap: "wrap" }}>
           <div style={{ paddingRight: 16 }}>
@@ -209,7 +209,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               <b className="small">{check.title}</b>
               {check.level === "optional" && <span className="chip">{t("необязательно")}</span>}
             </div>
-            {/* Кнопку для Ollama и MCP рисуем отдельно (у них есть доп. поля). */}
+            {/* The Ollama and MCP buttons are drawn separately (they have extra fields). */}
             {check.action && check.id !== "ollama" && check.id !== "mcp" && (
               <button
                 className="btn small"
@@ -226,7 +226,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
           </div>
           {check.hint && <div className="hint">{t(check.hint)}</div>}
 
-          {/* Прогресс именно этого блока (Docker, Ollama и т.д.). */}
+          {/* Progress of this very block (Docker, Ollama, etc.). */}
           {activities
             .filter((a) => a.id === check.id && !dismissed[a.id])
             .map((a) => (
@@ -264,7 +264,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
               </div>
             ))}
 
-          {/* --- Ollama: установка (опционально) + выбор эмбед-модели --- */}
+          {/* --- Ollama: install (optional) + embedding model choice --- */}
           {check.id === "ollama" && (
             <div style={{ marginTop: 8 }}>
               {!check.ok && (
@@ -308,7 +308,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
                 {!check.ok && <span className="hint">{t("Сначала установи и запусти Ollama.")}</span>}
               </div>
 
-              {/* Своя модель: любое имя из библиотеки Ollama (ollama pull <имя>). */}
+              {/* Custom model: any name from the Ollama library (ollama pull <name>). */}
               <div className="row" style={{ marginTop: 6 }}>
                 <input
                   className="input mono"
@@ -329,7 +329,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
             </div>
           )}
 
-          {/* --- MCP: путь к конфигу + перезапуск --- */}
+          {/* --- MCP: config path + restart --- */}
           {check.id === "mcp" && (
             <div style={{ marginTop: 8 }}>
               <div className="field" style={{ marginBottom: 8 }}>
@@ -380,7 +380,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         </div>
       ))}
 
-      {/* --- Лог установок/скачиваний --- */}
+      {/* --- Install/download log --- */}
       {status?.logTail && (
         <div className="card">
           <h3 className="card-title">{t("Лог установки")}</h3>

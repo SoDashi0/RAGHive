@@ -1,7 +1,7 @@
 // =============================================================================
-// components/tabs/SettingsTab.tsx — «Настройки»: Qdrant, чанкование, danger zone.
-// Поля сохраняются по blur (уход с поля) — как в других вкладках, чтобы
-// не дёргать API на каждый символ, но и не терять введённое.
+// components/tabs/SettingsTab.tsx - Settings: Qdrant, language, backup, danger zone.
+// Fields are saved on blur, as in other tabs: no API call per keystroke,
+// and nothing typed is lost.
 // =============================================================================
 
 "use client";
@@ -26,8 +26,8 @@ export function SettingsTab({
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // Снимок настроек блоков на момент открытия: если пользователь вернул
-  // всё как было, кнопка перезапуска пропадает (перезагружать нечего).
+  // Snapshot of the block settings on open: if everything is reverted,
+  // the restart button disappears (nothing to reload).
   const [baseline, setBaseline] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     if (!config || baseline) return;
@@ -35,19 +35,19 @@ export function SettingsTab({
       qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
     });
   }, [config, baseline]);
-  /** Отличаются ли настройки блока от исходных? */
+  /** Do the block settings differ from the original ones? */
   function changed(block: string, value: unknown): boolean {
     if (!baseline) return false;
     return JSON.stringify(value) !== baseline[block];
   }
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmRecreate, setConfirmRecreate] = useState(false);
-  // Мини-редактор путей кэша OpenCodeRAG: текстовое поле + браузер папок.
+  // Mini editor of the OpenCodeRAG cache paths: a text area plus a folder browser.
   const [browserOpen, setBrowserOpen] = useState(false);
   const [browserStart, setBrowserStart] = useState<string | undefined>(undefined);
   const [browserMode, setBrowserMode] = useState<"cleanup" | "manualBackup" | "autoBackup">("cleanup");
   const [pathsText, setPathsText] = useState("");
-  // Копии настроек: ручная и авто-бэкап.
+  // Settings copies: manual and automatic.
   const [manualBackupPath, setManualBackupPath] = useState("");
   const [autoBackupPath, setAutoBackupPath] = useState("");
   const [backupStatus, setBackupStatus] = useState<{
@@ -57,12 +57,12 @@ export function SettingsTab({
   } | null>(null);
   const [savingBackup, setSavingBackup] = useState(false);
 
-  // Держим текстовое поле в синхронизации с сохранённым конфигом.
+  // Keep the text area in sync with the saved config.
   useEffect(() => {
     setPathsText(config?.opencodeCleanup.paths.join("\n") ?? "");
   }, [config?.opencodeCleanup.paths]);
 
-  // Путь авто-бэкапа и статус таймера.
+  // Auto-backup path and timer status.
   useEffect(() => {
     setAutoBackupPath(config?.backup?.path ?? "");
   }, [config?.backup?.path]);
@@ -76,7 +76,7 @@ export function SettingsTab({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /** Статус авто-бэкапа (следующий запуск, последний файл). */
+  /** Auto-backup status (next run, last file). */
   async function refreshBackupStatus() {
     try {
       setBackupStatus(await fetchJson("/api/config/backup"));
@@ -85,7 +85,7 @@ export function SettingsTab({
     }
   }
 
-  /** Сохранить копию настроек прямо сейчас. */
+  /** Save a settings copy right now. */
   async function saveBackupNow() {
     if (!manualBackupPath.trim()) {
       setError(t("Укажи папку для копии настроек"));
@@ -127,13 +127,13 @@ export function SettingsTab({
     }
   }
 
-  /** Перезапустить opencode, чтобы он точно подхватил настройки. */
+  /** Restart opencode so it definitely picks up the settings. */
   async function restartOpencode() {
     await fetchJson("/api/opencode-process", {
       method: "POST",
       body: JSON.stringify({ action: "restart" }),
     });
-    // opencode перезапущен -> настройки применены: кнопки в блоках пропадают.
+    // opencode restarted -> settings applied: the block buttons disappear.
     if (config) {
       setBaseline({
         qdrant: JSON.stringify([config.qdrant.url, config.qdrant.collection]),
@@ -141,7 +141,7 @@ export function SettingsTab({
     }
   }
 
-  /** Пересоздание коллекции: drop + create под текущий dim, сброс манифеста. */
+  /** Recreate the collection: drop + create for the current dim, reset the manifest. */
   async function recreate() {
     setSaving(true);
     setError(null);
@@ -161,12 +161,12 @@ export function SettingsTab({
     }
   }
 
-  /** Сохранить список путей кэша OpenCodeRAG. */
+  /** Save the OpenCodeRAG cache path list. */
   async function savePaths(paths: string[]) {
     await patch({ opencodeCleanup: { paths } });
   }
 
-  /** Что сделали с выбранной в браузере папкой (зависит от того, откуда открыли). */
+  /** What to do with the picked folder (depends on where the browser was opened). */
   function handlePicked(picked: string) {
     setBrowserOpen(false);
     if (browserMode === "manualBackup") {
@@ -185,7 +185,7 @@ export function SettingsTab({
     void savePaths([...config.opencodeCleanup.paths, picked]);
   }
 
-  /** Открыть браузер папок (для кэша, ручной копии или авто-бэкапа). */
+  /** Open the folder browser (for the cache, a manual copy or auto-backup). */
   function openBrowserAt(
     mode: "cleanup" | "manualBackup" | "autoBackup",
     start?: string,
@@ -199,7 +199,7 @@ export function SettingsTab({
 
   return (
     <div>
-      {/* --- Язык интерфейса (выпадающий список) --- */}
+      {/* --- Interface language (dropdown) --- */}
       <div className="card">
         <h3 className="card-title">{t("Язык интерфейса")}</h3>
         <div className="field" style={{ maxWidth: 320, marginBottom: 0 }}>
@@ -221,7 +221,7 @@ export function SettingsTab({
         </div>
       </div>
 
-      {/* --- Сохранение настроек (ручное и авто) --- */}
+      {/* --- Settings backup (manual and automatic) --- */}
       <div className="card">
         <h3 className="card-title">{t("Сохранение настроек")}</h3>
         <p className="small muted" style={{ marginTop: 0 }}>
@@ -230,7 +230,7 @@ export function SettingsTab({
           )}
         </p>
 
-        {/* Ручная копия: путь + выбор папки + сохранить. */}
+        {/* Manual copy: path + folder picker + save. */}
         <div className="row" style={{ marginBottom: 10, flexWrap: "wrap" }}>
           <input
             className="input mono"
@@ -253,7 +253,7 @@ export function SettingsTab({
           </button>
         </div>
 
-        {/* Авто-бэкап: тумблер + интервал + папка. */}
+        {/* Auto-backup: toggle + interval + folder. */}
         <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
           <button
             className={`switch ${config.backup?.enabled ? "on" : ""}`}
@@ -372,7 +372,7 @@ export function SettingsTab({
           {t("Эти папки удаляются при «Полной пересборке», если в предупреждении выбрать «Пересобрать и удалить кэш». Нужно, чтобы opencode не отвечал по устаревшей wiki-базе плагина OpenCodeRAG.")}
         </p>
 
-        {/* Верх: ввод вручную. Одна строка = один путь, как и раньше. */}
+        {/* Top: manual input. One line = one path. */}
         <div className="field">
           <label>{t("Пути кэша (по одному на строку)")}</label>
           <textarea
@@ -410,7 +410,7 @@ export function SettingsTab({
           </button>
         </div>
 
-        {/* Список добавленных путей: клик по пути открывает браузер папок оттуда. */}
+        {/* Added paths: clicking one opens the folder browser from there. */}
         {config.opencodeCleanup.paths.length === 0 ? (
           <div className="empty">{t("Путей к кэшу нет. Добавь папку или впиши путь вручную.")}</div>
         ) : (
@@ -445,7 +445,7 @@ export function SettingsTab({
           ))
         )}
 
-        {/* Примеры: где кэш лежит по архитектуре OpenCodeRAG. */}
+        {/* Examples: where the cache lives in OpenCodeRAG's layout. */}
         <div className="hint" style={{ marginTop: 10, lineHeight: 1.7 }}>
           {t("Обычно кэш лежит внутри папки проекта, где запущен opencode:")}
           <br />
