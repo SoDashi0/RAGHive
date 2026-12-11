@@ -1,7 +1,7 @@
 // =============================================================================
-// components/lib-client.ts — общие помощники для клиентской части.
-// Один fetchJson вместо копипасты try/catch в каждой вкладке,
-// плюс типы, которые зеркалят ответы API (см. app/api/*).
+// components/lib-client.ts - shared helpers for the client side.
+// One fetchJson instead of copy-pasted try/catch in every tab,
+// plus types mirroring the API responses (see app/api/*).
 // =============================================================================
 
 export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -16,7 +16,7 @@ export async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> 
   return data as T;
 }
 
-/** Ответ GET /api/config (ключ маскируется, есть флаг apiKeySet). */
+/** GET /api/config response (the key is masked, apiKeySet flag present). */
 export interface ConfigResponse {
   qdrant: { url: string; apiKey: string; collection: string };
   embedding: {
@@ -67,11 +67,11 @@ export interface ConfigResponse {
   };
   backup: { enabled: boolean; every: number; unit: "hours" | "days"; path: string };
   apiKeySet: boolean;
-  /** Язык интерфейса (хранится в конфиге). */
+  /** Interface language (stored in the config). */
   language: "ru" | "en" | "zh";
 }
 
-/** Ответ GET /api/health. */
+/** GET /api/health response. */
 export interface HealthResponse {
   ok: boolean;
   qdrant: { ok: boolean; version?: string; url: string };
@@ -83,11 +83,11 @@ export interface HealthResponse {
     error?: string;
     meta?: { provider: string; model: string; dim: number; createdAt: string } | null;
   };
-  /** Запущен ли opencode (бейдж в шапке). */
+  /** Whether opencode is running (badge in the header). */
   opencode?: { running: boolean };
 }
 
-/** Ответ GET /api/index/status. */
+/** GET /api/index/status response. */
 export interface StatusResponse {
   status: "idle" | "running" | "done" | "error" | "cancelled";
   phase: string;
@@ -116,30 +116,30 @@ export interface StatusResponse {
   finishedAt: string | null;
 }
 
-/** Ответ GET /api/search. */
+/** GET /api/search response. */
 export interface SearchResponse {
   query: string;
-  /** Коллекция, в которой реально искали. */
+  /** The collection actually searched. */
   collection: string;
   dim: number;
-  /** Какой гибридный режим применился. */
+  /** The hybrid mode that was applied. */
   hybrid: "off" | "a" | "b";
-  /** Лучший вес среди кандидатов (до отсечки) — видно, насколько запрос вообще попал. */
+  /** Best weight among candidates (before the cutoff) - shows how well the query matched at all. */
   maxScore: number;
-  /** Лучший словесный вес (0..1) в гибридном режиме. */
+  /** Best word weight (0..1) in hybrid mode. */
   maxLexical: number;
-  /** Эффективная отсечка, которая применилась к выдаче. */
+  /** Effective cutoff applied to the results. */
   cutoff: number;
-  /** Сколько кандидатов отсеялось. */
+  /** How many candidates were dropped. */
   dropped: number;
-  /** Заметка сервера (например, что полнотекстовый поиск недоступен). */
+  /** Server note (e.g. full-text search unavailable). */
   note?: string;
   results: {
-    /** Итоговый вес (по нему сортировка и отсечка). */
+    /** Final weight (used for sorting and the cutoff). */
     score: number;
-    /** Чистый смысловой вес (косинус). */
+    /** Pure semantic weight (cosine). */
     denseScore: number;
-    /** Словесный вес (BM25, нормализованный 0..1). */
+    /** Word weight (BM25, normalized 0..1). */
     lexicalScore: number;
     text: string;
     source: string;
@@ -149,14 +149,14 @@ export interface SearchResponse {
   }[];
 }
 
-/** Ответ POST /api/embeddings/models. */
+/** POST /api/embeddings/models response. */
 export interface ModelsResponse {
   models: string[];
   via: "ollama" | "openai" | "mock" | null;
   error?: string;
 }
 
-/** Ответ GET /api/collection. */
+/** GET /api/collection response. */
 export interface CollectionResponse {
   collection: string;
   exists: boolean;
@@ -165,7 +165,7 @@ export interface CollectionResponse {
   meta: { provider: string; model: string; dim: number; createdAt: string } | null;
 }
 
-/** Одна папка кэша OpenCodeRAG (ответ GET /api/opencode-cleanup). */
+/** One OpenCodeRAG cache folder (GET /api/opencode-cleanup). */
 export interface CleanupTarget {
   path: string;
   exists: boolean;
@@ -174,13 +174,13 @@ export interface CleanupTarget {
   error?: string;
 }
 
-/** Ответ GET /api/opencode-cleanup. */
+/** GET /api/opencode-cleanup response. */
 export interface CleanupResponse {
   enabled: boolean;
   targets: CleanupTarget[];
 }
 
-/** Одна запись журнала индексаций (зеркало lib/types.ts HistoryEntry). */
+/** One indexing journal entry (a mirror of HistoryEntry in lib/types.ts). */
 export interface HistoryEntry {
   id: string;
   startedAt: string;
@@ -197,32 +197,32 @@ export interface HistoryEntry {
   fatalError?: string;
 }
 
-/** Ответ GET /api/history. */
+/** GET /api/history response. */
 export interface HistoryResponse {
-  /** Полный путь к файлу журнала (его можно забрать руками). */
+  /** Full path to the journal file (can be taken by hand). */
   path: string;
   settings: { maxEntries: number; maxAgeValue: number; maxAgeUnit: "hours" | "days" };
   entries: HistoryEntry[];
 }
 
-/** Ответ GET /api/collections (список коллекций Qdrant для экспорта). */
+/** GET /api/collections response (Qdrant collections for export). */
 export interface CollectionsResponse {
   collections: {
     name: string;
     pointsCount: number;
     dim?: number;
-    /** Это коллекция из конфига (в неё пишет индексация). */
+    /** The collection from the config (indexing writes into it). */
     active?: boolean;
-    /** Доступ ИИ (opencode) к коллекции; это не удаление. */
+    /** AI (opencode) access to the collection; not deletion. */
     enabledForAi?: boolean;
-    /** Можно ли удалить: только «наши» коллекции. */
+    /** Whether it can be deleted: our collections only. */
     deletable?: boolean;
-    /** true = «наша» определена ПРИБЛИЗИТЕЛЬНО по структуре payload. */
+    /** true = "ours" was determined APPROXIMATELY from the payload structure. */
     guessed?: boolean;
   }[];
 }
 
-/** Ответ GET /api/export (путь загрузок + запомненный выбор). */
+/** GET /api/export response (Downloads path + remembered choice). */
 export interface ExportInfoResponse {
   downloadsDir: string;
   settings: {
@@ -232,7 +232,7 @@ export interface ExportInfoResponse {
   };
 }
 
-/** Ответ POST /api/export. */
+/** POST /api/export response. */
 export interface ExportResponse {
   destinationDir: string;
   files: { collection: string; file: string; chunks: number; bytes: number }[];

@@ -1,15 +1,15 @@
 // =============================================================================
-// components/ImportModal.tsx — окно импорта чанков (кнопка ⤒).
+// components/ImportModal.tsx - the chunk import dialog (the ⤒ button).
 //
-// Шаги:
-//   1. Выбрать JSON-файлы: несколько через браузер И/ИЛИ пути на диске.
-//   2. «Проверить файлы» -> сводка: кусков, векторы, модель, размерность.
-//   3. Если модель векторов в файле не совпадает с подключённой — выбор:
-//      перевекторизовать / загрузить как есть (поиск может врать) / отмена.
-//   4. Куда: новая коллекция (с именем) или несколько существующих
-//      (существующие доступны, только когда модели совпадают).
-//   5. Как: добавить/обновить или заменить всё; обновлять ли манифест.
-//   6. «Начать» -> итог: точки, файлы, ошибки.
+// Steps:
+//   1. Pick JSON files: several via the browser AND/OR paths on disk.
+//   2. "Check files" -> summary: chunks, vectors, model, dimension.
+//   3. If the file's vector model differs from the connected one - choose:
+//      recompute / upload as-is (search may be wrong) / cancel.
+//   4. Where: a new collection (with a name) or several existing ones
+//      (existing ones are available only when models match).
+//   5. How: add/update or replace everything; update the manifest or not.
+//   6. "Start" -> result: points, files, errors.
 // =============================================================================
 
 "use client";
@@ -19,7 +19,7 @@ import { t } from "@/lib/i18n";
 import { useEffect, useRef, useState } from "react";
 import { CollectionsResponse, fetchJson } from "./lib-client";
 
-/** Сводка по одному файлу (ответ analyze). */
+/** Summary of one file (analyze response). */
 interface Summary {
   name: string;
   ok: boolean;
@@ -41,22 +41,22 @@ export function ImportModal({
   onStarted,
 }: {
   onClose: () => void;
-  /** Импорт запущен в фоне: окно можно закрыть, прогресс будет внизу справа. */
+  /** The import runs in the background: the window can be closed, progress is bottom-right. */
   onStarted: () => void;
 }) {
   const fileInput = useRef<HTMLInputElement>(null);
 
-  // --- Выбранные входы ---
+  // --- Selected inputs ---
   const [files, setFiles] = useState<File[]>([]);
   const [paths, setPaths] = useState<string[]>([]);
   const [pathInput, setPathInput] = useState("");
 
-  // --- Проверка файлов ---
+  // --- File check ---
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [policy, setPolicy] = useState<"revectorize" | "as-is" | null>(null);
 
-  // --- Цель и режим ---
+  // --- Target and mode ---
   const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
   const [targetMode, setTargetMode] = useState<"new" | "existing">("new");
   const [newName, setNewName] = useState("");
@@ -65,18 +65,18 @@ export function ImportModal({
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [updateManifest, setUpdateManifest] = useState(true);
 
-  // --- Запуск ---
+  // --- Run ---
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Список коллекций нужен для выбора существующей цели.
+  // The collection list is needed to pick an existing target.
   useEffect(() => {
     void fetchJson<CollectionsResponse>("/api/collections")
       .then((r) => setCollections(r.collections))
       .catch(() => setCollections([]));
   }, []);
 
-  // Файлы с векторами от другой модели (или неизвестной).
+  // Files whose vectors come from another model (or an unknown one).
   const mismatchFiles = analysis
     ? analysis.files.filter(
         (f) =>
@@ -87,11 +87,11 @@ export function ImportModal({
     : [];
   const hasMismatch = mismatchFiles.length > 0;
   const policyResolved = !hasMismatch || policy !== null;
-  // Существующие коллекции предлагаем, только если векторы будут от текущей модели.
+  // Existing collections are offered only if the vectors will be from the current model.
   const existingAllowed = !hasMismatch || policy === "revectorize";
   const effectiveTarget = existingAllowed ? targetMode : "new";
 
-  /** Собрать multipart-тело запроса. */
+  /** Build the multipart request body. */
   function buildForm(action: string): FormData {
     const form = new FormData();
     form.set("action", action);
@@ -119,7 +119,7 @@ export function ImportModal({
     return data;
   }
 
-  /** Шаг 1: проверить выбранное и показать сводку. */
+  /** Step 1: check the selection and show a summary. */
   async function analyze() {
     if (!files.length && !paths.length) {
       setError(t("Выбери хотя бы один JSON-файл."));
@@ -138,7 +138,7 @@ export function ImportModal({
     }
   }
 
-  /** Шаг 2: запустить импорт в фоне. */
+  /** Step 2: start the import in the background. */
   async function run() {
     if (effectiveTarget === "new" && !newName.trim()) {
       setError(t("Впиши имя новой коллекции."));
@@ -156,7 +156,7 @@ export function ImportModal({
     setError(null);
     try {
       await postForm("run");
-      // Работа ушла в фон: закрываем окно, следить будет маленькое окно внизу.
+      // The work went to the background: close this window, the small one tracks it.
       onStarted();
     } catch (err) {
       setError((err as Error).message);
@@ -185,7 +185,7 @@ export function ImportModal({
           </button>
         </div>
         <div className="modal-body" style={{ padding: 16 }}>
-          {/* --- Шаг 0: что импортируем --- */}
+          {/* --- Step 0: what to import --- */}
           <h3 className="card-title">{t("Файлы")}</h3>
           <input
             ref={fileInput}
@@ -284,7 +284,7 @@ export function ImportModal({
             </button>
           </div>
 
-          {/* --- Сводка по файлам --- */}
+          {/* --- File summary --- */}
           {analysis && (
             <div style={{ marginTop: 12 }}>
               {analysis.files.map((f) => (
@@ -304,7 +304,7 @@ export function ImportModal({
             </div>
           )}
 
-          {/* --- Предупреждение о несовпадении моделей --- */}
+          {/* --- Model mismatch warning --- */}
           {hasMismatch && policy === null && (
             <div
               className="card"
@@ -339,7 +339,7 @@ export function ImportModal({
             </div>
           )}
 
-          {/* --- Цель, режим, манифест --- */}
+          {/* --- Target, mode, manifest --- */}
           {analysis && policyResolved && (
             <>
               <h3 className="card-title" style={{ marginTop: 16 }}>

@@ -1,11 +1,11 @@
 // =============================================================================
-// components/Sidebar.tsx — боковое меню навигации.
+// components/Sidebar.tsx - side navigation menu.
 //
-// * статичное (sticky, не уезжает при скроллинге страницы);
-// * вкладки блоками с иконками, у активной снизу светящийся золотой градиент;
-// * клик по логотипу-соте сворачивает/разворачивает меню (состояние запоминается
-//   в localStorage), в свёрнутом виде остаются только иконки;
-// * внизу — версия и кнопка обновления (VersionBadge).
+// * static (sticky, does not scroll away with the page);
+// * tabs as blocks with icons, the active one has a glowing gold gradient below;
+// * clicking the hive logo collapses/expands the menu (state is remembered in
+//   localStorage); when collapsed only icons remain;
+// * at the bottom - the version and the update button (VersionBadge).
 // =============================================================================
 
 "use client";
@@ -14,7 +14,7 @@ import { useEffect, useState } from "react";
 import { VersionBadge } from "./VersionBadge";
 import { t } from "@/lib/i18n";
 
-/** Все вкладки приложения (порядок = порядок в меню). */
+/** All application tabs (order = menu order). */
 export const TABS = [
   { id: "setup", label: "Начало" },
   { id: "overview", label: "Обзор" },
@@ -27,7 +27,7 @@ export const TABS = [
 
 export type TabId = (typeof TABS)[number]["id"];
 
-/** Иконка-сота с буквой R (та же, что favicon). */
+/** Hive icon with the letter R (same as the favicon). */
 function HiveIcon() {
   return (
     <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true" style={{ flex: "none" }}>
@@ -53,7 +53,7 @@ function HiveIcon() {
   );
 }
 
-/** Линейные иконки вкладок в одном стиле. */
+/** Line icons of the tabs in one style. */
 function TabIcon({ id }: { id: TabId }) {
   const common = {
     width: 18,
@@ -122,7 +122,7 @@ function TabIcon({ id }: { id: TabId }) {
   }
 }
 
-/** Иконка солнца (светлая тема). */
+/** Sun icon (light theme). */
 function SunIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true">
@@ -132,7 +132,7 @@ function SunIcon({ size = 18 }: { size?: number }) {
   );
 }
 
-/** Иконка луны (тёмная тема). */
+/** Moon icon (dark theme). */
 function MoonIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -145,16 +145,16 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
   const [collapsed, setCollapsed] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
-  // Свёрнутость запоминаем между запусками страницы.
+  // Remember the collapsed state between page loads.
   useEffect(() => {
     try {
       setCollapsed(localStorage.getItem("raghive:sidebar") === "collapsed");
     } catch {
-      // localStorage может быть недоступен — не критично.
+      // localStorage may be unavailable - not critical.
     }
   }, []);
 
-  // Тема: читаем сохранённую и применяем к <html> (data-theme).
+  // Theme: read the saved one and apply it to <html> (data-theme).
   useEffect(() => {
     let saved: string | null = null;
     try {
@@ -170,7 +170,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
   function toggleTheme() {
     setTheme((prev) => {
       const next = prev === "dark" ? "light" : "dark";
-      // Плавная смена темы: на полсекунды включаем цветовые переходы у всего.
+      // Smooth theme change: enable color transitions everywhere for half a second.
       document.documentElement.classList.add("theme-transition");
       window.setTimeout(
         () => document.documentElement.classList.remove("theme-transition"),
@@ -200,7 +200,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
 
   return (
     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
-      {/* --- Шапка: сота + название, клик сворачивает --- */}
+      {/* --- Header: hive + name, a click collapses --- */}
       <div className="sidebar-head">
         <button
           className="sidebar-logo"
@@ -214,7 +214,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         <div className="sidebar-subtitle">Qdrant · MCP · opencode</div>
       </div>
 
-      {/* --- Вкладки --- */}
+      {/* --- Tabs --- */}
       <nav className="sidebar-nav">
         {TABS.map((item) => (
           <button
@@ -230,8 +230,8 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
           </button>
         ))}
 
-        {/* Переключатель темы — под «Настройками».
-            В свёрнутом меню остаётся только иконка солнца/луны. */}
+        {/* Theme switch - below "Settings".
+            When collapsed only the sun/moon icon remains. */}
         <button
           className="theme-row"
           onClick={toggleTheme}
@@ -240,8 +240,8 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         >
           <span className="nav-icon">{theme === "dark" ? <MoonIcon /> : <SunIcon />}</span>
           <span className="nav-label">{t("Тема")}</span>
-          {/* Стеклянный тумблер как на референсе: вдавленная пилюля + монетка.
-              Кликабельна вся строка, а не только кружок. */}
+          {/* Glass toggle like the reference: a sunken pill plus a coin.
+              The whole row is clickable, not just the circle. */}
           <span
             className="glass-toggle"
             data-on={theme === "light" ? "on" : "off"}
@@ -255,7 +255,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
         </button>
       </nav>
 
-      {/* --- Низ: версия и обновление --- */}
+      {/* --- Bottom: version and update --- */}
       <div className="sidebar-foot">
         <VersionBadge compact={collapsed} />
       </div>
