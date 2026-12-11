@@ -204,7 +204,7 @@ export interface BackupSettings {
 /** Вся конфигурация приложения. Хранится в data/config.json. */
 export interface AppConfig {
   /** Язык интерфейса (и клиента, и серверных сообщений). */
-  language: "ru" | "en";
+  language: "ru" | "en" | "zh";
   qdrant: {
     url: string;
     apiKey: string;

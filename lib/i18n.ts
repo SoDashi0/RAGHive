@@ -1,3 +1,5 @@
+import { ZH } from "./i18n-zh";
+
 // =============================================================================
 // lib/i18n.ts — переводы интерфейса.
 //
@@ -11,12 +13,13 @@
 // выставляет его при смене, и все компоненты перерисовываются.
 // =============================================================================
 
-export type Lang = "ru" | "en";
+export type Lang = "ru" | "en" | "zh";
 
 /** Доступные языки (выпадающий список в «Настройках»). */
 export const LANGS: { id: Lang; label: string }[] = [
   { id: "ru", label: "Русский" },
   { id: "en", label: "English" },
+  { id: "zh", label: "简体中文" },
 ];
 
 /** Текущий язык (по умолчанию английский). */
@@ -30,9 +33,12 @@ export function setLang(lang: Lang): void {
   current = lang;
 }
 
-/** Перевод фразы: для ru возвращаем как есть, для en — из словаря. */
+/** Перевод фразы: для ru возвращаем как есть, для en/zh — из словаря.
+ *  Цепочка фолбэка: zh -> en -> ru (если ключа нет в китайском, покажем английский). */
 export function t(text: string, vars?: Record<string, string | number>): string {
-  let out = current === "ru" ? text : (EN[text] ?? text);
+  let out = text;
+  if (current === "en") out = EN[text] ?? text;
+  else if (current === "zh") out = ZH[text] ?? EN[text] ?? text;
   if (vars) {
     for (const [name, value] of Object.entries(vars)) {
       out = out.split(`{${name}}`).join(String(value));
