@@ -15,7 +15,7 @@
 
 import { t } from "@/lib/i18n";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { fetchJson } from "../lib-client";
 
 interface SetupCheck {
@@ -81,6 +81,38 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
     void refresh();
   }, [refresh]);
 
+  // Прогресс установки: лёгкий опрос /api/setup/activity раз в 2 секунды.
+  const [activity, setActivity] = useState<{
+    kind: "model" | "installer";
+    percent: number | null;
+    detail: string;
+    done: boolean;
+  } | null>(null);
+  const lastDone = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    async function poll() {
+      try {
+        const res = await fetchJson<{ activity: { kind: "model" | "installer"; percent: number | null; detail: string; done: boolean } | null }>(
+          "/api/setup/activity",
+        );
+        if (!alive) return;
+        setActivity(res.activity);
+        // Только что завершилось -> перечитываем проверки (модель появится в списке).
+        if (res.activity?.done && !lastDone.current) void refresh();
+        lastDone.current = Boolean(res.activity?.done);
+      } catch {
+        // сервер перезапускается - подождём следующий опрос
+      }
+    }
+    void poll();
+    const timer = setInterval(poll, 2000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [refresh]);
+
   /** Выполнить действие (или перейти на вкладку для goto:...). */
   async function act(action: string, extra: Record<string, unknown> = {}) {
     if (action.startsWith("goto:")) {
@@ -143,8 +175,30 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         )}
       </div>
 
-      {/* --- Блоки проверок --- */}
-      {status?.checks.map((check) => (
+      {/* --- Прогресс установки (если что-то качается) --- */}
+      {activity && (
+        <div className="card">
+          <div className="row between" style={{ marginBottom: 6 }}>
+            <h3 className="card-title" style={{ marginBottom: 0 }}>
+              {activity.kind === "model" ? t("Скачивание модели Ollama") : t("Скачивание установщика")}
+            </h3>
+            <span className="mono small" style={{ color: "var(--gold-2)" }}>
+              {activity.done ? "100%" : activity.percent !== null ? `${activity.percent}%` : "…"}
+            </span>
+          </div>
+          <div className="progress-track">
+            <div
+              className="progress-fill"
+              style={{ width: `${activity.done ? 100 : activity.percent ?? 3}%` }}
+            />
+          </div>
+          <p className="hint" style={{ marginBottom: 0 }}>
+            {activity.detail || (activity.done ? t("Готово") : t("Идёт скачивание…"))}
+          </p>
+        </div>
+      )}
+
+      {/* --- Блоки проверок --- */}      {status?.checks.map((check) => (
         <div
           key={check.id}
           className={`setup-item ${check.ok ? "ok" : check.level === "critical" ? "bad" : "warn"}`}

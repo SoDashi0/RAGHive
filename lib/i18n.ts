@@ -959,4 +959,7 @@ const EN: Record<string, string> = {
   "Это активная коллекция. Сначала выбери другую в «Настройках».": "This is the active collection. Pick another one in “Settings” first.",
   "Эту коллекцию создала не RAGHive — удалять её отсюда нельзя.": "This collection was not created by RAGHive — it cannot be deleted here.",
   "Коллекция «{name}» отключена для ИИ в RAGHive.": "Collection “{name}” is disabled for AI in RAGHive.",
+  "Скачивание модели Ollama": "Downloading the Ollama model",
+  "Скачивание установщика": "Downloading the installer",
+  "Идёт скачивание…": "Downloading…",
 };

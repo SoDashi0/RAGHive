@@ -193,6 +193,85 @@ async function readLogTail(lines = 20): Promise<string | undefined> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Прогресс установки: что сейчас качается (полоса в «Начале»).
+// ---------------------------------------------------------------------------
+
+/** Что сейчас скачивается/устанавливается. */
+export interface SetupActivity {
+  kind: "model" | "installer";
+  /** Процент 0..100 (null = ещё неизвестно). */
+  percent: number | null;
+  /** Деталь: «1.2 GB / 2.5 GB». */
+  detail: string;
+  /** Завершено (модель скачалась / установщик запущен). */
+  done: boolean;
+}
+
+/** Разбор лога `ollama pull`: процент и объёмы текущего слоя. */
+export function parseModelPull(log: string): { percent: number | null; detail: string; done: boolean } {
+  if (/(success|verifying sha256|writing manifest)/i.test(log)) {
+    return { percent: 100, detail: "", done: true };
+  }
+  const matches = [...log.matchAll(/(\d{1,3})%[^\n]*?([\d.]+\s*[KMG]B)\s*\/\s*([\d.]+\s*[KMG]B)/g)];
+  const last = matches[matches.length - 1];
+  return last
+    ? { percent: Number(last[1]), detail: `${last[2]} / ${last[3]}`, done: false }
+    : { percent: null, detail: "", done: false };
+}
+
+/** Разбор лога curl: последняя строка прогресса вида « 45 600M 45 270M …». */
+export function parseCurlProgress(log: string): {
+  percent: number | null;
+  detail: string;
+  done: boolean;
+} {
+  const lines = log.split(/\r?\n/);
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const m = lines[i].match(/^\s*(\d{1,3})\s+(\S+)\s+(\d{1,3})\s+(\S+)\s+(\d+)\s+(\S+)/);
+    if (m) return { percent: Number(m[3]), detail: `${m[4]} / ${m[2]}`, done: Number(m[3]) >= 100 };
+  }
+  if (/Готово, запускаю установщик|Done, launching the installer/.test(log)) {
+    return { percent: 100, detail: "", done: true };
+  }
+  return { percent: null, detail: "", done: false };
+}
+
+/** Прочитать хвост файла (логи могут быть большими). */
+async function readTail(file: string, lines = 80): Promise<string> {
+  try {
+    const raw = await fsp.readFile(file, "utf-8");
+    return raw.split(/\r?\n/).slice(-lines).join("\n");
+  } catch {
+    return "";
+  }
+}
+
+/** Что сейчас происходит при установке (для полосы прогресса). */
+export async function getSetupActivity(): Promise<SetupActivity | null> {
+  // Свежесть: прогресс из давних запусков не показываем.
+  const fresh = (file: string): boolean => {
+    try {
+      return Date.now() - fs.statSync(file).mtimeMs < 30 * 60_000;
+    } catch {
+      return false;
+    }
+  };
+
+  const pullLog = path.join(process.cwd(), "data", "ollama-pull.log");
+  if (fresh(pullLog)) {
+    const parsed = parseModelPull(await readTail(pullLog));
+    if (parsed.percent !== null || parsed.done) return { kind: "model", ...parsed };
+  }
+
+  if (fresh(SETUP_LOG())) {
+    const parsed = parseCurlProgress(await readTail(SETUP_LOG()));
+    if (parsed.percent !== null || parsed.done) return { kind: "installer", ...parsed };
+  }
+
+  return null;
+}
+
 /** Собрать полный статус окружения. */
 export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   const cfg = config ?? (await loadConfig());
@@ -382,10 +461,14 @@ async function downloadAndOpen(url: string, fileName: string): Promise<string> {
   await fsp.mkdir(dir, { recursive: true });
   const file = path.join(dir, fileName);
   const quotedFile = file.replace(/'/g, "''");
+  const quotedUrl = url.replace(/'/g, "''");
+  // curl.exe (есть в Windows 10+) пишет прогресс в лог — его читает полоса
+  // прогресса во вкладке «Начало» (getSetupActivity).
   await startDetached(
-    `$ProgressPreference = 'SilentlyContinue'; Write-Output "${t("Скачиваю")} ${url} ..."; ` +
-      `Invoke-WebRequest -Uri '${url}' -OutFile '${quotedFile}'; ` +
-      `Write-Output "${t("Готово, запускаю установщик:")} ${quotedFile}"; Start-Process '${quotedFile}'`,
+    `Write-Output "${t("Скачиваю")} ${url} ..."; ` +
+      `& curl.exe -L --fail -o '${quotedFile}' '${quotedUrl}'; ` +
+      `if ($LASTEXITCODE -eq 0) { Write-Output "${t("Готово, запускаю установщик:")} ${quotedFile}"; Start-Process '${quotedFile}' } ` +
+      `else { Write-Output "curl exit code: $LASTEXITCODE" }`,
   );
   return t("Скачиваю установщик в фоне и открою его окна. Прогресс и ошибки: {log}", { log: SETUP_LOG() });
 }
