@@ -1,36 +1,36 @@
 // =============================================================================
-// lib/exporter.ts — выгрузка чанков из Qdrant в JSON-файлы.
+// lib/exporter.ts - dumping chunks from Qdrant into JSON files.
 //
-// Формат файла (raghive-chunks v1):
+// File format (raghive-chunks v1):
 //   { format, version, exportedAt, collection, embedding, withVectors,
 //     count, chunks: [{ id, text, source, rel_path, chunk_index,
 //                       file_hash, indexed_at, vector? }] }
 //
-// Имя файла: <коллекция>_exp_<N>.json, где N = следующая свободная версия
-// в папке назначения (считаем по уже существующим файлам _exp_*).
-// Так один и тот же экспорт никогда не перезаписывает прошлый.
+// File name: <collection>_exp_<N>.json, where N is the next free version in
+// the destination folder (counted from existing _exp_* files).
+// So an export never overwrites an earlier one.
 // =============================================================================
 
 import { promises as fs } from "fs";
 import path from "path";
 import { QdrantClient } from "./qdrant";
 
-/** Параметры одного экспорта. */
+/** Parameters of one export. */
 export interface ExportRequest {
   qdrant: QdrantClient;
-  /** Какие коллекции выгружать. */
+  /** Which collections to export. */
   collections: string[];
-  /** Включать ли векторы (файл будет намного больше). */
+  /** Whether to include vectors (the file gets much bigger). */
   withVectors: boolean;
-  /** Папка, куда писать файлы. */
+  /** Folder to write files into. */
   destinationDir: string;
-  /** Модель эмбеддингов текущей коллекции (пишется в шапку файла). */
+  /** Embedding model of the current collection (written into the file header). */
   embedding: { provider: string; model: string } | null;
-  /** Имя текущей коллекции: только для неё известна модель. */
+  /** Current collection name: the model is known only for it. */
   currentCollection: string;
 }
 
-/** Итог по одному созданному файлу. */
+/** Result for one created file. */
 export interface ExportFileResult {
   collection: string;
   file: string;
@@ -38,7 +38,7 @@ export interface ExportFileResult {
   bytes: number;
 }
 
-/** Следующий свободный путь: <база>_exp_<N>.json (N = max существующий + 1). */
+/** Next free path: <base>_exp_<N>.json (N = max existing + 1). */
 export async function nextExportPath(dir: string, collection: string): Promise<string> {
   const base = collection.replace(/[\\/:*?"<>|\s]+/g, "_") + "_exp";
   let max = 0;
@@ -51,19 +51,19 @@ export async function nextExportPath(dir: string, collection: string): Promise<s
       if (/^\d+$/.test(middle)) max = Math.max(max, Number(middle));
     }
   } catch {
-    // Папки ещё нет — значит версия будет 1.
+    // The folder does not exist yet - the version will be 1.
   }
   return path.join(dir, `${base}_${max + 1}.json`);
 }
 
-/** Выгрузить выбранные коллекции. Возвращает список созданных файлов. */
+/** Export the selected collections. Returns the created files. */
 export async function exportCollections(req: ExportRequest): Promise<ExportFileResult[]> {
   const results: ExportFileResult[] = [];
 
   for (const collection of req.collections) {
     const chunks: unknown[] = [];
 
-    // Scroll по всем точкам: в памяти держим только текущий батч.
+    // Scroll over all points: only the current batch is kept in memory.
     await req.qdrant.scrollAll(collection, req.withVectors, (points) => {
       for (const point of points) {
         const payload = point.payload ?? {};
@@ -92,7 +92,7 @@ export async function exportCollections(req: ExportRequest): Promise<ExportFileR
       chunks,
     });
 
-    // Атомарно: tmp + rename, чтобы сбой не оставил недописанный JSON.
+    // Atomic: tmp + rename, so a crash cannot leave half-written JSON.
     const tmp = file + ".tmp";
     await fs.writeFile(tmp, body, "utf-8");
     await fs.rename(tmp, file);

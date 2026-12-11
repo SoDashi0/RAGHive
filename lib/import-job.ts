@@ -1,17 +1,17 @@
 // =============================================================================
-// lib/import-job.ts — фоновая задача импорта чанков.
+// lib/import-job.ts - the background chunk import job.
 //
-// Зачем: импорт с перевекторизацией может идти минуты, а держать окно
-// открытым нельзя. Поэтому HTTP-запрос только ЗАПУСКАЕТ задачу, а прогресс
-// UI опрашивает через GET /api/import/status и рисует в маленьком окне
-// в правом нижнем углу. Окно импорта после запуска можно закрыть.
+// An import with re-vectorization can take minutes, and a dialog cannot stay
+// open that long. So the HTTP request only STARTS the job, and the UI polls
+// GET /api/import/status to draw progress in a small window in the bottom-right
+// corner. The import dialog can be closed after starting.
 //
-// Пауза и отмена — кооперативные: runImport вызывает checkpoint() между
-// пачками (эмбеддинги и заливка), а checkpoint ждёт на паузе или бросает
-// ImportCancelledError при отмене. Мгновенно остановить уже отправленный
-// запрос нельзя, но текущая пачка (32 куска) доделается быстро.
+// Pause and cancel are cooperative: runImport calls checkpoint() between
+// batches (embeddings and upload), and checkpoint waits while paused or throws
+// ImportCancelledError on cancel. An already sent request cannot be stopped
+// instantly, but the current batch (32 chunks) finishes quickly.
 //
-// Состояние на globalThis: переживает hot-reload модулей в dev-режиме.
+// State lives on globalThis so it survives module hot reload in dev.
 // =============================================================================
 
 import { AppConfig } from "./types";
@@ -26,13 +26,13 @@ import {
   runImport,
 } from "./importer";
 
-/** Состояние импорта для UI. */
+/** Import state for the UI. */
 export interface ImportJob {
   status: "idle" | "running" | "paused" | "done" | "error" | "cancelled";
   phase: string;
-  /** Текущий файл. */
+  /** Current file. */
   current: string;
-  /** Шаги работы: куски при векторизации + куски при заливке в каждую цель. */
+  /** Work steps: chunks while vectorizing plus chunks while uploading to each target. */
   stepsDone: number;
   stepsTotal: number;
   filesTotal: number;
@@ -76,8 +76,8 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Точка паузы/отмены для runImport.
- * Вынесена отдельно, чтобы её можно было проверить тестом без Qdrant.
+ * Pause/cancel checkpoint for runImport.
+ * Kept separate so it can be tested without Qdrant.
  */
 export function createCheckpoint(job: ImportJob): () => Promise<void> {
   return async () => {
@@ -91,7 +91,7 @@ export function createCheckpoint(job: ImportJob): () => Promise<void> {
   };
 }
 
-/** Запуск импорта в фоне. */
+/** Start the import in the background. */
 export function startImportJob(args: {
   files: ParsedImport[];
   options: ImportOptions;
@@ -113,7 +113,7 @@ export function startImportJob(args: {
   return { started: true };
 }
 
-/** Сама работа в фоне. Все ошибки остаются в состоянии задачи. */
+/** The background work itself. All errors stay in the job state. */
 async function run(
   job: ImportJob,
   args: { files: ParsedImport[]; options: ImportOptions; config: AppConfig },
@@ -123,7 +123,7 @@ async function run(
     const embedder = getEmbedder(config);
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-    // Размерность текущего эмбеддера нужна, только если что-то будет пересчитано.
+    // The current embedder dimension is only needed if something is recomputed.
     const needsRevectorize =
       files.some((f) => !f.withVectors) ||
       (options.vectorPolicy === "revectorize" && files.some((f) => f.withVectors));
@@ -170,7 +170,7 @@ async function run(
   }
 }
 
-/** Поставить/снять паузу. Возвращает false, если импорт не идёт. */
+/** Pause or resume. Returns false when no import is running. */
 export function setImportPaused(paused: boolean): boolean {
   const job = getGlobal().job;
   if (job.status !== "running" && job.status !== "paused") return false;
@@ -179,7 +179,7 @@ export function setImportPaused(paused: boolean): boolean {
   return true;
 }
 
-/** Запросить отмену. Возвращает false, если импорт не идёт. */
+/** Request cancellation. Returns false when no import is running. */
 export function cancelImportJob(): boolean {
   const job = getGlobal().job;
   if (job.status !== "running" && job.status !== "paused") return false;

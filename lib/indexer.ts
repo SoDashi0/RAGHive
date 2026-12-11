@@ -1,12 +1,12 @@
 // =============================================================================
-// lib/indexer.ts — сердце проекта: конвейер индексации.
+// lib/indexer.ts - the heart of the project: the indexing pipeline.
 //
-//   папки-источники -> обход файлов -> чанкование -> эмбеддинги -> upsert в Qdrant
-//                                    \-> манифест (что и когда проиндексировано)
+//   source folders -> file walk -> chunking -> embeddings -> upsert into Qdrant
+//                                        \-> manifest (what and when indexed)
 //
-// Почему он здесь, а не в API-роуте: роут только запускает задачу (lib/job.ts),
-// а вся логика — в этой чистой функции. Так её можно тестировать и
-// довайбкодить отдельно от HTTP-обвязки.
+// It lives here and not in the API route because the route only starts the job
+// (lib/job.ts), while all logic is in this pure function. That way it can be
+// tested and changed independently of the HTTP wrapper.
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -29,10 +29,10 @@ import {
 import { parseFileToText, makeChunks, MAX_FILE_BYTES } from "./chunker";
 import { deleteCleanupTargets } from "./opencode-cleanup";
 
-/** Лимит размера батча эмбеддингов. 32 — безопасно и для Ollama, и для API. */
+/** Embedding batch size limit. 32 is safe for both local and cloud APIs. */
 const EMBED_BATCH = 32;
 
-/** Колбэки для UI: фаза, прогресс, лог. */
+/** Callbacks for the UI: phase, progress, log. */
 export interface IndexCallbacks {
   onPhase: (phase: string) => void;
   onProgress: (info: { filesDone: number; filesTotal: number; current: string }) => void;
@@ -40,13 +40,13 @@ export interface IndexCallbacks {
   isCancelled: () => boolean;
 }
 
-/** Рекурсивный обход папки-источника с фильтрами (аналог rglob("*") в convert.py). */
+/** Recursive walk of a source folder with filters (like rglob("*")). */
 export async function scanSource(source: AppConfig["sources"][number]): Promise<FoundFile[]> {
   const found: FoundFile[] = [];
   const exts = new Set(source.extensions.map((e) => e.toLowerCase()));
 
-  // Источник-файл: берём ровно его, без фильтров расширений и исключений
-  // (пользователь выбрал его явно).
+  // A file source: take exactly it, ignoring extension and exclusion filters
+  // (the user picked it explicitly).
   try {
     const stat = await fs.stat(source.path);
     if (stat.isFile()) {
@@ -55,7 +55,7 @@ export async function scanSource(source: AppConfig["sources"][number]): Promise<
         : [{ abs: source.path, rel: path.basename(source.path), size: stat.size }];
     }
   } catch {
-    return []; // файла/папки нет — тихо ничего не индексируем
+    return []; // no file/folder - silently index nothing
   }
 
   async function walk(dir: string): Promise<void> {
@@ -63,7 +63,7 @@ export async function scanSource(source: AppConfig["sources"][number]): Promise<
     try {
       entries = await fs.readdir(dir, { withFileTypes: true });
     } catch {
-      // Нет доступа или папка исчезла — не роняем весь обход, просто пишем в лог.
+      // No access or the folder vanished - do not fail the whole walk.
       return;
     }
     for (const entry of entries) {
@@ -91,8 +91,8 @@ export async function scanSource(source: AppConfig["sources"][number]): Promise<
 
   await walk(source.path);
   return found.filter((file) => {
-    // Исключаем по префиксам ЛЮБОЙ части пути,
-    // чтобы служебные папки не попали в базу, даже если лежат глубоко.
+    // Exclude by prefix of ANY path part, so service folders never reach the
+    // base even when nested deep.
     const parts = file.rel.split("/");
     return !parts.some((part) =>
       source.excludeDirPrefixes.some((prefix) => part.toLowerCase().startsWith(prefix)),
@@ -100,21 +100,21 @@ export async function scanSource(source: AppConfig["sources"][number]): Promise<
   });
 }
 
-/** Что запускать: обычная индексация или полная пересборка (+ чистка кэша opencode). */
+/** What to run: a normal indexing or a full rebuild (plus opencode cache cleanup). */
 export interface IndexOptions {
   fullRebuild: boolean;
-  /** Удалить .opencode\wiki и rag_db (имеет смысл только вместе с fullRebuild). */
+  /** Delete .opencode\wiki and rag_db (only makes sense together with fullRebuild). */
   cleanOpenCode: boolean;
-  /** Кто запустил: вручную из UI, вотчер изменений или расписание (пишется в журнал). */
+  /** Who started it: manually from the UI, the change watcher or the schedule (stored in the journal). */
   trigger?: "manual" | "auto" | "schedule";
   /**
-   * Пути exe opencode, которые нужно открыть снова после завершения задачи
-   * (заполняется, если пользователь разрешил закрыть его перед индексацией).
+   * opencode executable paths to reopen after the job finishes
+   * (set when the user allowed closing it before indexing).
    */
   reopenOpenCode?: string[];
 }
 
-/** Главная функция индексации. Бросает понятные ошибки — их увидит UI. */
+/** Main indexing function. Throws clear errors that the UI shows. */
 export async function runIndexing(
   config: AppConfig,
   options: IndexOptions,
@@ -124,7 +124,7 @@ export async function runIndexing(
   const { fullRebuild } = options;
   const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-  // --- Шаг 1. Эмбеддер и размерность -------------------------------------
+  // --- Step 1. Embedder and dimension ------------------------------------
   cb.onPhase(t("Проверка эмбеддера"));
   const embedder = getEmbedder(config);
   cb.onLog(t("Эмбеддер: {provider} / {model}", { provider: embedder.providerId, model: embedder.model }));
@@ -141,7 +141,7 @@ export async function runIndexing(
     );
   }
 
-  // --- Шаг 2. Коллекция Qdrant и «отпечаток» модели ----------------------
+  // --- Step 2. Qdrant collection and model "fingerprint" -----------------
   cb.onPhase(t("Проверка Qdrant"));
   const ping = await qdrant.ping();
   if (!ping) {
@@ -157,7 +157,7 @@ export async function runIndexing(
     await qdrant.createCollection(config.qdrant.collection, dim);
     await registerCollection(config.qdrant.collection, "index");
   } else if (info.dim !== dim) {
-    // Это бывший «fingerprint mismatch» — теперь честное сообщение вместо загадки.
+    // A clear message instead of a mysterious "fingerprint mismatch".
     throw new Error(
       t("Коллекция «{name}» создана под dim={have}, а выбранный эмбеддер даёт dim={wanted}.", { name: config.qdrant.collection, have: info.dim ?? "?", wanted: dim }) + " " +
         t("Сменишь модель — коллекцию нужно пересоздать (кнопка в «Настройках»): векторы разных моделей несовместимы."),
@@ -168,7 +168,7 @@ export async function runIndexing(
 
   let manifest = await loadManifest();
   const meta = await loadCollectionMeta();
-  /** Итог чистки кэша OpenCodeRAG (null = не запускалась). */
+  /** OpenCodeRAG cleanup result (null = not run). */
   let cleanup: IndexReport["opencodeCleanup"] = null;
 
   if (fullRebuild) {
@@ -178,8 +178,8 @@ export async function runIndexing(
     manifest = await resetManifest();
     cb.onLog(t("Старые точки и манифест очищены"));
 
-    // Чистка кэша OpenCodeRAG: wiki/rag_db живут отдельно от Qdrant, поэтому
-    // без неё модель в opencode может отвечать по «фантомным» знаниям.
+    // OpenCodeRAG cache cleanup: wiki/rag_db live separately from Qdrant, so
+    // without it the model in opencode may answer from "phantom" knowledge.
     if (options.cleanOpenCode) {
       if (config.opencodeCleanup.enabled) {
         cb.onPhase(t("Чистка кэша OpenCodeRAG"));
@@ -195,7 +195,7 @@ export async function runIndexing(
     }
   }
 
-  // Сохраняем отпечаток модели в мета-файл: провайдер+модель+dim.
+  // Store the model fingerprint: provider + model + dim.
   await saveCollectionMeta({
     provider: embedder.providerId as never,
     model: embedder.model,
@@ -204,7 +204,7 @@ export async function runIndexing(
     lastFullRebuild: fullRebuild ? new Date().toISOString() : meta?.lastFullRebuild,
   });
 
-  // --- Шаг 3. Обход источников ------------------------------------------
+  // --- Step 3. Walking the sources ---------------------------------------
   cb.onPhase(t("Обход папок"));
   const allFiles: { source: string; file: FoundFile }[] = [];
   for (const source of config.sources) {
@@ -213,7 +213,7 @@ export async function runIndexing(
     for (const file of files) allFiles.push({ source: source.path, file });
   }
 
-  // Файлы, исчезнувшие с диска: были в манифесте, но не найдены сейчас.
+  // Files gone from disk: in the manifest but not found now.
   const currentAbs = new Set(allFiles.map((f) => f.file.abs));
   const deletedFiles = Object.keys(manifest.files).filter(
     (abs) => !currentAbs.has(abs) && config.sources.some((s) => abs.startsWith(s.path)),
@@ -231,7 +231,7 @@ export async function runIndexing(
     opencodeCleanup: cleanup,
   };
 
-  // --- Шаг 4. Обработка файлов ------------------------------------------
+  // --- Step 4. Processing files ------------------------------------------
   cb.onPhase(t("Индексация"));
   let done = 0;
   for (const { source, file } of allFiles) {
@@ -245,7 +245,7 @@ export async function runIndexing(
       const raw = await fs.readFile(file.abs);
       const hash = hashBuffer(raw);
 
-      // Инкрементальность в действии: содержимое не менялось — пропускаем.
+      // Incrementality in action: unchanged content is skipped.
       const prev = manifest.files[file.abs];
       if (!fullRebuild && prev && prev.hash === hash) {
         report.filesSkipped++;
@@ -253,7 +253,7 @@ export async function runIndexing(
         continue;
       }
 
-      // Файл изменился: сначала вычищаем его старые куски из Qdrant.
+      // The file changed: first remove its old chunks from Qdrant.
       if (prev?.ids?.length) {
         await qdrant.deletePointsByIds(config.qdrant.collection, prev.ids);
       }
@@ -279,7 +279,7 @@ export async function runIndexing(
         isMarkdown,
       );
 
-      // Эмбеддинги батчами, чтобы UI видел прогресс внутри крупного файла.
+      // Embeddings in batches so the UI sees progress inside a large file.
       const vectors = await embedInBatches(
         embedder,
         chunks.map((c) => c.text),
@@ -298,8 +298,8 @@ export async function runIndexing(
         id: chunk.uuid,
         vector: vectors[i],
         payload: {
-          // Payload читают поиск и UI. "source" = корень источника (для фильтров),
-          // "rel_path" = путь внутри источника (человекочитаемый).
+          // The payload is read by search and the UI. "source" is the source root
+          // (for filters), "rel_path" the path inside the source (human-readable).
           text: chunk.text,
           source,
           rel_path: file.rel,
@@ -321,7 +321,7 @@ export async function runIndexing(
       cb.onLog(t("+ {file}: {n} кусков", { file: file.rel, n: chunks.length }));
       done++;
     } catch (err) {
-      // Один битый файл не роняет индексацию — пишем в отчёт и идём дальше.
+      // One broken file does not fail indexing - record it and continue.
       const message = (err as Error).message;
       report.errors.push({ file: file.rel, message });
       cb.onLog(`! ${file.rel}: ${message}`);
@@ -329,7 +329,7 @@ export async function runIndexing(
     }
   }
 
-  // --- Шаг 5. Удаление исчезнувших файлов -------------------------------
+  // --- Step 5. Removing vanished files -----------------------------------
   cb.onPhase(t("Очистка удалённых"));
   for (const abs of deletedFiles) {
     try {
@@ -345,7 +345,7 @@ export async function runIndexing(
     }
   }
 
-  // --- Шаг 6. Сохраняем манифест и отдаём отчёт -------------------------
+  // --- Step 6. Save the manifest and return the report -------------------
   cb.onPhase(t("Сохранение"));
   await saveManifest(manifest);
   report.durationMs = Date.now() - startedAt;
