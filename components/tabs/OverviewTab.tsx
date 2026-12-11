@@ -1,7 +1,7 @@
 // =============================================================================
-// components/tabs/OverviewTab.tsx — «Обзор»: состояние базы одним экраном.
-// Показывает то, ради чего всё делается: сколько точек в Qdrant, под какую
-// модель они посчитаны, что было при последней индексации.
+// components/tabs/OverviewTab.tsx - Overview: the base state on one screen.
+// Shows what it is all for: how many points are in Qdrant, for which model they
+// were computed, and what the last indexing did.
 // =============================================================================
 
 "use client";
@@ -42,9 +42,9 @@ export function OverviewTab({
   const meta = collection?.meta;
   const lastReport = status?.report;
 
-  // --- Коллекции: доступ ИИ (opencode) и удаление «своих» ---
+  // --- Collections: AI (opencode) access and deleting "our" ones ---
   const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
-  /** Состояние доступа на момент открытия: если вернуть как было — кнопка пропадает. */
+  /** Access state on open: if reverted, the restart button disappears. */
   const [initialAccess, setInitialAccess] = useState<Record<string, boolean> | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
   const [collBusy, setCollBusy] = useState(false);
@@ -67,7 +67,7 @@ export function OverviewTab({
     void refreshCollections();
   }, []);
 
-  /** Включить/выключить доступ ИИ к коллекции (не удаление). */
+  /** Enable/disable AI access to a collection (not deletion). */
   async function toggleCollection(name: string, enabled: boolean) {
     setCollBusy(true);
     setCollError(null);
@@ -84,7 +84,7 @@ export function OverviewTab({
     }
   }
 
-  /** Удалить коллекцию из Qdrant (только «свою»). */
+  /** Delete a collection from Qdrant (only "our" one). */
   async function deleteCollection(name: string) {
     setCollBusy(true);
     setCollError(null);
@@ -102,13 +102,13 @@ export function OverviewTab({
     }
   }
 
-  /** Перезапустить opencode после смены доступов. */
+  /** Restart opencode after changing access. */
   async function restartOpencode() {
     await fetchJson("/api/opencode-process", {
       method: "POST",
       body: JSON.stringify({ action: "restart" }),
     });
-    // Перезапустили: считаем текущие доступы применёнными, кнопка пропадает.
+    // Restarted: treat the current access as applied, the button disappears.
     setInitialAccess(
       collections
         ? Object.fromEntries(collections.map((c) => [c.name, Boolean(c.enabledForAi)]))
@@ -116,7 +116,7 @@ export function OverviewTab({
     );
   }
 
-  /** Есть ли несохранённые изменения доступов. */
+  /** Whether the access settings differ from the initial ones. */
   const accessChanged =
     collections !== null &&
     initialAccess !== null &&
@@ -124,7 +124,7 @@ export function OverviewTab({
 
   return (
     <div>
-      {/* --- Ключевые цифры --- */}
+      {/* --- Key numbers --- */}
       <div className="grid-3">
         <div className="card">
           <div className="stat-num">{collection?.exists ? (collection.pointsCount ?? 0) : "—"}</div>
@@ -142,7 +142,7 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* --- Предупреждение о несовпадении модели --- */}
+      {/* --- Model mismatch warning --- */}
       {meta && collection?.dim && meta.dim !== collection.dim && (
         <div className="card" style={{ borderColor: "rgba(251,191,36,.4)" }}>
           <div className="card-title" style={{ color: "var(--warn)" }}>
@@ -156,7 +156,7 @@ export function OverviewTab({
         </div>
       )}
 
-      {/* --- Проблемы окружения --- */}
+      {/* --- Environment problems --- */}
       {health && (!health.qdrant.ok || health.embedding.ok === false) && (
         <div className="card" style={{ borderColor: "rgba(248,113,113,.4)" }}>
           <div className="card-title" style={{ color: "var(--err)" }}>
@@ -173,7 +173,7 @@ export function OverviewTab({
         </div>
       )}
 
-      {/* --- Итог последней индексации --- */}
+      {/* --- Last indexing summary --- */}
       <div className="card">
         <div className="row between">
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -206,7 +206,7 @@ export function OverviewTab({
         )}
       </div>
 
-      {/* --- База: короткие цифры + путь в веб-панель Qdrant --- */}
+      {/* --- Database: short numbers plus a link to the Qdrant web panel --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -263,7 +263,7 @@ export function OverviewTab({
         </div>
       </div>
 
-      {/* --- Коллекции: доступ ИИ и удаление «своих» --- */}
+      {/* --- Collections: AI access and deleting "our" ones --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -359,7 +359,7 @@ export function OverviewTab({
         )}
       </div>
 
-      {/* Горячие клавиши: можно переназначить или сбросить. */}
+      {/* Keyboard shortcuts: reassign or reset. */}
       {hotkeys && <HotkeysCard hotkeys={hotkeys} onChange={onHotkeysChange} />}
     </div>
   );

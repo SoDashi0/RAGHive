@@ -1,12 +1,12 @@
 // =============================================================================
-// components/tabs/IndexingTab.tsx — «Индексация»: запуск, живой прогресс, лог.
-// Инкрементальный запуск — обычный сценарий (быстро, трогает только изменённое).
-// Полная пересборка — «красная кнопка»: стереть всё и залить заново.
+// components/tabs/IndexingTab.tsx - Indexing: run, live progress, log.
+// An incremental run is the normal case (fast, touches only what changed).
+// A full rebuild is the "red button": wipe everything and upload again.
 //
-// В 0.2 у полной пересборки появился выбор: удалить ли заодно кэш OpenCodeRAG
-// (.opencode\wiki и rag_db). Три кнопки: удалить кэш и пересобрать /
-// пересобрать без удаления / отмена. Если пути к кэшу не заданы, при нажатии
-// «Пересобрать и удалить кэш» показывается подсказка (без всплывающего окна).
+// On a full rebuild you can also delete the OpenCodeRAG cache
+// (.opencode\wiki and rag_db). Three buttons: delete cache and rebuild /
+// rebuild without deleting / cancel. When no cache paths are set, pressing
+// "Rebuild and delete cache" shows an inline hint (no popup).
 // =============================================================================
 
 "use client";
@@ -29,7 +29,7 @@ import { FolderBrowser } from "../FolderBrowser";
 import { ImportModal } from "../ImportModal";
 import { AutoIndexTab } from "./AutoIndexTab";
 
-/** Человекочитаемый размер файла. */
+/** Human-readable file size. */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} ${t("Б")}`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t("КБ")}`;
@@ -54,19 +54,19 @@ export function IndexingTab({
   const [confirmFull, setConfirmFull] = useState(false);
   const [cleanup, setCleanup] = useState<CleanupResponse | null>(null);
   const [cleanupError, setCleanupError] = useState<string | null>(null);
-  /** Подсказка в панели пересборки (например, «укажи путь к кэшу»). */
+  /** Hint in the rebuild panel (e.g. "set the cache path"). */
   const [panelNotice, setPanelNotice] = useState<string | null>(null);
-  /** opencode запущен: спрашиваем, закрыть его или продолжить. */
+  /** opencode is running: ask whether to close it or continue. */
   const [openCodeWarning, setOpenCodeWarning] = useState<{
     body: { fullRebuild: boolean; cleanOpenCode: boolean };
     processes: { pid: number; name: string }[];
   } | null>(null);
-  /** Журнал прошлых прогонов + настройки хранения. */
+  /** Journal of past runs plus retention settings. */
   const [history, setHistory] = useState<HistoryResponse | null>(null);
-  /** id раскрытой записи журнала (null = все свёрнуты). */
+  /** Id of the expanded journal entry (null = all collapsed). */
   const [openEntry, setOpenEntry] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
-  // --- Экспорт чанков (окно поверх вкладки) ---
+  // --- Chunk export (a dialog over the tab) ---
   const [exportOpen, setExportOpen] = useState(false);
   const [collections, setCollections] = useState<CollectionsResponse["collections"] | null>(null);
   const [selectedCollections, setSelectedCollections] = useState<string[]>([]);
@@ -79,10 +79,10 @@ export function IndexingTab({
   const [exporting, setExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [exportResult, setExportResult] = useState<ExportResponse | null>(null);
-  /** Окно импорта (⤒). */
+  /** Import dialog (⤒). */
   const [importOpen, setImportOpen] = useState(false);
 
-  // --- Фильтры истории ---
+  // --- History filters ---
   const [histFrom, setHistFrom] = useState("");
   const [histTo, setHistTo] = useState("");
   const [histStatus, setHistStatus] = useState("all");
@@ -96,7 +96,7 @@ export function IndexingTab({
         ? 2
         : 0;
 
-  // Открыли предупреждение о полной пересборке -> узнаём, что лежит в кэше.
+  // The full-rebuild warning was opened -> learn what is in the cache.
   useEffect(() => {
     if (!confirmFull) return;
     setCleanup(null);
@@ -107,7 +107,7 @@ export function IndexingTab({
       .catch((err: Error) => setCleanupError(err.message));
   }, [confirmFull]);
 
-  /** Нажали «Пересобрать и удалить кэш»: без путей — только подсказка. */
+  /** "Rebuild and delete cache" was pressed: without paths only a hint is shown. */
   function startWithCleanup() {
     if (!cleanup) return; // ещё проверяем кэш
     if (!cleanup.enabled) {
@@ -131,8 +131,8 @@ export function IndexingTab({
     setBusy(fullRebuild ? (cleanOpenCode ? "fullClean" : "fullKeep") : "start");
     setError(null);
     try {
-      // fetch вручную: на 409 с запущенным opencode нужно показать выбор,
-      // а не просто выбросить ошибку.
+      // fetch manually: a 409 with opencode running must show the choice
+      // instead of just throwing an error.
       const res = await fetch("/api/index", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -170,7 +170,7 @@ export function IndexingTab({
     }
   }
 
-  /** Сохранить настройки нарезки (они теперь в «Индексации»). */
+  /** Save chunking settings (they live in Indexing now). */
   async function saveChunking(body: Record<string, unknown>) {
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify({ chunking: body }) });
@@ -180,21 +180,21 @@ export function IndexingTab({
     }
   }
 
-  /** Перечитать журнал индексаций (data/history.json). */
+  /** Re-read the indexing journal (data/history.json). */
   const refreshHistory = useCallback(async () => {
     try {
       setHistory(await fetchJson<HistoryResponse>("/api/history"));
     } catch {
-      // Журнал не критичен для вкладки — оставляем прошлое состояние.
+      // The journal is not critical for the tab - keep the previous state.
     }
   }, []);
 
-  // Журнал обновляем при открытии вкладки и когда очередной прогон завершился.
+  // Refresh the journal on tab open and when a run finishes.
   useEffect(() => {
     void refreshHistory();
   }, [refreshHistory, status?.finishedAt]);
 
-  /** Сохранить лимиты хранения журнала (сервер сразу подрежет файл). */
+  /** Save journal retention limits (the server prunes the file immediately). */
   async function saveRetention(body: Record<string, unknown>) {
     try {
       await fetchJson("/api/config", { method: "PUT", body: JSON.stringify({ history: body }) });
@@ -204,7 +204,7 @@ export function IndexingTab({
     }
   }
 
-  /** Открыть окно экспорта и подгрузить коллекции + запомненные пути. */
+  /** Open the export dialog and load collections plus remembered paths. */
   async function openExport() {
     setExportOpen(true);
     setExportError(null);
@@ -222,7 +222,7 @@ export function IndexingTab({
       ]);
       setCollections(cols.collections);
       setDownloadsDir(info.downloadsDir);
-      // Сохранённой коллекции может уже не быть — тогда берём первую.
+      // The saved collection may be gone - then take the first one.
       setSelectedCollections((prev) => {
         const stillThere = prev.filter((n) => cols.collections.some((c) => c.name === n));
         return stillThere.length ? stillThere : cols.collections.slice(0, 1).map((c) => c.name);
@@ -232,14 +232,14 @@ export function IndexingTab({
     }
   }
 
-  /** Отметить/снять коллекцию в списке экспорта. */
+  /** Tick/untick a collection in the export list. */
   function toggleCollection(name: string) {
     setSelectedCollections((prev) =>
       prev.includes(name) ? prev.filter((n) => n !== name) : [...prev, name],
     );
   }
 
-  /** Запустить выгрузку выбранного. */
+  /** Start exporting the selected collections. */
   async function runExport() {
     if (!selectedCollections.length) {
       setExportError(t("Выбери хотя бы одну коллекцию."));
@@ -271,7 +271,7 @@ export function IndexingTab({
     }
   }
 
-  /** История с учётом фильтров (даты, статус, текст). */
+  /** History filtered by date, status and text. */
   const filteredEntries = (history?.entries ?? []).filter((e) => {
     if (histStatus !== "all" && e.status !== histStatus) return false;
     const started = Date.parse(e.startedAt);
@@ -291,7 +291,7 @@ export function IndexingTab({
     <div>
       {/* Две колонки: слева настройки/история, справа живой лог.
           Разделитель можно тянуть, ширина запоминается. */}
-      {/* --- Кнопки запуска --- */}
+      {/* --- Run buttons --- */}
       <div className="card">
         <div className="row between">
           <div>
@@ -302,7 +302,7 @@ export function IndexingTab({
               {t("Инкрементально: только изменённые файлы.")}
             </p>
           </div>
-          {/* Кнопки при нехватке ширины переносятся вниз, а не уходят под лог. */}
+          {/* When space is tight the buttons wrap instead of sliding under the log. */}
           <div className="row" style={{ flexWrap: "wrap", justifyContent: "flex-end" }}>
             {running ? (
               <button
@@ -368,7 +368,7 @@ export function IndexingTab({
         )}
       </div>
 
-      {/* --- Предупреждение о полной пересборке (третий выбор: удалить кэш?) --- */}
+      {/* --- Full rebuild warning (third choice: delete the cache?) --- */}
       {confirmFull && !running && (
         <div className="card" style={{ borderColor: "rgba(248,113,113,.45)" }}>
           <h3 className="card-title" style={{ color: "var(--err)" }}>
@@ -439,7 +439,7 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- opencode запущен: закрыть его или продолжить --- */}
+      {/* --- opencode is running: close it or continue --- */}
       {openCodeWarning && !running && (
         <div className="card" style={{ borderColor: "rgba(251,191,36,.45)" }}>
           <h3 className="card-title" style={{ color: "var(--warn)" }}>
@@ -493,7 +493,7 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- Прогресс --- */}
+      {/* --- Progress --- */}
       {running && (
         <div className="card">
           <h3 className="card-title">
@@ -508,7 +508,7 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- Итоговый отчёт --- */}
+      {/* --- Final report --- */}
       {status?.report && !running && (
         <div className="card">
           <h3 className="card-title">{t("Отчёт последней индексации")}</h3>
@@ -562,12 +562,12 @@ export function IndexingTab({
       )}
 
       {/* --- Лог-терминал (фильтры; справа от настроек) --- */}
-      {/* --- Чанкование (перенесено из «Настроек») --- */}
+      {/* --- Chunking --- */}
       {config && (
         <div className="card">
           <h3 className="card-title">{t("Чанкование")}</h3>
 
-          {/* Режим нарезки: окно или абзацы. */}
+          {/* Chunking mode: window or paragraphs. */}
           <div className="field">
             <label>{t("Режим нарезки")}</label>
             <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>
@@ -657,9 +657,9 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- Автоиндексация живёт в «Источниках»: это про то, ЧТО и КОГДА обходить --- */}
+      {/* --- Auto-indexing lives in Sources: it is about WHAT and WHEN to walk --- */}
 
-      {/* --- История индексаций: журнал прогонов из data/history.json --- */}
+      {/* --- Indexing history: the run journal from data/history.json --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -701,7 +701,7 @@ export function IndexingTab({
           </div>
         </div>
 
-        {/* Лимиты хранения: 0 = без ограничения. */}
+        {/* Retention limits: 0 = no limit. */}
         <div className="row" style={{ flexWrap: "wrap", gap: 10, marginBottom: 6 }}>
           <div className="field" style={{ marginBottom: 0, width: 190 }}>
             <label>{t("Хранить последних прогонов")}</label>
@@ -750,7 +750,7 @@ export function IndexingTab({
 
         {history && history.entries.length > 0 ? (
           <>
-            {/* Фильтры журнала: даты, статус, текст (файл/ошибка). */}
+            {/* Journal filters: dates, status, text (file/error). */}
             <div className="row" style={{ flexWrap: "wrap", marginBottom: 8 }}>
               <input
                 type="date"
@@ -889,7 +889,7 @@ export function IndexingTab({
       </div>
 
 
-      {/* --- Окно экспорта чанков (поверх вкладки, с крестиком) --- */}
+      {/* --- Chunk export dialog (over the tab, with a close cross) --- */}
       {exportOpen && (
         <div className="modal-backdrop" onClick={() => !exporting && setExportOpen(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -1054,7 +1054,7 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* Браузер папок поверх окна экспорта: выбор «своей папки» или разового пути. */}
+      {/* Folder browser over the export dialog: pick a permanent folder or a one-off path. */}
       {browserTarget && (
         <FolderBrowser
           initialPath={browserTarget === "custom" ? customPath : oneOffPath}
@@ -1067,7 +1067,7 @@ export function IndexingTab({
         />
       )}
 
-      {/* Окно импорта чанков. */}
+      {/* Chunk import dialog. */}
       {importOpen && (
         <ImportModal
           onClose={() => setImportOpen(false)}
