@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/auto-index/route.ts — статус автоиндексации для вкладки «Авто».
-// GET -> { enabled, running, watchedPaths, pendingChanges, debounceMs,
-//          lastTriggeredAt, error }
+// app/api/auto-index/route.ts - auto-indexing status for the UI.
+// GET -> { mode, running, watchedPaths, pendingChanges, debounceMs,
+//          intervalMs, nextRunAt, lastTriggeredAt, error }
 //
-// Сам вотчер живёт в lib/watcher.ts (стартует из instrumentation.ts),
-// а включение/выключение и пауза меняются через обычный PUT /api/config.
+// The watcher itself lives in lib/watcher.ts (started from instrumentation.ts),
+// while on/off and the pause are changed through the regular PUT /api/config.
 // =============================================================================
 
 import { NextResponse } from "next/server";

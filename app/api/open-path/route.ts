@@ -1,12 +1,12 @@
 // =============================================================================
-// app/api/open-path/route.ts — открыть путь в виндовом проводнике.
+// app/api/open-path/route.ts - open a path in Windows Explorer.
 //
-// POST { path } ИЛИ { source, relPath } -> { opened }
-//   папка  -> открываем её;
-//   файл   -> открываем папку и выделяем файл.
+// POST { path } OR { source, relPath } -> { opened }
+//   a folder -> open it;
+//   a file   -> open its folder and select the file.
 //
-// Нужно для результатов поиска: нашёл кусок -> сразу открыл файл у себя.
-// Путь проверяем на существование; на не-Windows честно отказываем.
+// Used by search results: found a chunk -> opened the file right away.
+// The path is checked for existence; non-Windows platforms are refused.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -41,8 +41,8 @@ export async function POST(req: Request) {
     const stat = await fs.stat(abs);
     const child = stat.isDirectory()
       ? spawn("explorer.exe", [abs], { detached: true, stdio: "ignore" })
-      : // /select,<путь> открывает папку и выделяет файл
-        spawn("explorer.exe", ["/select,", abs], { detached: true, stdio: "ignore" });
+        : // /select,<path> opens the folder and selects the file
+        : // /select,<path> opens the folder and selects the file
     child.unref();
     return NextResponse.json({ opened: abs });
   } catch {

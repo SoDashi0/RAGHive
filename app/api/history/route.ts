@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/history/route.ts — журнал прогонов индексации.
-// GET    -> { path, settings, entries } (path — чтобы UI показал, где лежит файл)
-// DELETE -> очистить журнал
+// app/api/history/route.ts - the indexing run journal.
+// GET    -> { path, settings, entries } (path lets the UI show where the file is)
+// DELETE -> clear the journal
 //
-// Лимиты хранения живут в конфиге (data/config.json) и меняются обычным
-// PUT /api/config — после сохранения роут конфига сразу применяет их к журналу.
+// Retention limits live in the config (data/config.json) and are changed with
+// the regular PUT /api/config - the config route applies them immediately.
 // =============================================================================
 
 import { NextResponse } from "next/server";

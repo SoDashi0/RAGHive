@@ -1,11 +1,11 @@
 // =============================================================================
-// app/api/sources/scan/route.ts — «Посчитать файлы» для источника.
+// app/api/sources/scan/route.ts - "Count files" for a source.
 //
 // POST { source } -> { exists, files, bytes, byExtension }
 //
-// Зачем: перед индексацией увидеть, что реально попадёт в базу: сколько
-// файлов, на сколько мегабайт, по каким расширениям. Использует тот же обход,
-// что и сама индексация (scanSource из lib/indexer.ts), поэтому цифры точные.
+// Before indexing, show what will really reach the base: how many files,
+// how many megabytes, which extensions. It uses the same walk as indexing
+// itself (scanSource from lib/indexer.ts), so the numbers are exact.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -23,7 +23,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: t("Не передан источник") }, { status: 400 });
   }
 
-  // Нормализуем на случай мусора из UI.
+  // Normalize in case the UI sent junk.
   const clean: SourceConfig = {
     id: String(source.id ?? "tmp"),
     path: String(source.path),

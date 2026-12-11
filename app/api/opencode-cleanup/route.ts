@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/opencode-cleanup/route.ts — что лежит в папках кэша OpenCodeRAG.
+// app/api/opencode-cleanup/route.ts - what is inside the OpenCodeRAG cache folders.
 // GET -> { enabled, targets: [{ path, exists, files, bytes, error? }] }
 //
-// Нужен предупреждению на вкладке «Индексация»: перед удалением показываем
-// честно, какие папки и сколько в них файлов/мегабайт. Само удаление запускает
-// POST /api/index { fullRebuild: true, cleanOpenCode: true }.
+// Used by the warning on the Indexing tab: before deleting, it shows honestly
+// which folders and how many files/megabytes they hold. The deletion itself is
+// started by POST /api/index { fullRebuild: true, cleanOpenCode: true }.
 // =============================================================================
 
 import { NextResponse } from "next/server";
