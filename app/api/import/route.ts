@@ -1,14 +1,14 @@
 // =============================================================================
-// app/api/import/route.ts — импорт чанков из JSON (окно ⤒ на вкладке «Индексация»).
+// app/api/import/route.ts - importing chunks from JSON (the ⤒ dialog on the Indexing tab).
 //
 // POST (multipart/form-data):
 //   action:  "analyze" | "run"
-//   files:   выбранные в браузере JSON-файлы (можно несколько)
-//   paths:   дополнительные пути на диске (тоже можно несколько)
-//   options: JSON с параметрами импорта (target/writeMode/updateManifest/vectorPolicy)
+//   files:   JSON files picked in the browser (several allowed)
+//   paths:   extra paths on disk (several allowed too)
+//   options: JSON with import parameters (target/writeMode/updateManifest/vectorPolicy)
 //
-// analyze -> сводка по файлам + текущая модель эмбеддингов (для предупреждения);
-// run     -> собственно заливка в Qdrant (векторы из файла или пересчёт).
+// analyze -> per-file summary + the current embedding model (for the warning);
+// run     -> the actual upload into Qdrant (vectors from the file or recomputed).
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
     const paths = form.getAll("paths").map(String).filter(Boolean);
     const uploads = form.getAll("files").filter((f): f is File => f instanceof File);
 
-    // Собираем содержимое: файлы из браузера + файлы по путям с диска.
+    // Collect the content: browser files + files by path from disk.
     const raws: { name: string; content: string }[] = [];
     for (const file of uploads) {
       raws.push({ name: file.name, content: await file.text() });
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: t("Не выбран ни один файл") }, { status: 400 });
     }
 
-    // Разбираем всё, что получилось; ошибка одного файла не валит остальные.
+    // Parse everything; an error in one file does not fail the others.
     const parsed = [];
     const files = [];
     for (const raw of raws) {
@@ -73,7 +73,7 @@ export async function POST(req: Request) {
       });
     }
 
-    // Импорт во время индексации не запускаем: две записи в Qdrant разом не нужны.
+    // Do not start an import while indexing: two writers to Qdrant are not needed.
     if (getJob().status === "running") {
       return NextResponse.json(
         { error: t("Сейчас идёт индексация — дождись её окончания и повтори импорт.") },
@@ -84,8 +84,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: t("Ни один файл не удалось разобрать") }, { status: 400 });
     }
 
-    // Запускаем импорт в фоне: окно импорта можно закрыть, прогресс и
-    // пауза/отмена живут в маленьком окне (GET /api/import/status).
+    // Start the import in the background: the dialog can be closed, progress
+    // and pause/cancel live in the small window (GET /api/import/status).
     const started = startImportJob({ files: parsed, options, config });
     if (!started.started) {
       return NextResponse.json({ error: started.error }, { status: 409 });

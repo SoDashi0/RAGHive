@@ -1,18 +1,18 @@
 // =============================================================================
-// app/api/collections/route.ts — коллекции Qdrant: список и управление.
+// app/api/collections/route.ts - Qdrant collections: list and management.
 //
-// GET  -> все коллекции с состоянием:
+// GET  -> all collections with their state:
 //         { name, pointsCount, dim, active, enabledForAi, deletable, guessed }
-//   * enabledForAi — доступ ИИ (opencode) к коллекции; это НЕ удаление;
-//   * deletable    — можно ли удалить: только «наши» коллекции (созданные
-//                    RAGHive или импортированные через неё). Для старых это
-//                    ПРИБЛИЗИТЕЛЬНАЯ оценка по структуре payload (guessed=true).
+//   * enabledForAi - AI (opencode) access to the collection; this is NOT deletion;
+//   * deletable    - whether it can be deleted: only "our" collections (created
+//                    by RAGHive or imported through it). For old ones this is
+//                    an APPROXIMATE check of the payload structure (guessed=true).
 //
-// POST { action: "toggle", name, enabled } -> включить/выключить доступ ИИ
-// POST { action: "delete", name }          -> удалить коллекцию из Qdrant
-//      (только «свою» и не активную в конфиге).
+// POST { action: "toggle", name, enabled } -> enable/disable AI access
+// POST { action: "delete", name }          -> delete a collection from Qdrant
+//      (only "own" and not the active one in the config).
 //
-// Доступ ИИ действует ТОЛЬКО на opencode: веб-поиск в консоли не ограничен.
+// AI access applies ONLY to opencode: web search in the console is unrestricted.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -31,11 +31,11 @@ interface CollectionInfo {
   active: boolean;
   enabledForAi: boolean;
   deletable: boolean;
-  /** true = «наша» коллекция определена приблизительно по payload. */
+  /** true = "our" collection was identified approximately from the payload. */
   guessed: boolean;
 }
 
-/** Наши коллекции узнаём по схеме payload: text + rel_path/chunk_index. */
+/** Our collections are recognized by the payload schema: text + rel_path/chunk_index. */
 function looksLikeOurs(payload: Record<string, unknown> | undefined): boolean {
   if (!payload) return false;
   return typeof payload.text === "string" && ("rel_path" in payload || "chunk_index" in payload);
@@ -56,13 +56,13 @@ export async function GET() {
       let deletable = registry.some((record) => record.name === name);
       let guessed = false;
       if (!deletable && pointsCount > 0) {
-        // Приблизительная оценка для старых коллекций: у наших своя схема payload.
+        // Approximate check for old collections: ours have their own payload schema.
         try {
           const point = await qdrant.samplePoint(name);
           guessed = looksLikeOurs(point?.payload);
           deletable = guessed;
         } catch {
-          // не смогли прочитать точку - считаем чужой
+          // could not read the point - treat it as someone else's
         }
       }
 
@@ -96,7 +96,7 @@ export async function POST(req: Request) {
     const config = await loadConfig();
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-    // --- Включить/выключить доступ ИИ (это НЕ удаление) ---
+    // --- Enable/disable AI access (this is NOT deletion) ---
     if (body.action === "toggle") {
       const disabled = new Set(config.collectionAccess.disabled);
       if (body.enabled === false) disabled.add(name);
@@ -106,7 +106,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ name, enabledForAi: body.enabled !== false });
     }
 
-    // --- Удалить коллекцию (только свою и не активную) ---
+    // --- Delete a collection (own and non-active only) ---
     if (body.action === "delete") {
       if (name === config.qdrant.collection) {
         return NextResponse.json(
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
         );
       }
 
-      // Проверяем «своя ли» тем же способом, что и в списке.
+      // Check "is it ours" the same way as in the list.
       const registry = await loadRegistry();
       let ours = registry.some((record) => record.name === name);
       if (!ours) {

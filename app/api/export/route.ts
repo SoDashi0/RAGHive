@@ -1,11 +1,11 @@
 // =============================================================================
-// app/api/export/route.ts — экспорт чанков в JSON.
+// app/api/export/route.ts - exporting chunks to JSON.
 //
-// GET  -> { downloadsDir, settings }  (окно экспорта показывает путь загрузок)
-// POST -> выгружает выбранные коллекции в выбранную папку.
+// GET  -> { downloadsDir, settings }  (the export dialog shows the Downloads path)
+// POST -> exports the selected collections into the chosen folder.
 //   body: { collections: string[], withVectors?: boolean,
 //           destination: { mode: "downloads"|"custom"|"path", path?: string } }
-// После экспорта выбор запоминается в конфиге (exportSettings).
+// After exporting, the choice is remembered in the config (exportSettings).
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -20,7 +20,7 @@ import { exportCollections } from "@/lib/exporter";
 
 export const dynamic = "force-dynamic";
 
-/** Папка загрузок текущего пользователя (на Windows: <дом>\\Downloads). */
+/** The current user's Downloads folder (on Windows: <home>\\Downloads). */
 function downloadsDir(): string {
   return path.join(os.homedir(), "Downloads");
 }
@@ -44,7 +44,7 @@ export async function POST(req: Request) {
     const config = await loadConfig();
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-    // Экспортируем только реально существующие коллекции.
+    // Export only collections that really exist.
     const available = await qdrant.listCollections();
     const collections = (body.collections ?? []).filter((name) => available.includes(name));
     if (!collections.length) {
@@ -76,7 +76,7 @@ export async function POST(req: Request) {
       currentCollection: config.qdrant.collection,
     });
 
-    // Запоминаем выбор: в следующий раз окно откроется с теми же путями.
+    // Remember the choice: next time the dialog opens with the same paths.
     config.exportSettings = {
       ...config.exportSettings,
       destination: mode,
