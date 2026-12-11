@@ -1,21 +1,21 @@
 // =============================================================================
-// lib/importer.ts — импорт чанков из JSON (обратная операция экспорта).
+// lib/importer.ts - importing chunks from JSON (the reverse of export).
 //
-// Поддерживаются:
-//   * наш формат raghive-chunks v1 (старые openrag-chunks и rag-console-chunks тоже принимаем);
-//   * старый массив chunks.json от convert.py ([{ id, memory, metadata }]).
+// Supported:
+//   * our raghive-chunks v1 format (older openrag-chunks and rag-console-chunks
+//     are accepted too);
+//   * the old chunks.json array from the Python converter ([{ id, memory, metadata }]).
 //
-// Логика:
-//   1. Разбираем файл и нормализуем id (Qdrant принимает UUID или uint64;
-//      легаси-хеши превращаем в стабильный UUID от содержимого).
-//   2. Векторы: если они есть в файле и пользователь выбрал «как есть» —
-//      заливаем их; иначе пересчитываем текущим эмбеддером.
-//   3. Выбираем целевые коллекции: одну новую (с именем) или несколько
-//      существующих.
-//   4. Режим записи: «добавить/обновить» (upsert по id) или «заменить всё»
-//      (сначала очистить коллекции).
-//   5. По желанию обновляем манифест, чтобы инкрементальная индексация
-//      знала об импортированных файлах.
+// Logic:
+//   1. Parse the file and normalize ids (Qdrant accepts UUID or uint64;
+//      legacy hashes become a stable UUID derived from the content).
+//   2. Vectors: when present in the file and the user chose "as-is" they are
+//      uploaded; otherwise they are recomputed with the current embedder.
+//   3. Target collections: one new (with a name) or several existing ones.
+//   4. Write mode: "add/update" (upsert by id) or "replace everything"
+//      (clear the collections first).
+//   5. Optionally update the manifest so incremental indexing knows about the
+//      imported files.
 // =============================================================================
 
 import crypto from "crypto";
@@ -27,7 +27,7 @@ import { QdrantClient, QdrantPoint } from "./qdrant";
 import { loadManifest, saveManifest } from "./manifest";
 import { Manifest } from "./types";
 
-/** Отмена импорта пользователем (отличаем от настоящей ошибки). */
+/** Import cancelled by the user (distinguished from a real error). */
 export class ImportCancelledError extends Error {
   constructor() {
     super(t("Импорт отменён"));
@@ -35,22 +35,22 @@ export class ImportCancelledError extends Error {
   }
 }
 
-/** Хуки прогресса и паузы/отмены для фоновой задачи. */
+/** Progress and pause/cancel hooks for the background job. */
 export interface ImportHooks {
-  /** Прогресс в «шагах работы»: куски при векторизации и куски при заливке. */
+  /** Progress in work steps: chunks while vectorizing and chunks while uploading. */
   onProgress?: (p: {
     phase: "start" | "embed" | "upsert";
     file: string;
     stepsDone: number;
     stepsTotal: number;
   }) => void;
-  /** Файл обработан (успешно или с ошибкой). */
+  /** A file was processed (successfully or with an error). */
   onFileDone?: () => void;
-  /** Точка паузы/отмены: может подождать или бросить ImportCancelledError. */
+  /** Pause/cancel checkpoint: may wait or throw ImportCancelledError. */
   checkpoint?: () => Promise<void>;
 }
 
-/** Один кусок после разбора файла. */
+/** One chunk after parsing a file. */
 export interface ParsedChunk {
   id: string;
   text: string;
@@ -62,17 +62,17 @@ export interface ParsedChunk {
   vector?: number[];
 }
 
-/** Разобранный файл импорта. */
+/** A parsed import file. */
 export interface ParsedImport {
-  /** Имя файла или путь на диске. */
+  /** File name or path on disk. */
   name: string;
-  /** Коллекция, из которой делали экспорт (может быть пустой). */
+  /** Collection the export came from (may be empty). */
   collection: string;
-  /** Модель эмбеддингов из шапки файла (может быть неизвестна). */
+  /** Embedding model from the file header (may be unknown). */
   embedding: { provider: string; model: string } | null;
-  /** Есть ли векторы у всех кусков. */
+  /** Whether every chunk has a vector. */
   withVectors: boolean;
-  /** Размерность векторов, если они есть. */
+  /** Vector dimension, if vectors exist. */
   dim?: number;
   chunks: ParsedChunk[];
 }
@@ -84,10 +84,10 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Эмбеддинги пачки с ретраем: при сбое делим пачку пополам и пробуем снова.
- * Часто падает не весь сервис, а конкретная большая пачка (или Ollama на
- * секунду умерла) — дробление лечит оба случая. Ошибки 4xx (кроме 429)
- * не ретраим: это неверный ключ/запрос, дробление не поможет.
+ * Batch embeddings with retry: on failure the batch is halved and retried.
+ * Often it is not the whole service that fails but one large batch (or a
+ * momentary outage) - splitting covers both. 4xx errors (except 429) are not
+ * retried: that is a wrong key/request, and splitting will not help.
  */
 async function embedWithRetry(embedder: Embedder, texts: string[]): Promise<number[][]> {
   try {
@@ -104,17 +104,17 @@ async function embedWithRetry(embedder: Embedder, texts: string[]): Promise<numb
   }
 }
 
-/** Привести id к виду, который примет Qdrant (UUID / uint64). */
+/** Normalize an id to what Qdrant accepts (UUID / uint64). */
 export function normalizeId(raw: unknown, text: string): string {
   const value = String(raw ?? "");
   if (UUID_RE.test(value)) return value.toLowerCase();
   if (/^\d+$/.test(value)) return value;
-  // Легаси (sha256-строка и т.п.) -> стабильный UUID от id+текста.
+  // Legacy (sha256 string etc.) -> a stable UUID from id + text.
   const hex = crypto.createHash("sha256").update(`${value}|${text}`, "utf-8").digest("hex").slice(0, 32);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
-/** Разобрать и провалидировать один JSON-файл. Бросает понятные ошибки. */
+/** Parse and validate one JSON file. Throws clear errors. */
 export function parseImport(name: string, raw: string): ParsedImport {
   let data: unknown;
   try {
@@ -128,7 +128,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   let items: any[];
 
   if (Array.isArray(data)) {
-    // Старый chunks.json: [{ id, memory, metadata: { source, chunk_index } }]
+    // Old chunks.json: [{ id, memory, metadata: { source, chunk_index } }]
     items = data.map((it: any) => ({
       id: it?.id,
       text: it?.memory ?? it?.text,
@@ -142,7 +142,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   } else if (
     data &&
     typeof data === "object" &&
-    // Новое имя формата и старое (файлы ранних экспортов) одинаково валидны.
+    // The new format name and the old ones (early exports) are equally valid.
     ["raghive-chunks", "openrag-chunks", "rag-console-chunks"].includes(String((data as any).format))
   ) {
     const head = data as any;
@@ -161,7 +161,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   const chunks: ParsedChunk[] = [];
   for (const it of items) {
     const text = String(it?.text ?? "").trim();
-    if (!text) continue; // пустые куски пропускаем
+    if (!text) continue; // skip empty chunks
     const vector =
       Array.isArray(it?.vector) &&
       it.vector.length &&
@@ -181,7 +181,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   }
   if (!chunks.length) throw new Error(t("все куски пустые"));
 
-  // Векторами считаем файл, только если они есть у КАЖДОГО куска.
+  // A file counts as vectorized only if EVERY chunk has a vector.
   const withVectors = chunks.every((c) => Array.isArray(c.vector));
   const dim = withVectors ? chunks[0].vector!.length : undefined;
   if (withVectors && chunks.some((c) => c.vector!.length !== dim)) {
@@ -191,7 +191,7 @@ export function parseImport(name: string, raw: string): ParsedImport {
   return { name, collection, embedding, withVectors, dim, chunks };
 }
 
-/** Короткая сводка по файлу для окна импорта. */
+/** Short per-file summary for the import dialog. */
 export interface ImportFileSummary {
   name: string;
   ok: boolean;
@@ -200,7 +200,7 @@ export interface ImportFileSummary {
   chunks: number;
   hasVectors: boolean;
   dim?: number;
-  /** «provider/model» из шапки файла. */
+  /** "provider/model" from the file header. */
   model?: string;
 }
 
@@ -216,16 +216,16 @@ export function summarize(parsed: ParsedImport): ImportFileSummary {
   };
 }
 
-/** Куда импортировать и как. */
+/** Where to import and how. */
 export interface ImportOptions {
   target: { mode: "new"; name: string } | { mode: "existing"; collections: string[] };
   writeMode: "merge" | "replace";
   updateManifest: boolean;
-  /** Векторы из файла от другой модели: пересчитать или залить как есть. */
+  /** Vectors from another model: recompute or upload as-is. */
   vectorPolicy: "revectorize" | "as-is";
 }
 
-/** Итог импорта. */
+/** Import result. */
 export interface ImportResult {
   collections: string[];
   pointsWritten: number;
@@ -237,8 +237,8 @@ export interface ImportResult {
 }
 
 /**
- * Запустить импорт.
- * currentDim нужен, только если что-то будет перевекторизоваться.
+ * Run the import.
+ * currentDim is only needed if something will be re-vectorized.
  */
 export async function runImport(args: {
   qdrant: QdrantClient;
@@ -259,7 +259,7 @@ export async function runImport(args: {
     errors: [],
   };
 
-  // --- 1. Целевые коллекции -------------------------------------------------
+  // --- 1. Target collections ------------------------------------------------
   const existing = await qdrant.listCollections();
   let targets: string[];
   if (options.target.mode === "new") {
@@ -276,13 +276,13 @@ export async function runImport(args: {
     if (!targets.length) throw new Error(t("Не выбрана ни одна существующая коллекция"));
   }
 
-  // --- 2. Размерность, с которой каждый файл реально зальётся ----------------
+  // --- 2. The dimension each file will actually be uploaded with -------------
   const finalDim = (f: ParsedImport): number =>
     f.withVectors && options.vectorPolicy === "as-is" ? (f.dim ?? 0) : currentDim;
 
-  // --- 3. Подготовка коллекций ----------------------------------------------
-  // Новую коллекцию создаём ЛЕНИВО, при первой реальной записи: если импорт
-  // упадёт раньше, пустая коллекция не останется в Qdrant.
+  // --- 3. Preparing collections ---------------------------------------------
+  // A new collection is created LAZILY, on the first real write: if the import
+  // fails earlier, no empty collection is left in Qdrant.
   const collectionDims = new Map<string, number>();
   for (const name of targets) {
     if (existing.includes(name)) {
@@ -298,14 +298,14 @@ export async function runImport(args: {
   const readyCollections = new Set(targets.filter((t) => existing.includes(t)));
   const usedCollections = new Set<string>();
 
-  // «Заменить всё»: чистим существующие цели один раз до заливки.
+  // "Replace everything": clear the existing targets once before uploading.
   if (options.writeMode === "replace") {
     for (const name of targets) {
       if (existing.includes(name)) await qdrant.deleteAllPoints(name);
     }
   }
 
-  // --- 4. План работы: считаем шаги, чтобы прогресс был честным --------------
+  // --- 4. Work plan: count steps so progress is honest ----------------------
   const plan = files.map((file) => {
     const dim = finalDim(file);
     const compatible = targets.filter((t) => collectionDims.get(t) === dim);
@@ -332,7 +332,7 @@ export async function runImport(args: {
     }
 
     try {
-      // --- Векторы: из файла или считаем пачками (между пачками можно встать на паузу)
+      // --- Vectors: from the file or computed in batches (can pause between batches)
       const vectors: number[][] = [];
       if (needsEmbed) {
         for (let i = 0; i < file.chunks.length; i += 32) {
@@ -360,11 +360,11 @@ export async function runImport(args: {
         },
       }));
 
-      // --- Заливка: по 128 точек на коллекцию, тоже с точками паузы/отмены
+      // --- Upload: 128 points per collection, also with pause/cancel checkpoints
       for (const target of compatible) {
         for (let i = 0; i < points.length; i += 128) {
           await hooks?.checkpoint?.();
-          // Создаём новую коллекцию ровно перед первой записью.
+          // Create the new collection right before the first write.
           if (!readyCollections.has(target)) {
             await qdrant.createCollection(target, collectionDims.get(target) ?? 0);
             readyCollections.add(target);
@@ -381,7 +381,7 @@ export async function runImport(args: {
       result.filesImported++;
       hooks?.onFileDone?.();
 
-      // Манифест: группируем куски по исходному файлу на диске.
+      // Manifest: group chunks by the original file on disk.
       if (manifest) {
         const byFile = new Map<string, { ids: string[]; hash: string }>();
         for (const chunk of file.chunks) {
@@ -405,7 +405,7 @@ export async function runImport(args: {
         }
       }
     } catch (err) {
-      // Отмена — не «ошибка файла»: пробрасываем наверх, чтобы задача стала cancelled.
+      // Cancellation is not a file error: rethrow so the job becomes cancelled.
       if (err instanceof ImportCancelledError) throw err;
       result.errors.push({ file: file.name, message: (err as Error).message });
       result.filesFailed++;
