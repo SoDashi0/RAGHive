@@ -7,7 +7,7 @@
   <b>English</b> · <a href="#русский">Русский</a>
 </p>
 
-A local web console for your personal RAG base: **pick folders and individual files → chunk → embed → Qdrant → search → opencode via MCP**. Black-and-gold interface. Runs entirely on your machine; you can plug in a cloud embedder if you want.
+A local web console for your personal RAG base: **pick folders and individual files → chunk → embed → Qdrant → search → opencode via MCP**. Runs entirely on your machine; you can plug in a cloud embedder if you want.
 
 ---
 
@@ -387,7 +387,7 @@ One rule: **logic in `lib/`, HTTP in `app/api/`, screens in `components/`**. The
 
 
 
-Локальная веб-консоль для личной RAG-базы: **выбор папок и отдельных файлов → нарезка → эмбеддинги → Qdrant → поиск → opencode через MCP**. Чёрный интерфейс с золотом. Работает целиком на вашей машине; при желании можно подключить облачный эмбеддер.
+Локальная веб-консоль для личной RAG-базы: **выбор папок и отдельных файлов → нарезка → эмбеддинги → Qdrant → поиск → opencode через MCP**. Работает целиком на вашей машине; при желании можно подключить облачный эмбеддер.
 
 ---
 
