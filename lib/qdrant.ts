@@ -160,16 +160,18 @@ export class QdrantClient {
     name: string,
     vector: number[],
     limit: number,
-    sourcePath?: string,
+    sourcePaths?: string[],
   ): Promise<QdrantSearchResult[]> {
     const body: Record<string, unknown> = {
       vector,
       limit,
       with_payload: true,
     };
-    if (sourcePath) {
+    if (sourcePaths?.length) {
+      // Несколько путей = совпадение хотя бы с одним (подстрочный фильтр
+      // по конфигу собирается в app/api/search/route.ts).
       body.filter = {
-        must: [{ key: "source", match: { value: sourcePath } }],
+        should: sourcePaths.map((source) => ({ key: "source", match: { value: source } })),
       };
     }
     const data = await this.request<any>(
@@ -283,10 +285,12 @@ export class QdrantClient {
     name: string,
     token: string,
     limit: number,
-    source?: string,
+    sources?: string[],
   ): Promise<QdrantRawPoint[]> {
     const must: Record<string, unknown>[] = [{ key: "text", match: { text: token } }];
-    if (source) must.push({ key: "source", match: { value: source } });
+    const should = sources?.length
+      ? sources.map((source) => ({ key: "source", match: { value: source } }))
+      : null;
     const data = await this.request<any>(
       "POST",
       `/collections/${encodeURIComponent(name)}/points/scroll`,
@@ -294,7 +298,7 @@ export class QdrantClient {
         limit,
         with_payload: true,
         with_vector: false,
-        filter: { must },
+        filter: should ? { must, should } : { must },
       },
     );
     return data?.result?.points ?? [];

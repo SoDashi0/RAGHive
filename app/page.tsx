@@ -100,12 +100,17 @@ export default function Home() {
     reloadStatus();
   }, [reload, reloadStatus]);
 
-  // При запуске проверяем окружение: если что-то критичное не готово,
+  // При запуске проверяем окружение: если не готово что-то критичное,
   // сразу открываем «Начало», чтобы не искать проблему по вкладкам.
+  // Мягче: закрытый opencode сам по себе не повод открывать вкладку -
+  // для него есть кликабельный бейдж в шапке.
   useEffect(() => {
-    void fetchJson<{ allCriticalOk: boolean }>("/api/setup/status")
+    void fetchJson<{ checks: { id: string; ok: boolean; level: string }[] }>("/api/setup/status")
       .then((s) => {
-        if (!s.allCriticalOk) setTab("setup");
+        const blocking = s.checks.some(
+          (check) => !check.ok && check.level === "critical" && check.id !== "opencode",
+        );
+        if (blocking) selectTab("setup");
       })
       .catch(() => undefined);
   }, []);

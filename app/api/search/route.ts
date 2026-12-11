@@ -84,12 +84,26 @@ export async function GET(req: Request) {
       );
     }
 
+    // Подстрочный фильтр источника: «TAVERN» находит E:\TAVERN_LORE_FILE.
+    // Qdrant фильтрует по точному значению, поэтому сначала находим подходящие
+    // пути в конфиге, а само значение оставляем на случай удалённого источника.
+    const sourcePaths = source
+      ? [
+          ...new Set([
+            ...config.sources
+              .map((s) => s.path)
+              .filter((p) => p.toLowerCase().includes(source.toLowerCase())),
+            source,
+          ]),
+        ]
+      : undefined;
+
     // В гибридном режиме берём больше кандидатов: переранжированию нужно из чего выбирать.
     const candidateLimit =
       hybrid.mode === "off" ? limit : Math.min(100, Math.max(40, limit * 5));
 
     // Берём top-N БЕЗ порога: так видно лучший вес и сколько отсеяно.
-    const dense = await qdrant.searchPoints(collection, vector, candidateLimit, source || undefined);
+    const dense = await qdrant.searchPoints(collection, vector, candidateLimit, sourcePaths);
     const maxScore = dense.length ? Math.max(...dense.map((hit) => hit.score)) : 0;
 
     // Кандидаты: id -> payload + смысловой вес (словесный вес появится в гибриде).
@@ -106,7 +120,7 @@ export async function GET(req: Request) {
         // Здесь БЕЗ стемминга: текстовый индекс Qdrant хранит слова как есть.
         const tokens = [...new Set(rawTokens(query))].slice(0, 4);
         for (const token of tokens) {
-          const points = await qdrant.scrollByText(collection, token, 15, source || undefined);
+          const points = await qdrant.scrollByText(collection, token, 15, sourcePaths);
           for (const point of points) {
             const id = String(point.id);
             if (!candidates.has(id)) {
