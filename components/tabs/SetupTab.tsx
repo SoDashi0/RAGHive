@@ -196,7 +196,7 @@ export function SetupTab({ onGo }: { onGo: (tab: string) => void }) {
         )}
       </div>
 
-      {/* --- Блоки проверок --- */}      {status?.checks.map((check) => (
+      {/* --- Checks --- */}      {status?.checks.map((check) => (
         <div
           key={check.id}
           className={`setup-item ${check.ok ? "ok" : check.level === "critical" ? "bad" : "warn"}`}

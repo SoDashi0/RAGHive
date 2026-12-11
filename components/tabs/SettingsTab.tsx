@@ -21,7 +21,6 @@ export function SettingsTab({
   config: ConfigResponse | null;
   collection: CollectionResponse | null;
   reload: () => void;
-  /** Переход на другую вкладку (например, в «Индексацию»). */
 }) {
   const { lang, setLang } = useLang();
   const [saving, setSaving] = useState(false);
@@ -70,7 +69,7 @@ export function SettingsTab({
     try {
       setManualBackupPath(localStorage.getItem("raghive:manualBackupPath") ?? "");
     } catch {
-      // не критично
+      // not critical
     }
     void refreshBackupStatus();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -81,7 +80,7 @@ export function SettingsTab({
     try {
       setBackupStatus(await fetchJson("/api/config/backup"));
     } catch {
-      // не критично
+      // not critical
     }
   }
 
@@ -103,7 +102,7 @@ export function SettingsTab({
       try {
         localStorage.setItem("raghive:manualBackupPath", manualBackupPath);
       } catch {
-        // не критично
+        // not critical
       }
       await refreshBackupStatus();
     } catch (err) {

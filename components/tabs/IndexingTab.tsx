@@ -289,8 +289,6 @@ export function IndexingTab({
 
   return (
     <div>
-      {/* Две колонки: слева настройки/история, справа живой лог.
-          Разделитель можно тянуть, ширина запоминается. */}
       {/* --- Run buttons --- */}
       <div className="card">
         <div className="row between">
@@ -561,7 +559,6 @@ export function IndexingTab({
         </div>
       )}
 
-      {/* --- Лог-терминал (фильтры; справа от настроек) --- */}
       {/* --- Chunking --- */}
       {config && (
         <div className="card">

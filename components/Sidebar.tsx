@@ -160,7 +160,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
     try {
       saved = localStorage.getItem("raghive:theme");
     } catch {
-      // не критично
+      // not critical
     }
     const initial = saved === "light" ? "light" : "dark";
     setTheme(initial);
@@ -180,7 +180,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
       try {
         localStorage.setItem("raghive:theme", next);
       } catch {
-        // не критично
+        // not critical
       }
       return next;
     });
@@ -192,7 +192,7 @@ export function Sidebar({ tab, onSelect }: { tab: string; onSelect: (id: string)
       try {
         localStorage.setItem("raghive:sidebar", next ? "collapsed" : "expanded");
       } catch {
-        // не критично
+        // not critical
       }
       return next;
     });

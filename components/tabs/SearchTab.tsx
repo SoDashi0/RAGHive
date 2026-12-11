@@ -249,8 +249,8 @@ export function SearchTab({ config, reload }: { config: ConfigResponse | null; r
               ))}
               {collections?.length === 0 && <option value="">{t("Коллекций нет")}</option>}
             </select>
-            {/* Серая справка: пишем то, что реально знаем.
-                Папки-источники известны только для текущей коллекции консоли. */}
+            {/* Grey summary: only what we actually know.
+                Source folders are known only for the current console collection. */}
             {selectedCollection && (
               <div className="hint">
                 {selectedCollection.pointsCount} {t("точек")}
