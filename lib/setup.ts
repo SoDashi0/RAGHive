@@ -1,20 +1,20 @@
 // =============================================================================
-// lib/setup.ts — проверка окружения и «сделай за меня» для вкладки «Начало».
+// lib/setup.ts - environment checks and "do it for me" for the Start tab.
 //
-// Проверяем всё, что нужно связке «RAGHive + opencode»:
-//   node (на нём работает сама консоль) -> docker -> qdrant -> ollama
-//   -> эмбеддер -> источники -> индекс -> MCP-запись в opencode.json -> opencode.
+// Everything the RAGHive + opencode pair needs is checked:
+//   node (the console itself runs on it) -> docker -> qdrant -> ollama
+//   -> embedder -> sources -> index -> MCP entry in opencode.json -> opencode.
 //
-// Уровни:
-//   critical (красный)  — без этого RAG в opencode не заработает;
-//   optional (жёлтый)   — можно без этого (например, свой облачный ключ вместо Ollama).
+// Levels:
+//   critical (red)  - without it RAG in opencode will not work;
+//   optional (yellow) - can be skipped (e.g. a cloud key instead of Ollama).
 //
-// Автоматизируем то, что реально автоматизируется:
-//   * установка Docker Desktop / Ollama: скачиваем офиц. установщик и отдаём
-//     его окна пользователю (куда ставить он решает сам);
-//   * запуск Docker Desktop и поднятие контейнера qdrant;
-//   * скачивание модели Ollama;
-//   * запись MCP-сервера в opencode.json (+ перезапуск opencode).
+// Only what is really automatable is automated:
+//   * installing Docker Desktop / Ollama: the official installer is downloaded
+//     and its windows are handed to the user (they decide where to install);
+//   * starting Docker Desktop and the qdrant container;
+//   * downloading an Ollama model;
+//   * writing the MCP server into opencode.json (and restarting opencode).
 // =============================================================================
 
 import { execFile, spawn } from "child_process";
@@ -32,46 +32,46 @@ import { stripJsonc, upsertMcpServerJsonc } from "./jsonc";
 
 const run = promisify(execFile);
 
-/** Куда пишем лог установок/скачиваний (в git не попадает). */
+/** Where install/download logs go (ignored by git). */
 const SETUP_LOG = () => path.join(process.cwd(), "data", "setup.log");
-/** Официальные установщики. */
+/** Official installers. */
 const DOCKER_URL = "https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe";
 const OLLAMA_URL = "https://ollama.com/download/OllamaSetup.exe";
-/** Модели, которые предлагаем скачать (от лёгкой к тяжёлой). */
+/** Models offered for download (from light to heavy). */
 export const OLLAMA_MODEL_CHOICES = ["nomic-embed-text", "mxbai-embed-large", "qwen3-embedding:4b"];
 
-/** Один пункт проверки для UI. */
+/** One check item for the UI. */
 export interface SetupCheck {
   id: string;
   title: string;
-  /** critical = красный, optional = жёлтый. */
+  /** critical = red, optional = yellow. */
   level: "critical" | "optional";
   ok: boolean;
-  /** Что нашли (коротко). */
+  /** What was found (briefly). */
   detail: string;
-  /** Что означает и что делать. */
+  /** What it means and what to do. */
   hint?: string;
-  /** id действия для кнопки «сделай за меня» (или "goto:<вкладка>"). */
+  /** Action id for the "do it for me" button (or "goto:<tab>"). */
   action?: string;
 }
 
-/** Полный ответ GET /api/setup/status. */
+/** Full GET /api/setup/status response. */
 export interface SetupStatus {
   checks: SetupCheck[];
-  /** Все красные пункты закрыты. */
+  /** All red items are resolved. */
   allCriticalOk: boolean;
   nodeVersion: string;
   mcp: { path: string | null; configured: boolean };
-  /** Хвост лога установок (если что-то скачивалось). */
+  /** Tail of the install log (if something was downloaded). */
   logTail?: string;
 }
 
-/** Команда MCP-сервера: node + абсолютный путь к mcp/search.mjs. */
+/** MCP server command: node plus the absolute path to mcp/search.mjs. */
 export function mcpCommand(): string[] {
   return ["node", path.join(process.cwd(), "mcp", "search.mjs")];
 }
 
-/** Где искать конфиг opencode: глобальный (.jsonc/.json), затем проектный. */
+/** Where to look for the opencode config: global (.jsonc/.json), then project. */
 export async function findOpencodeConfigPath(): Promise<string | null> {
   const home = os.homedir();
   const candidates = [
@@ -84,22 +84,22 @@ export async function findOpencodeConfigPath(): Promise<string | null> {
       await fsp.access(candidate);
       return candidate;
     } catch {
-      // нет файла - смотрим следующий
+      // no file - try the next one
     }
   }
-  // Папка глобального конфига есть, а файла нет - предложим создать его там.
+  // The global config folder exists but the file does not - offer to create it there.
   const globalDir = path.join(home, ".config", "opencode");
   try {
     if ((await fsp.stat(globalDir)).isDirectory()) {
       return path.join(globalDir, "opencode.json");
     }
   } catch {
-    // папки нет
+    // no folder
   }
   return null;
 }
 
-/** Вписать MCP-сервер raghive в объект конфига opencode (чистая функция). */
+/** Write the raghive MCP server into an opencode config object (pure function). */
 export function withMcpServer(
   config: Record<string, unknown>,
   command: string[],
@@ -112,7 +112,7 @@ export function withMcpServer(
   return next;
 }
 
-/** Читаем конфиг opencode и смотрим, есть ли там наша MCP-запись. */
+/** Read the opencode config and look for the MCP entry. */
 async function checkMcp(): Promise<{ path: string | null; configured: boolean; detail: string }> {
   const configPath = await findOpencodeConfigPath();
   if (!configPath) {
@@ -124,7 +124,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
     return { path: configPath, configured: false, detail: t("файла ещё нет — будет создан: {path}", { path: configPath }) };
   }
   try {
-    // stripJsonc работает и для обычного JSON, поэтому читаем оба формата.
+    // stripJsonc also works on plain JSON, so both formats are readable.
     const parsed = JSON.parse(stripJsonc(await fsp.readFile(configPath, "utf-8")));
     const servers =
       parsed?.mcp?.servers && typeof parsed.mcp.servers === "object"
@@ -154,7 +154,7 @@ async function checkMcp(): Promise<{ path: string | null; configured: boolean; d
   }
 }
 
-/** Docker установлен? Демон запущен? */
+/** Is Docker installed? Is the daemon running? */
 async function checkDocker(): Promise<{ installed: boolean; running: boolean; version?: string }> {
   try {
     const { stdout } = await run("docker.exe", ["--version"], { timeout: 10_000, windowsHide: true });
@@ -170,7 +170,7 @@ async function checkDocker(): Promise<{ installed: boolean; running: boolean; ve
   }
 }
 
-/** Ollama отвечает? Какие модели есть? */
+/** Does Ollama respond? Which models exist? */
 async function checkOllama(cfg: AppConfig): Promise<{ running: boolean; models: string[] }> {
   try {
     const base = cfg.embedding.ollama.baseUrl.replace(/\/+$/, "");
@@ -183,7 +183,7 @@ async function checkOllama(cfg: AppConfig): Promise<{ running: boolean; models: 
   }
 }
 
-/** Хвост лога установок для UI. */
+/** Tail of the install log for the UI. */
 async function readLogTail(lines = 20): Promise<string | undefined> {
   try {
     const raw = await fsp.readFile(SETUP_LOG(), "utf-8");
@@ -194,23 +194,23 @@ async function readLogTail(lines = 20): Promise<string | undefined> {
 }
 
 // ---------------------------------------------------------------------------
-// Прогресс установки: что сейчас качается (полоса в «Начале»).
+// Install progress: what is downloading now (the bar in Start).
 // ---------------------------------------------------------------------------
 
-/** Что сейчас скачивается/устанавливается (для полосы прогресса в «Начале»). */
+/** What is downloading/installing now (for the progress bars in Start). */
 export interface SetupActivity {
-  /** К какому блоку относится (id проверки): docker или ollama. */
+  /** Which block it belongs to (check id): docker or ollama. */
   id: "docker" | "ollama";
   kind: "model" | "installer";
-  /** Процент 0..100 (null = ещё неизвестно). */
+  /** Percentage 0..100 (null = not known yet). */
   percent: number | null;
-  /** Деталь: «1.2 GB / 2.5 GB». */
+  /** Detail: "1.2 GB / 2.5 GB". */
   detail: string;
-  /** Завершено (модель скачалась / установщик запущен). */
+  /** Finished (model downloaded / installer launched). */
   done: boolean;
 }
 
-/** Разбор лога `ollama pull`: процент и объёмы текущего слоя. */
+/** Parse the ollama pull log: percentage and sizes of the current layer. */
 export function parseModelPull(log: string): { percent: number | null; detail: string; done: boolean } {
   if (/(success|verifying sha256|writing manifest)/i.test(log)) {
     return { percent: 100, detail: "", done: true };
@@ -222,7 +222,7 @@ export function parseModelPull(log: string): { percent: number | null; detail: s
     : { percent: null, detail: "", done: false };
 }
 
-/** Разбор лога curl: последняя строка прогресса вида « 45 600M 45 270M …». */
+/** Parse the curl log: the last progress line like " 45 600M 45 270M ...". */
 export function parseCurlProgress(log: string): {
   percent: number | null;
   detail: string;
@@ -239,7 +239,7 @@ export function parseCurlProgress(log: string): {
   return { percent: null, detail: "", done: false };
 }
 
-/** Прочитать хвост файла (логи могут быть большими). */
+/** Read the tail of a file (logs can be large). */
 async function readTail(file: string, lines = 80): Promise<string> {
   try {
     const raw = await fsp.readFile(file, "utf-8");
@@ -249,10 +249,10 @@ async function readTail(file: string, lines = 80): Promise<string> {
   }
 }
 
-/** Что сейчас происходит при установке (для полос прогресса по блокам). */
+/** What is happening during installation (for the per-block progress bars). */
 export async function getSetupActivities(): Promise<SetupActivity[]> {
   const out: SetupActivity[] = [];
-  // Свежесть: прогресс из давних запусков не показываем.
+  // Freshness: do not show progress from old runs.
   const fresh = (file: string): boolean => {
     try {
       return Date.now() - fs.statSync(file).mtimeMs < 30 * 60_000;
@@ -261,7 +261,7 @@ export async function getSetupActivities(): Promise<SetupActivity[]> {
     }
   };
 
-  // --- Скачивание модели Ollama ---
+  // --- Ollama model download ---
   const pullLog = path.join(process.cwd(), "data", "ollama-pull.log");
   if (fresh(pullLog)) {
     const parsed = parseModelPull(await readTail(pullLog));
@@ -270,7 +270,7 @@ export async function getSetupActivities(): Promise<SetupActivity[]> {
     }
   }
 
-  // --- Скачивание установщика: чей прогресс, решает последний «Скачиваю <url>» ---
+  // --- Installer download: the last "Downloading <url>" decides whose progress it is ---
   if (fresh(SETUP_LOG())) {
     const log = await readTail(SETUP_LOG(), 200);
     const starts = [...log.matchAll(/(?:Скачиваю|Downloading)\s+(\S+)/g)];
@@ -283,7 +283,7 @@ export async function getSetupActivities(): Promise<SetupActivity[]> {
           ? "ollama"
           : null;
       if (id) {
-        // Прогресс curl ищем только после начала ЭТОГО скачивания.
+        // Curl progress is searched only after THIS download started.
         const parsed = parseCurlProgress(log.slice(last.index ?? 0));
         if (parsed.percent !== null || parsed.done) {
           out.push({ id, kind: "installer", ...parsed });
@@ -295,12 +295,12 @@ export async function getSetupActivities(): Promise<SetupActivity[]> {
   return out;
 }
 
-/** Собрать полный статус окружения. */
+/** Build the full environment status. */
 export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
   const cfg = config ?? (await loadConfig());
   const checks: SetupCheck[] = [];
 
-  // --- Node.js: на нём работает сама консоль, значит он уже есть ---
+  // --- Node.js: the console itself runs on it, so it is already there ---
   const nodeMajor = Number(process.version.replace(/^v/, "").split(".")[0]);
   checks.push({
     id: "node",
@@ -351,7 +351,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: qdrantOk ? undefined : "qdrant-start",
   });
 
-  // --- Ollama (необязательно, если пользуешься облачным API) ---
+  // --- Ollama (optional when a cloud API is used) ---
   const ollama = await checkOllama(cfg);
   checks.push({
     id: "ollama",
@@ -365,7 +365,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: ollama.running ? undefined : "ollama-install",
   });
 
-  // --- Эмбеддер: настроен ли выбранный провайдер ---
+  // --- Embedder: is the selected provider configured ---
   let embedderOk = false;
   let embedderDetail = "";
   if (cfg.embedding.provider === "ollama") {
@@ -390,7 +390,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: "goto:embeddings",
   });
 
-  // --- Источники ---
+  // --- Sources ---
   checks.push({
     id: "sources",
     title: t("Добавлены источники"),
@@ -401,7 +401,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: "goto:sources",
   });
 
-  // --- Индекс ---
+  // --- Index ---
   let indexOk = false;
   let indexDetail = t("коллекция не создана");
   if (qdrantOk) {
@@ -426,7 +426,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: "goto:indexing",
   });
 
-  // --- MCP-запись в opencode ---
+  // --- MCP entry in opencode ---
   const mcp = await checkMcp();
   checks.push({
     id: "mcp",
@@ -440,7 +440,7 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
     action: mcp.configured ? undefined : "mcp-write",
   });
 
-  // --- opencode запущен ---
+  // --- opencode running ---
   const opencodeProcs = await findOpenCodeProcesses();
   checks.push({
     id: "opencode",
@@ -462,10 +462,10 @@ export async function getSetupStatus(config?: AppConfig): Promise<SetupStatus> {
 }
 
 // ---------------------------------------------------------------------------
-// Действия («сделай за меня»)
+// Actions ("do it for me")
 // ---------------------------------------------------------------------------
 
-/** Запустить отвязанный powershell, который пишет в лог установки. */
+/** Start a detached powershell that writes to the install log. */
 async function startDetached(script: string): Promise<void> {
   const logPath = SETUP_LOG();
   await fsp.mkdir(path.dirname(logPath), { recursive: true });
@@ -478,15 +478,15 @@ async function startDetached(script: string): Promise<void> {
   child.unref();
 }
 
-/** Скачать установщик и открыть его окна пользователю. */
+/** Download an installer and open its windows for the user. */
 async function downloadAndOpen(url: string, fileName: string): Promise<string> {
   const dir = path.join(os.tmpdir(), "raghive-setup");
   await fsp.mkdir(dir, { recursive: true });
   const file = path.join(dir, fileName);
   const quotedFile = file.replace(/'/g, "''");
   const quotedUrl = url.replace(/'/g, "''");
-  // curl.exe (есть в Windows 10+) пишет прогресс в лог — его читает полоса
-  // прогресса во вкладке «Начало» (getSetupActivity).
+  // curl.exe (bundled with Windows 10+) writes progress to the log, which the
+  // progress bar in the Start tab reads (getSetupActivities).
   await startDetached(
     `Write-Output "${t("Скачиваю")} ${url} ..."; ` +
       `& curl.exe -L --fail -o '${quotedFile}' '${quotedUrl}'; ` +
@@ -496,7 +496,7 @@ async function downloadAndOpen(url: string, fileName: string): Promise<string> {
   return t("Скачиваю установщик в фоне и открою его окна. Прогресс и ошибки: {log}", { log: SETUP_LOG() });
 }
 
-/** Запустить Docker Desktop (если установлен). */
+/** Start Docker Desktop (if installed). */
 async function startDockerDesktop(): Promise<string> {
   const candidates = [
     "C:\\Program Files\\Docker\\Docker\\Docker Desktop.exe",
@@ -508,7 +508,7 @@ async function startDockerDesktop(): Promise<string> {
   return "Docker Desktop запускается… подожди минуту и нажми «Обновить проверки».";
 }
 
-/** Поднять контейнер qdrant (start, а если его нет — создать). */
+/** Bring up the qdrant container (start it, or create it when missing). */
 async function ensureQdrantContainer(): Promise<string> {
   try {
     await run("docker.exe", ["info"], { timeout: 20_000, windowsHide: true });
@@ -532,15 +532,15 @@ async function ensureQdrantContainer(): Promise<string> {
   return t("Контейнер qdrant создан и запущен (порт 6333, том qdrant_data).");
 }
 
-/** Найти ollama.exe: стандартная папка установки, иначе надеемся на PATH. */
+/** Find ollama.exe: the standard install folder, otherwise rely on PATH. */
 function findOllamaExe(): string {
   const candidate = path.join(process.env.LOCALAPPDATA ?? "", "Programs", "Ollama", "ollama.exe");
   return fs.existsSync(candidate) ? candidate : "ollama";
 }
 
-/** Скачать модель Ollama в фоне (логи в data/ollama-pull.log). */
+/** Download an Ollama model in the background (logs in data/ollama-pull.log). */
 async function pullOllamaModel(model: string): Promise<string> {
-  // Разрешаем и свои модели: имя должно быть безопасным (без кавычек и пробелов).
+  // Custom models are allowed too: the name must be safe (no quotes or spaces).
   if (!/^[A-Za-z0-9._:\/-]{1,128}$/.test(model)) {
     throw new Error(t("Недопустимое имя модели"));
   }
@@ -557,7 +557,7 @@ async function pullOllamaModel(model: string): Promise<string> {
   return t("Скачивание {model} пошло в фоне. Прогресс: {log}. Когда закончится, модель появится в проверке выше.", { model, log: logPath });
 }
 
-/** Записать MCP-сервер в opencode.json (с бэкапом) и при желании перезапустить opencode. */
+/** Write the MCP server into opencode.json (with a backup) and optionally restart opencode. */
 export async function writeMcpConfig(options: {
   configPath?: string;
   restart?: boolean;
@@ -577,9 +577,9 @@ export async function writeMcpConfig(options: {
   let updated: string;
 
   if (isJsonc) {
-    // JSONC правим точечно: комментарии и остальной файл не трогаем.
+    // JSONC is edited in place: comments and the rest of the file stay.
     updated = upsertMcpServerJsonc(raw || "{}", entry);
-    JSON.parse(stripJsonc(updated)); // валидация ДО записи
+    JSON.parse(stripJsonc(updated)); // validate BEFORE writing
   } else {
     let parsed: Record<string, unknown> = {};
     if (raw.trim()) {
@@ -593,11 +593,11 @@ export async function writeMcpConfig(options: {
   }
 
   await fsp.mkdir(path.dirname(configPath), { recursive: true });
-  // Бэкап перед изменением: конфиг opencode важный.
+  // Back up before changing: the opencode config matters.
   try {
     await fsp.copyFile(configPath, `${configPath}.bak`);
   } catch {
-    // файла ещё не было — бэкапить нечего
+    // the file did not exist yet - nothing to back up
   }
   await fsp.writeFile(configPath, updated, "utf-8");
 
@@ -621,7 +621,7 @@ export async function writeMcpConfig(options: {
   };
 }
 
-/** Открыть opencode, если он установлен, но не запущен. */
+/** Launch opencode if it is installed but not running. */
 async function openOpencode(): Promise<string> {
   if ((await findOpenCodeProcesses()).length) return t("opencode уже запущен");
   const exe = path.join(
@@ -635,7 +635,7 @@ async function openOpencode(): Promise<string> {
   return t("opencode запущен.");
 }
 
-/** Выполнить действие из UI. Возвращает { message }. */
+/** Run an action from the UI. Returns { message }. */
 export async function runSetupAction(body: {
   action?: string;
   model?: string;
