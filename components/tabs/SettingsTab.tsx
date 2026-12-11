@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { CollectionResponse, ConfigResponse, fetchJson } from "../lib-client";
 import { FolderBrowser } from "../FolderBrowser";
-import { LANGS, Lang, t } from "@/lib/i18n";
+import { dateLocale, LANGS, Lang, t } from "@/lib/i18n";
 import { useLang } from "../LangContext";
 import { RestartOpencodeButton } from "../RestartOpencodeHint";
 
@@ -305,7 +305,7 @@ export function SettingsTab({
           {t("Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.")}
           {backupStatus?.lastFile ? ` ${t("Последний:")} ${backupStatus.lastFile}.` : ""}
           {backupStatus?.nextRunAt
-            ? ` ${t("Следующий авто:")} ${new Date(backupStatus.nextRunAt).toLocaleString()}.`
+            ? ` ${t("Следующий авто:")} ${new Date(backupStatus.nextRunAt).toLocaleString(dateLocale())}.`
             : ""}
           {backupStatus?.error ? ` ${t("Ошибка:")} ${backupStatus.error}.` : ""}
         </p>

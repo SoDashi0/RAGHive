@@ -11,7 +11,7 @@
 
 "use client";
 
-import { t } from "@/lib/i18n";
+import { dateLocale, t } from "@/lib/i18n";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 import {
@@ -812,7 +812,7 @@ export function IndexingTab({
                       title={t("Нажми, чтобы раскрыть ошибки этого прогона")}
                       onClick={() => setOpenEntry(openEntry === e.id ? null : e.id)}
                     >
-                      <td className="mono">{new Date(e.startedAt).toLocaleString()}</td>
+                      <td className="mono">{new Date(e.startedAt).toLocaleString(dateLocale())}</td>
                       <td>
                         {e.mode === "full"
                           ? t("полная")
@@ -847,8 +847,8 @@ export function IndexingTab({
                       <tr>
                         <td colSpan={6} className="history-detail">
                           <div className="small muted">
-                            {new Date(e.startedAt).toLocaleString()} →{" "}
-                            {new Date(e.finishedAt).toLocaleString()} · {t("файлов всего:")} {e.filesTotal}
+                            {new Date(e.startedAt).toLocaleString(dateLocale())} →{" "}
+                            {new Date(e.finishedAt).toLocaleString(dateLocale())} · {t("файлов всего:")} {e.filesTotal}
                           </div>
                           {e.fatalError && (
                             <div className="small mono" style={{ color: "var(--err)", marginTop: 6 }}>

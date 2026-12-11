@@ -104,7 +104,7 @@ export function LogDock({
                       ? "log-err"
                       : line.startsWith("-")
                         ? "log-warn"
-                        : line.startsWith("===") || line.startsWith("Готово")
+                        : line.startsWith("===") || line.startsWith("Готово") || line.startsWith("Done")
                           ? "log-gold"
                           : undefined
                 }

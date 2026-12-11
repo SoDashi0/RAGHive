@@ -33,6 +33,11 @@ export function setLang(lang: Lang): void {
   current = lang;
 }
 
+/** Локаль для дат и времени под текущий язык интерфейса. */
+export function dateLocale(): string {
+  return current === "ru" ? "ru-RU" : current === "zh" ? "zh-CN" : "en-US";
+}
+
 /** Перевод фразы: для ru возвращаем как есть, для en/zh — из словаря.
  *  Цепочка фолбэка: zh -> en -> ru (если ключа нет в китайском, покажем английский). */
 export function t(text: string, vars?: Record<string, string | number>): string {
@@ -985,4 +990,13 @@ export const EN: Record<string, string> = {
   "Если абзац больше размера куска, он режется по словам, остаток переносится дальше": "If a paragraph exceeds the chunk size, it is split by words and the remainder carries over",
   "включено": "on",
   "Абзац длиннее размера куска будет порезан, остаток не потеряется.": "A paragraph longer than the chunk size is split; the remainder is not lost.",
+  "Сначала установи и запусти Ollama": "Install and start Ollama first",
+  "<папка проекта>\\\\.opencode\\\\wiki": "<project folder>\\\\.opencode\\\\wiki",
+  "<папка проекта>\\\\.opencode\\\\rag_db": "<project folder>\\\\.opencode\\\\rag_db",
+  "C:\\\\Users\\\\<имя>\\\\Documents\\\\<проект>\\\\.opencode\\\\wiki": "C:\\\\Users\\\\<name>\\\\Documents\\\\<project>\\\\.opencode\\\\wiki",
+  "D:\\\\проекты\\\\<проект>\\\\.opencode\\\\rag_db": "D:\\\\projects\\\\<project>\\\\.opencode\\\\rag_db",
+  "C:\\\\Users\\\\<имя>\\\\.config\\\\opencode": "C:\\\\Users\\\\<name>\\\\.config\\\\opencode",
+  "или путь на диске: D:\\\\backup\\\\lora_exp_1.json": "or a path on disk: D:\\\\backup\\\\lora_exp_1.json",
+  "Например: node_modules, .git, tmp": "For example: node_modules, .git, tmp",
+  "Посчитать файлы": "Count files",
 };

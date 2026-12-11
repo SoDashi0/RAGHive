@@ -13,7 +13,7 @@
 
 "use client";
 
-import { t } from "@/lib/i18n";
+import { dateLocale, t } from "@/lib/i18n";
 
 import { useCallback, useEffect, useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
@@ -211,7 +211,7 @@ export function AutoIndexTab({
             ))}
             {status.mode === "schedule" && status.nextRunAt && (
               <p className="small muted" style={{ margin: "8px 0 0" }}>
-                {t("Следующий запуск")}: {new Date(status.nextRunAt).toLocaleString()}
+                {t("Следующий запуск")}: {new Date(status.nextRunAt).toLocaleString(dateLocale())}
               </p>
             )}
             <p className="small muted" style={{ margin: "8px 0 0" }}>
@@ -222,7 +222,7 @@ export function AutoIndexTab({
                 : ""}
               {status.lastTriggeredAt
                 ? `${status.mode === "changes" ? " · " : ""}${t("последний автозапуск: {time}", {
-                    time: new Date(status.lastTriggeredAt).toLocaleTimeString(),
+                    time: new Date(status.lastTriggeredAt).toLocaleTimeString(dateLocale()),
                   })}`
                 : ""}
             </p>
