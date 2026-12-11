@@ -1,51 +1,51 @@
 // =============================================================================
-// lib/qdrant.ts — тонкий клиент Qdrant поверх REST API.
+// lib/qdrant.ts - a thin Qdrant client over the REST API.
 //
-// Почему свой клиент, а не официальный npm-пакет:
-//   1. Ноль лишних зависимостей — меньше мест, где вайбкодинг что-то сломает.
-//   2. Мы используем всего 6 операций, и они тут видны целиком — понятно, что происходит.
-//   3. REST API Qdrant стабилен годами (v1), так что риск минимален.
+// Why a custom client instead of the official npm package:
+//   1. Zero extra dependencies - fewer places where changes can break things.
+//   2. Only six operations are used, and they are all visible here.
+//   3. The Qdrant REST API has been stable for years (v1), so the risk is minimal.
 //
-// Почему id точки — UUID из sha256-ключа чанка:
-//   Qdrant принимает в качестве id либо беззнаковое целое, либо UUID.
-//   Наша «стабильная» строка-ключ ("путь|индекс|превью") — не UUID,
-//   поэтому мы детерминированно превращаем её хеш в UUID-вид 8-4-4-4-12.
-//   Детерминизм даёт ровно то, ради чего всё затевалось: неизменённый файл
-//   даёт те же id, и повторная индексация просто перезаписывает те же точки.
+// Why a point id is a UUID made from the chunk key:
+//   Qdrant accepts either an unsigned integer or a UUID as an id. The stable
+//   key string ("path|index|preview") is not a UUID, so its hash is turned
+//   deterministically into the 8-4-4-4-12 UUID form. Determinism is the whole
+//   point: an unchanged file yields the same ids, so re-indexing simply
+//   overwrites the same points.
 // =============================================================================
 
 import crypto from "crypto";
 
-/** Ответ GET /collections/{name} — нам нужны только два поля. */
+/** Response of GET /collections/{name} - only the fields we need. */
 export interface QdrantCollectionInfo {
   exists: boolean;
-  /** Размерность вектора коллекции (0/undefined, если коллекции нет). */
+  /** Collection vector dimension (0/undefined when the collection is absent). */
   dim?: number;
   pointsCount?: number;
 }
 
-/** Точка для upsert. */
+/** A point for upsert. */
 export interface QdrantPoint {
   id: string;
   vector: number[];
   payload: Record<string, unknown>;
 }
 
-/** Сырая точка из scroll (для экспорта): id, payload и, если просили, вектор. */
+/** A raw point from scroll (for export): id, payload and, if requested, the vector. */
 export interface QdrantRawPoint {
   id: string | number;
   vector?: number[] | Record<string, number[]>;
   payload?: Record<string, unknown>;
 }
 
-/** Результат поиска. */
+/** A search hit. */
 export interface QdrantSearchResult {
   id: string;
   score: number;
   payload: Record<string, unknown>;
 }
 
-/** Превращаем стабильный ключ чанка в валидный UUID. */
+/** Turn a stable chunk key into a valid UUID. */
 export function uuidFromKey(key: string): string {
   const hex = crypto.createHash("sha256").update(key, "utf-8").digest("hex").slice(0, 32);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
@@ -57,7 +57,7 @@ export class QdrantClient {
     private apiKey: string,
   ) {}
 
-  /** Общий обёрточный fetch: таймаут, авторизация, понятные ошибки. */
+  /** Shared fetch wrapper: timeout, auth and clear errors. */
   private async request<T>(
     method: "GET" | "PUT" | "POST" | "DELETE",
     path: string,
@@ -71,7 +71,7 @@ export class QdrantClient {
         method,
         headers: {
           "Content-Type": "application/json",
-          // Если ключ задан — Qdrant ждёт заголовок "api-key".
+          // When a key is set, Qdrant expects the "api-key" header.
           ...(this.apiKey ? { "api-key": this.apiKey } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -79,7 +79,7 @@ export class QdrantClient {
       });
       const text = await res.text();
       if (!res.ok) {
-        // Важно: показываем тело ответа — Qdrant оттуда пишет внятные причины.
+        // Important: include the response body - Qdrant puts clear reasons there.
         throw new Error(`Qdrant ${method} ${path} -> HTTP ${res.status}: ${text.slice(0, 300)}`);
       }
       return (text ? JSON.parse(text) : {}) as T;
@@ -93,7 +93,7 @@ export class QdrantClient {
     }
   }
 
-  /** Жив ли Qdrant. Заодно возвращает версию — она видна в UI. */
+  /** Is Qdrant alive. Returns the version too - it is shown in the UI. */
   async ping(): Promise<{ version: string } | null> {
     try {
       const data = await this.request<{ version?: string }>("GET", "/");
@@ -103,12 +103,12 @@ export class QdrantClient {
     }
   }
 
-  /** Информация о коллекции: есть ли, размерность, число точек. */
+  /** Collection info: exists, dimension, point count. */
   async collectionInfo(name: string): Promise<QdrantCollectionInfo> {
     try {
       const data = await this.request<any>("GET", `/collections/${encodeURIComponent(name)}`);
       const params = data?.result?.config?.params;
-      // Векторы могут лежать в двух форматах: простом {size,distance} и named.
+      // Vectors come in two shapes: plain {size,distance} and named.
       const vectors = params?.vectors;
       const dim =
         typeof vectors === "object" && vectors !== null && "size" in vectors
@@ -120,7 +120,7 @@ export class QdrantClient {
         pointsCount: Number(data?.result?.points_count ?? 0),
       };
     } catch (err) {
-      // 404 = коллекции просто нет, это нормальный сценарий первого запуска.
+      // 404 = the collection simply does not exist; normal on first run.
       if (err instanceof Error && err.message.includes("404")) {
         return { exists: false };
       }
@@ -128,22 +128,22 @@ export class QdrantClient {
     }
   }
 
-  /** Создание коллекции под конкретную размерность векторов. */
+  /** Create a collection for a specific vector dimension. */
   async createCollection(name: string, dim: number): Promise<void> {
     await this.request("PUT", `/collections/${encodeURIComponent(name)}`, {
       vectors: { size: dim, distance: "Cosine" },
     });
   }
 
-  /** Удаление коллекции целиком (используется только кнопкой «Пересоздать»). */
+  /** Delete a whole collection (used by the Recreate action only). */
   async deleteCollection(name: string): Promise<void> {
     await this.request("DELETE", `/collections/${encodeURIComponent(name)}`);
   }
 
-  /** Загрузка точек. wait=true — чтобы после запроса данные уже лежали в коллекции. */
+  /** Upload points. wait=true so the data is stored when the request returns. */
   async upsertPoints(name: string, points: QdrantPoint[]): Promise<void> {
     if (!points.length) return;
-    // Батчим по 128 точек: разумен и для Ollama, и для облачных API.
+    // Batches of 128 points: reasonable for both local and cloud APIs.
     const BATCH = 128;
     for (let i = 0; i < points.length; i += BATCH) {
       await this.request("PUT", `/collections/${encodeURIComponent(name)}/points?wait=true`, {
@@ -153,8 +153,8 @@ export class QdrantClient {
   }
 
   /**
-   * Поиск ближайших векторов.
-   * filter позволяет искать только внутри одного источника (кнопка-фильтр в UI / MCP-инструмент).
+   * Nearest-vector search.
+   * sourcePaths restricts the search to the given source roots (UI filter / MCP tool).
    */
   async searchPoints(
     name: string,
@@ -168,8 +168,8 @@ export class QdrantClient {
       with_payload: true,
     };
     if (sourcePaths?.length) {
-      // Несколько путей = совпадение хотя бы с одним (подстрочный фильтр
-      // по конфигу собирается в app/api/search/route.ts).
+      // Several paths = match at least one (the substring filter over the
+      // config is built in app/api/search/route.ts).
       body.filter = {
         should: sourcePaths.map((source) => ({ key: "source", match: { value: source } })),
       };
@@ -186,7 +186,7 @@ export class QdrantClient {
     }));
   }
 
-  /** Удаление точек по списку id — так вычищаются куски изменённых/удалённых файлов. */
+  /** Delete points by id - this clears chunks of changed or deleted files. */
   async deletePointsByIds(name: string, ids: string[]): Promise<void> {
     if (!ids.length) return;
     await this.request("POST", `/collections/${encodeURIComponent(name)}/points/delete`, {
@@ -194,14 +194,14 @@ export class QdrantClient {
     });
   }
 
-  /** Удаление ВСЕХ точек коллекции. Пустой фильтр в Qdrant = «совпадает всё». */
+  /** Delete ALL points of a collection. An empty Qdrant filter matches everything. */
   async deleteAllPoints(name: string): Promise<void> {
     await this.request("POST", `/collections/${encodeURIComponent(name)}/points/delete`, {
       filter: {},
     });
   }
 
-  /** Точное число точек. */
+  /** Exact point count. */
   async countPoints(name: string): Promise<number | null> {
     try {
       const data = await this.request<any>(
@@ -215,7 +215,7 @@ export class QdrantClient {
     }
   }
 
-  /** Одна точка коллекции (нужна, чтобы понять, чья это коллекция). */
+  /** One point of the collection (used to tell whose collection it is). */
   async samplePoint(name: string): Promise<QdrantRawPoint | null> {
     const data = await this.request<any>(
       "POST",
@@ -225,15 +225,15 @@ export class QdrantClient {
     return data?.result?.points?.[0] ?? null;
   }
 
-  /** Имена всех коллекций Qdrant (нужно окну экспорта). */
+  /** Names of all Qdrant collections (used by the export dialog). */
   async listCollections(): Promise<string[]> {
     const data = await this.request<any>("GET", "/collections");
     return (data?.result?.collections ?? []).map((c: any) => String(c.name));
   }
 
   /**
-   * Постраничный обход ВСЕХ точек коллекции (scroll) с колбэком на батч.
-   * Нужен экспорту: в памяти держим максимум один батч сырых точек Qdrant.
+   * Page through ALL points of a collection (scroll) with a per-batch callback.
+   * Used by export: at most one batch of raw Qdrant points is kept in memory.
    */
   async scrollAll(
     name: string,
@@ -262,13 +262,13 @@ export class QdrantClient {
     return total;
   }
 
-  /** Есть ли индекс по payload-полю (нужен для полнотекстового поиска). */
+  /** Does a payload field have an index (needed for full-text search). */
   async hasPayloadIndex(name: string, field: string): Promise<boolean> {
     const data = await this.request<any>("GET", `/collections/${encodeURIComponent(name)}`);
     return Boolean(data?.result?.payload_schema?.[field]);
   }
 
-  /** Создать полнотекстовый индекс по payload-полю (один раз на коллекцию). */
+  /** Create a full-text index on a payload field (once per collection). */
   async createPayloadTextIndex(name: string, field: string): Promise<void> {
     await this.request("PUT", `/collections/${encodeURIComponent(name)}/index?wait=true`, {
       field_name: field,
@@ -277,9 +277,9 @@ export class QdrantClient {
   }
 
   /**
-   * Найти точки, где в поле text встречается токен (фильтр Qdrant, без вектора).
-   * По одному токену за запрос: так не зависим от того, как MatchText трактует
-   * строку из нескольких слов (ИЛИ / И).
+   * Find points where the text field contains a token (a Qdrant filter, no vector).
+   * One token per request, so the result does not depend on how MatchText
+   * treats a multi-word string (OR / AND).
    */
   async scrollByText(
     name: string,
