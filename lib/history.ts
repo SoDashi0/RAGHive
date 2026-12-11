@@ -1,16 +1,16 @@
 // =============================================================================
-// lib/history.ts — журнал прогонов индексации (data/history.json).
+// lib/history.ts - the journal of indexing runs (data/history.json).
 //
-// Зачем: отчёт последнего прогона живёт в памяти и пропадает при перезапуске.
-// Журнал переживает перезапуск и показывает: когда что индексировалось,
-// сколько заняло, сколько было ошибок и каких.
+// The last run report lives in memory and disappears on restart. The journal
+// survives restarts and shows what was indexed when, how long it took and
+// which errors happened.
 //
-// Формат: обычный JSON-массив записей, свежие сверху. Это сделано специально:
-// файл можно открыть блокнотом или просто забрать и отдать кому угодно.
+// Format: a plain JSON array of entries, newest first, so the file can be
+// opened in a text editor or simply taken and shared.
 //
-// Правила хранения задаёт пользователь (вкладка «Индексация»):
-//   maxEntries  — сколько последних записей держать (0 = без ограничения);
-//   maxAgeValue — самоочистка: удалять записи старше N часов/дней (0 = не чистить).
+// Retention is user-configured (Indexing tab):
+//   maxEntries  - how many recent entries to keep (0 = no limit);
+//   maxAgeValue - self-cleanup: delete entries older than N hours/days (0 = off).
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -18,7 +18,7 @@ import { DATA_DIR, HISTORY_PATH } from "./paths";
 import { HistoryEntry, HistorySettings } from "./types";
 import { loadConfig } from "./config";
 
-/** Прочитать журнал. Нет файла или он битый -> пустой журнал (не роняем приложение). */
+/** Read the journal. Missing or broken file -> empty journal (the app never crashes). */
 export async function loadHistory(): Promise<HistoryEntry[]> {
   try {
     const raw = await fs.readFile(HISTORY_PATH, "utf-8");
@@ -29,7 +29,7 @@ export async function loadHistory(): Promise<HistoryEntry[]> {
   }
 }
 
-/** Атомарная запись (tmp + rename), чтобы сбой не оставил битый файл. */
+/** Atomic write (tmp + rename) so a crash cannot leave a broken file. */
 async function saveHistory(entries: HistoryEntry[]): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmp = HISTORY_PATH + ".tmp";
@@ -38,8 +38,8 @@ async function saveHistory(entries: HistoryEntry[]): Promise<void> {
 }
 
 /**
- * Чистые правила хранения (легко тестировать):
- * сортируем свежие сверху, затем по возрасту и по количеству.
+ * Pure retention rules (easy to test): sort newest first, then apply the age
+ * limit and the entry limit.
  */
 export function pruneEntries(
   entries: HistoryEntry[],
@@ -61,8 +61,8 @@ export function pruneEntries(
 }
 
 /**
- * Дописать прогон и применить правила хранения.
- * Никогда не роняет индексацию: история важна, но не настолько.
+ * Append a run and apply the retention rules.
+ * Never fails indexing: history matters, but not that much.
  */
 export async function appendHistory(entry: HistoryEntry): Promise<void> {
   try {
@@ -70,22 +70,22 @@ export async function appendHistory(entry: HistoryEntry): Promise<void> {
     const entries = pruneEntries([entry, ...(await loadHistory())], config.history);
     await saveHistory(entries);
   } catch {
-    // Молча: не смогли записать журнал — не повод ломать индексацию.
+    // Silent: a failed journal write must not break indexing.
   }
 }
 
-/** Применить правила хранения к уже накопленному журналу (после смены настроек). */
+/** Apply the retention rules to the existing journal (after settings change). */
 export async function pruneHistory(settings: HistorySettings): Promise<void> {
   try {
     const entries = await loadHistory();
     const pruned = pruneEntries(entries, settings);
     if (pruned.length !== entries.length) await saveHistory(pruned);
   } catch {
-    // Тоже молча: журнал не критичен.
+    // Also silent: the journal is not critical.
   }
 }
 
-/** Очистить журнал целиком (кнопка в UI). */
+/** Clear the whole journal (a UI button). */
 export async function clearHistory(): Promise<void> {
   await saveHistory([]);
 }

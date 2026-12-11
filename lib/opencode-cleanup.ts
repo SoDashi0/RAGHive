@@ -1,33 +1,32 @@
 // =============================================================================
-// lib/opencode-cleanup.ts — удаление кэша OpenCodeRAG (.opencode\wiki, rag_db).
+// lib/opencode-cleanup.ts - deleting the OpenCodeRAG cache (.opencode\wiki, rag_db).
 //
-// Зачем: плагин OpenCodeRAG строит СВОЙ индекс по файлам проекта и держит его
-// отдельно от Qdrant. После полной пересборки базы RAG старый wiki-кэш может
-// подсовывать модели «фантомные» знания: opencode отвечает по устаревшим
-// кускам, хотя Qdrant уже пересобран. Поэтому при полной пересборке можно
-// (по желанию, с подтверждением в UI) стереть и его.
+// The OpenCodeRAG plugin builds ITS OWN index over project files, separate from
+// Qdrant. After a full RAG rebuild the old wiki cache can feed the model
+// "phantom" knowledge: opencode answers from stale chunks even though Qdrant
+// was rebuilt. So a full rebuild may also wipe it (opt-in, confirmed in the UI).
 //
-// ВАЖНО: чистка НЕ входит в инкрементальную индексацию и никогда не запускается
-// сама — только если пользователь в диалоге выбрал «Пересобрать и удалить кэш».
+// IMPORTANT: this is NOT part of incremental indexing and never runs by itself -
+// only when the user picks "Rebuild and delete cache" in the dialog.
 //
-// Безопасность: удаляем только вложенные папки. Корень диска, сам проект
-// и папки-предки проекта защищены проверкой assertSafeTarget.
+// Safety: only nested folders are deleted. Drive roots, the project itself and
+// its ancestors are rejected by assertSafeTarget.
 // =============================================================================
 
 import { promises as fs } from "fs";
 import path from "path";
 
-/** Что известно про одну папку кэша — для предупреждения в UI. */
+/** What is known about one cache folder - for the UI warning. */
 export interface CleanupTargetInfo {
   path: string;
   exists: boolean;
   files: number;
   bytes: number;
-  /** Ошибка чтения (нет доступа и т.п.), если была. */
+  /** Read error (no access etc.), if any. */
   error?: string;
 }
 
-/** Рекурсивно считаем файлы и суммарный размер (нужно для честного предупреждения). */
+/** Recursively count files and total size (needed for an honest warning). */
 async function measure(dir: string): Promise<{ files: number; bytes: number }> {
   let files = 0;
   let bytes = 0;
@@ -44,7 +43,7 @@ async function measure(dir: string): Promise<{ files: number; bytes: number }> {
         try {
           bytes += (await fs.stat(abs)).size;
         } catch {
-          // Файл могли удалить параллельно — не роняем подсчёт.
+          // A file may be deleted concurrently - do not fail the count.
         }
       }
     }
@@ -52,7 +51,7 @@ async function measure(dir: string): Promise<{ files: number; bytes: number }> {
   return { files, bytes };
 }
 
-/** Осмотр папок чистки: существует ли, сколько файлов и байт внутри. */
+/** Inspect cleanup folders: do they exist, how many files and bytes inside. */
 export async function inspectCleanupTargets(paths: string[]): Promise<CleanupTargetInfo[]> {
   const out: CleanupTargetInfo[] = [];
   for (const raw of paths) {
@@ -80,8 +79,8 @@ export async function inspectCleanupTargets(paths: string[]): Promise<CleanupTar
 }
 
 /**
- * Защита от катастрофы: удалять можно только достаточно глубокую папку.
- * Отказ будет при: корне диска, самом проекте RAGHive, папке-предке проекта.
+ * Catastrophe guard: only a sufficiently deep folder may be deleted.
+ * Rejected: a drive root, the RAGHive project itself, its parent folders.
  */
 function assertSafeTarget(raw: string): string {
   const target = path.resolve(raw);
@@ -103,7 +102,7 @@ function assertSafeTarget(raw: string): string {
   return target;
 }
 
-/** Итог удаления: что удалили, чего не было, что не получилось. */
+/** Deletion result: what was removed, what was absent, what failed. */
 export interface CleanupResult {
   removed: string[];
   absent: string[];
@@ -111,8 +110,8 @@ export interface CleanupResult {
 }
 
 /**
- * Удаление папок из списка. Ошибка одной папки не мешает остальным
- * и НЕ роняет индексацию: результат уходит в отчёт и лог.
+ * Delete folders from the list. One failure does not stop the others and does
+ * NOT break indexing: the result goes to the report and the log.
  */
 export async function deleteCleanupTargets(paths: string[]): Promise<CleanupResult> {
   const result: CleanupResult = { removed: [], absent: [], failed: [] };
@@ -131,7 +130,7 @@ export async function deleteCleanupTargets(paths: string[]): Promise<CleanupResu
       continue;
     }
     try {
-      // maxRetries помогает, если файлы минуту назад держал другой процесс.
+      // maxRetries helps when another process held the files a moment ago.
       await fs.rm(target, { recursive: true, force: false, maxRetries: 3, retryDelay: 200 });
       result.removed.push(target);
     } catch (err) {

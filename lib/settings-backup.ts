@@ -1,13 +1,13 @@
 // =============================================================================
-// lib/settings-backup.ts — авто-бэкап файла настроек по расписанию.
+// lib/settings-backup.ts - scheduled backup of the settings file.
 //
-// Каждые N часов/дней сохраняем копию data/config.json в выбранную папку:
+// Every N hours/days a copy of data/config.json is written to the chosen folder:
 //   raghive-settings-YYYYMMDD-HHmmss.json
-// ВНИМАНИЕ: это полная копия настроек, включая ключи API — UI об этом
-// предупреждает, файл стоит хранить аккуратно.
+// WARNING: this is a full copy of the settings, including API keys - the UI
+// warns about it and the file should be kept safe.
 //
-// Работает как автоиндексация: состояние на globalThis, таймер живёт, пока
-// запущено приложение; syncSettingsBackup() перезапускает его при смене конфига.
+// Works like auto-indexing: state lives on globalThis, the timer runs while the
+// app is running, and syncSettingsBackup() restarts it when the config changes.
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -24,7 +24,7 @@ interface BackupState {
   error?: string;
 }
 
-/** Публичный статус авто-бэкапа для UI. */
+/** Public auto-backup status for the UI. */
 export interface SettingsBackupStatus {
   enabled: boolean;
   intervalMs: number;
@@ -52,7 +52,7 @@ export function getSettingsBackupStatus(): SettingsBackupStatus {
   };
 }
 
-/** Имя файла копии с датой и временем. */
+/** Copy file name with date and time. */
 export function backupFileName(date = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return (
@@ -61,7 +61,7 @@ export function backupFileName(date = new Date()): string {
   );
 }
 
-/** Сохранить копию настроек в папку (папку создаст при необходимости). */
+/** Save a settings copy into a folder (created if needed). */
 export async function saveSettingsBackup(dir: string): Promise<string> {
   const target = path.resolve(dir);
   await fs.mkdir(target, { recursive: true });
@@ -75,7 +75,7 @@ export async function saveSettingsBackup(dir: string): Promise<string> {
   return file;
 }
 
-/** Остановить таймер авто-бэкапа. */
+/** Stop the auto-backup timer. */
 export function stopSettingsBackup(): void {
   const s = getState();
   if (s.timer) clearInterval(s.timer);
@@ -84,7 +84,7 @@ export function stopSettingsBackup(): void {
   s.nextRunAt = undefined;
 }
 
-/** Привести авто-бэкап к текущему конфигу (старт приложения и смена настроек). */
+/** Align auto-backup with the current config (app start and settings changes). */
 export async function syncSettingsBackup(config?: AppConfig): Promise<void> {
   const cfg = config ?? (await loadConfig());
   stopSettingsBackup();

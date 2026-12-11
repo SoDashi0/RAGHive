@@ -1,17 +1,17 @@
 // =============================================================================
-// lib/opencode-process.ts — поиск, закрытие и повторный запуск opencode.
+// lib/opencode-process.ts - finding, closing and relaunching opencode.
 //
-// Зачем: перед ручной индексацией (особенно полной пересборкой с чисткой
-// кэша) opencode лучше закрыть — он держит файлы wiki/rag_db и может мешать
-// корректной работе связки «RAG-база + opencode».
-// После завершения индексации консоль сама откроет его снова (если закрывала).
+// Before a manual indexing run (especially a full rebuild with cache cleanup)
+// opencode is better closed: it keeps wiki/rag_db files open and can interfere
+// with the RAG base + opencode pair. After indexing the console reopens it
+// (if it was closed).
 //
-// ВАЖНО: ищем по ТОЧНЫМ именам процессов (OpenCode.exe, opencode-cli.exe,
-// opencode-pty.exe), а НЕ по командной строке: матч по строке «opencode»
-// ловит случайные процессы (например, любой скрипт, где это слово есть).
+// IMPORTANT: processes are matched by EXACT names (OpenCode.exe,
+// opencode-cli.exe, opencode-pty.exe), NOT by command line: matching the word
+// "opencode" catches random processes that merely mention it.
 //
-// Автоиндексация этот модуль НЕ трогает: вотчер работает фоном и opencode
-// никогда не закрывает.
+// Auto-indexing never uses this module: the watcher runs in the background and
+// never closes opencode.
 // =============================================================================
 
 import { execFile, spawn } from "child_process";
@@ -19,7 +19,7 @@ import { promisify } from "util";
 
 const run = promisify(execFile);
 
-/** Точные имена процессов opencode: Electron-оболочка, CLI-агент, терминал. */
+/** Exact opencode process names: Electron shell, CLI agent, terminal. */
 const PROCESS_NAMES = ["OpenCode.exe", "opencode-cli.exe", "opencode-pty.exe"];
 
 export interface OpenCodeProcess {
@@ -28,7 +28,7 @@ export interface OpenCodeProcess {
   path?: string;
 }
 
-/** Что из opencode запущено сейчас (пусто на не-Windows или если ничего нет). */
+/** What opencode is running now (empty on non-Windows or when nothing runs). */
 export async function findOpenCodeProcesses(): Promise<OpenCodeProcess[]> {
   if (process.platform !== "win32") return [];
   try {
@@ -55,11 +55,11 @@ export async function findOpenCodeProcesses(): Promise<OpenCodeProcess[]> {
 }
 
 /**
- * Закрыть все найденные процессы opencode (деревом: Electron плодит дочерние).
+ * Close all found opencode processes (as a tree: Electron spawns children).
  *
- * Тонкость: убив главный процесс с /T, дочерние умирают сами, и следующий
- * taskkill по их PID отвечает «не удалось найти процесс». Это НЕ ошибка.
- * Поэтому после попыток проверяем живость ИМЕННО этих PID, а не текст ошибки.
+ * Subtlety: after killing the main process with /T, the children die too and
+ * the next taskkill for their PID says "process not found". That is NOT an
+ * error, so liveness of exactly these PIDs is checked instead of error text.
  */
 export async function closeOpenCode(
   processes: OpenCodeProcess[],
@@ -67,15 +67,15 @@ export async function closeOpenCode(
   const pids = [...new Set(processes.map((p) => p.pid))];
 
   for (const pid of pids) {
-    if (!isAlive(pid)) continue; // уже мёртв (убит вместе с родителем)
+    if (!isAlive(pid)) continue; // already dead (killed with its parent)
     try {
       await run("taskkill.exe", ["/PID", String(pid), "/T", "/F"], { windowsHide: true });
     } catch {
-      // Причину не разбираем: ниже проверим по факту, жив ли он.
+      // The reason is not parsed: liveness is checked below.
     }
   }
 
-  // Завершение процесса асинхронное: даём Windows до ~1 секунды.
+  // Process termination is asynchronous: give Windows up to ~1 second.
   let survivors = pids.filter(isAlive);
   for (let i = 0; i < 3 && survivors.length; i++) {
     await sleep(400);
@@ -88,7 +88,7 @@ export async function closeOpenCode(
   };
 }
 
-/** Жив ли процесс с таким PID (проверка без убийства, signal 0). */
+/** Is a process with this PID alive (a check without killing, signal 0). */
 function isAlive(pid: number): boolean {
   try {
     process.kill(pid, 0);
@@ -103,8 +103,8 @@ function sleep(ms: number): Promise<void> {
 }
 
 /**
- * Открыть opencode снова. Запускаем только саму оболочку OpenCode.exe
- * (CLI и терминал она поднимет сама). Возвращает, что открыли.
+ * Launch opencode again. Only the OpenCode.exe shell is started (it spawns
+ * the CLI and terminal itself). Returns what was launched.
  */
 export async function launchOpenCode(exePaths: string[]): Promise<{ opened: string[] }> {
   if (process.platform !== "win32") return { opened: [] };
@@ -115,8 +115,8 @@ export async function launchOpenCode(exePaths: string[]): Promise<{ opened: stri
 }
 
 /**
- * Поднять окно opencode на передний план (если он запущен).
- * Через user32: приложение Electron может висеть свёрнутым или позади.
+ * Bring the opencode window to the front (if running).
+ * Via user32: an Electron app may be minimized or behind other windows.
  */
 export async function focusOpenCode(): Promise<boolean> {
   if (process.platform !== "win32") return false;
@@ -131,7 +131,7 @@ public class NativeWin {
 "@
 $p = Get-Process OpenCode -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1
 if ($p) {
-  # 9 = SW_RESTORE: разворачивает, если окно свёрнуто.
+  # 9 = SW_RESTORE: restores the window if it is minimized.
   [NativeWin]::ShowWindow($p.MainWindowHandle, 9) | Out-Null
   [NativeWin]::SetForegroundWindow($p.MainWindowHandle) | Out-Null
   Write-Output 'ok'
