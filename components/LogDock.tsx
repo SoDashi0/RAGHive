@@ -1,9 +1,9 @@
 // =============================================================================
-// components/LogDock.tsx — терминал лога, который виден на ВСЕХ вкладках.
+// components/LogDock.tsx - the log terminal visible on EVERY tab.
 //
-// Живёт в общем каркасе страницы (app/page.tsx), поэтому не пропадает при
-// переключении вкладок. Внутри: фильтры (тип строки, поиск, автоскролл)
-// и сам скроллящийся терминал на всю оставшуюся высоту.
+// It lives in the shared page shell (app/page.tsx), so it survives tab switches.
+// Inside: filters (line type, search, auto-scroll) and the scrolling terminal
+// filling the remaining height.
 // =============================================================================
 
 "use client";
@@ -25,7 +25,7 @@ export function LogDock({
   const [autoScroll, setAutoScroll] = useState(true);
   const terminalRef = useRef<HTMLDivElement>(null);
 
-  // Автоскролл вниз, если включён.
+  // Auto-scroll down when enabled.
   useEffect(() => {
     if (autoScroll && terminalRef.current) {
       terminalRef.current.scrollTop = terminalRef.current.scrollHeight;

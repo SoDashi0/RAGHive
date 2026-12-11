@@ -1,10 +1,10 @@
 // =============================================================================
-// components/tabs/SourcesTab.tsx — «Папки»: выбор того, что индексируем.
+// components/tabs/SourcesTab.tsx - Sources: choosing what to index.
 //
-// Источником может быть ПАПКА (обходим рекурсивно с фильтрами) или ОДИН
-// КОНКРЕТНЫЙ ФАЙЛ (он индексируется целиком, фильтры не применяются).
-// Путь выбирается обычным виндовым проводником: диалог показывает сервер
-// (он на той же машине), см. POST /api/fs/native.
+// A source can be a FOLDER (walked recursively with filters) or ONE SPECIFIC
+// FILE (indexed entirely, no filters). The path is picked with the regular
+// Windows Explorer dialog shown by the server (it runs on the same machine),
+// see POST /api/fs/native.
 // =============================================================================
 
 "use client";
@@ -15,14 +15,14 @@ import { AutoIndexTab } from "./AutoIndexTab";
 import { useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
 
-/** Человекочитаемый размер. */
+/** Human-readable size. */
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} ${t("Б")}`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} ${t("КБ")}`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} ${t("МБ")}`;
 }
 
-/** Итог проверки источника (ответ /api/sources/scan). */
+/** Source scan result (/api/sources/scan response). */
 interface ScanResult {
   exists: boolean;
   files: number;
@@ -40,11 +40,11 @@ export function SourcesTab({
   const [saving, setSaving] = useState(false);
   const [picking, setPicking] = useState<"folder" | "file" | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Результаты «Посчитать файлы» по id источника.
+  // "Count files" results by source id.
   const [scanning, setScanning] = useState<string | null>(null);
   const [scanResults, setScanResults] = useState<Record<string, ScanResult>>({});
 
-  /** Посчитать, что реально попадёт в базу из источника. */
+  /** Count what will really reach the base from this source. */
   async function scanSourceCard(source: ConfigResponse["sources"][number]) {
     setScanning(source.id);
     setError(null);
@@ -61,7 +61,7 @@ export function SourcesTab({
     }
   }
 
-  /** Сохранить список источников целиком. */
+  /** Save the whole source list. */
   async function saveSources(sources: ConfigResponse["sources"]) {
     setSaving(true);
     setError(null);
@@ -78,7 +78,7 @@ export function SourcesTab({
     }
   }
 
-  /** Открыть виндовый проводник и добавить папку или файл как источник. */
+  /** Open Windows Explorer and add a folder or file as a source. */
   async function addSource(kind: "folder" | "file") {
     if (!config) return;
     setPicking(kind);
@@ -187,7 +187,7 @@ export function SourcesTab({
                           .map((s) => s.trim().toLowerCase())
                           .filter(Boolean),
                       };
-                      // Обновляем локально; сохранение — по кнопке ниже, чтобы не дёргать API на каждый символ.
+                      // Updated locally; saved on blur, to avoid an API call per keystroke.
                     }}
                     onBlur={() => void saveSources(config.sources)}
                   />
@@ -215,7 +215,7 @@ export function SourcesTab({
               </div>
             )}
 
-            {/* Что реально попадёт в базу: файлы, размер, расширения. */}
+            {/* What will really reach the base: files, size, extensions. */}
             <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
               <button
                 className="btn small"
@@ -246,7 +246,7 @@ export function SourcesTab({
         </div>
       )}
 
-      {/* --- Автоиндексация: слежение за источниками или расписание --- */}
+      {/* --- Auto-indexing: watching the sources or a schedule --- */}
       <AutoIndexTab config={config} reload={reload} />
     </div>
   );

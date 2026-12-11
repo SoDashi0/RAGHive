@@ -1,12 +1,12 @@
 // =============================================================================
-// components/ImportProgress.tsx — маленькое окно прогресса импорта
-// в правом нижнем углу. Живёт на уровне страницы (app/page.tsx), поэтому
-// видно его из любой вкладки, а окно импорта после запуска можно закрыть.
+// components/ImportProgress.tsx - the small import progress window in the
+// bottom-right corner. It lives at page level (app/page.tsx), so it is visible
+// from any tab, and the import dialog can be closed after starting.
 //
-// Данные берёт из GET /api/import/status (раз в 1.5 секунды):
-//   * пока идёт — проценты, полоса, текущий файл, шаги;
-//   * кнопки «Пауза/Продолжить» и «Отмена» -> POST /api/import/control;
-//   * завершилось — «Всё ок» с итогом, ошибка или «отменено» + крестик.
+// Data comes from GET /api/import/status (every 1.5 s):
+//   * while running - percentages, bar, current file, steps;
+//   * "Pause/Resume" and "Cancel" buttons -> POST /api/import/control;
+//   * when finished - "All good" with the result, an error, or "cancelled" + cross.
 // =============================================================================
 
 "use client";
@@ -44,7 +44,7 @@ export function ImportProgress() {
   const [hidden, setHidden] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  // Постоянный лёгкий опрос: окно само появится, когда импорт начнётся.
+  // A constant light poll: the window appears by itself when an import starts.
   useEffect(() => {
     let alive = true;
     async function poll() {
@@ -52,7 +52,7 @@ export function ImportProgress() {
         const data = await fetchJson<ImportStatus>("/api/import/status");
         if (alive) setState(data);
       } catch {
-        // Сервер перезапускается — просто подождём следующий опрос.
+        // The server is restarting - just wait for the next poll.
       }
     }
     void poll();
@@ -65,7 +65,7 @@ export function ImportProgress() {
 
   const active = state?.status === "running" || state?.status === "paused";
 
-  // Новый запуск после того, как окно скрыли, снова показываем.
+  // A new run is shown again after the window was hidden.
   useEffect(() => {
     if (active) setHidden(false);
   }, [active]);
@@ -78,7 +78,7 @@ export function ImportProgress() {
         body: JSON.stringify({ action }),
       });
     } catch {
-      // Следующий опрос покажет фактическое состояние.
+      // The next poll shows the actual state.
     } finally {
       setBusy(false);
     }

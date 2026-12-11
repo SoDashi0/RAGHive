@@ -1,9 +1,9 @@
 // =============================================================================
-// components/HotkeysCard.tsx — карточка настройки горячих клавиш («Обзор»).
+// components/HotkeysCard.tsx - the keyboard shortcut card (Overview).
 //
-// Каждое действие можно переназначить: нажми на комбинацию, затем введи новую.
-// Esc отменяет. Комбинация уникальна: если она была у другого действия,
-// у того она снимается. «Сбросить» возвращает настройки по умолчанию.
+// Every action can be reassigned: click its combination, then press a new one.
+// Esc cancels. A combination is unique: if another action had it, it is taken
+// away from that one. "Reset" restores the defaults.
 // =============================================================================
 
 "use client";
@@ -25,7 +25,7 @@ export function HotkeysCard({
   hotkeys: Record<string, string>;
   onChange: (next: Record<string, string>) => void;
 }) {
-  /** Действие, для которого сейчас ловим комбинацию. */
+  /** The action whose combination is being captured. */
   const [recording, setRecording] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +37,7 @@ export function HotkeysCard({
         setRecording(null);
         return;
       }
-      // Модификатор без основной клавиши не считаем.
+      // A modifier without a main key does not count.
       if (["Control", "Alt", "Shift", "Meta"].includes(e.key)) return;
       const combo = comboFromEvent(e);
       const next: Record<string, string> = {};
@@ -48,7 +48,7 @@ export function HotkeysCard({
       onChange(next);
       setRecording(null);
     }
-    // capture: перехватываем раньше глобального обработчика горячих клавиш.
+    // capture: intercept before the global hotkey handler.
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [recording, hotkeys, onChange]);

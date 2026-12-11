@@ -1,13 +1,13 @@
 // =============================================================================
-// components/LangContext.tsx — провайдер языка интерфейса.
+// components/LangContext.tsx - the interface language provider.
 //
-// Язык хранится в КОНФИГЕ (data/config.json, поле language): его знает и клиент,
-// и сервер (серверные сообщения переводятся тем же словарём lib/i18n.ts).
-// RootLayout читает конфиг и передаёт сюда initialLang, поэтому страница сразу
-// рендерится на нужном языке, без мигания.
+// The language is stored in the CONFIG (data/config.json, field language): both
+// the client and the server know it (server messages use the same
+// lib/i18n.ts dictionary). RootLayout reads the config and passes initialLang
+// here, so the page renders in the right language immediately, without a flash.
 //
-// Смена языка: сохранить в конфиг и перезагрузить страницу (мгновенный
-// результат для всего интерфейса).
+// Changing the language: save it to the config and reload the page (instant
+// result for the whole interface).
 // =============================================================================
 
 "use client";
@@ -35,14 +35,14 @@ export function LangProvider({
 }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
 
-  // t() читает язык из модуля — синхронизируем перед отрисовкой детей.
+  // t() reads the language from the module - sync it before rendering children.
   setModuleLang(lang);
 
   function setLang(next: Lang) {
     setLangState(next);
     setModuleLang(next);
-    // Сохраняем в конфиг и перезагружаем страницу: так перерисуется всё,
-    // включая серверные сообщения, которые считаются уже на сервере.
+    // Save to the config and reload: that re-renders everything, including
+    // server messages, which are computed on the server.
     void fetchJson("/api/config", {
       method: "PUT",
       body: JSON.stringify({ language: next }),

@@ -1,10 +1,11 @@
 // =============================================================================
-// components/RestartOpencodeHint.tsx — компактная кнопка «Перезапустить opencode».
+// components/RestartOpencodeHint.tsx - compact "Restart opencode" and
+// "Go to indexing" buttons.
 //
-// Ставится в шапку КОНКРЕТНОГО блока настроек (справа от заголовка) и видна,
-// только если в этом блоке что-то поменяли: пользователь сразу видит, что
-// именно требует перезапуска. Подтверждение есть, потому что перезапуск
-// закрывает текущую сессию opencode (она откроется снова).
+// They sit in the header of a SPECIFIC settings block (right of the title) and
+// are visible only when something in that block changed, so it is obvious what
+// needs reloading. A confirmation is shown because restarting closes the
+// current opencode session (it reopens).
 // =============================================================================
 
 "use client";
@@ -17,7 +18,7 @@ export function RestartOpencodeButton({
   onRestart,
 }: {
   show: boolean;
-  /** Перезапустить opencode (POST /api/opencode-process { action: "restart" }). */
+  /** Restart opencode (POST /api/opencode-process { action: "restart" }). */
   onRestart: () => Promise<void>;
 }) {
   const [confirming, setConfirming] = useState(false);
@@ -73,7 +74,7 @@ export function RestartOpencodeButton({
   );
 }
 
-/** Кнопка-переход: изменения применятся после новой индексации. */
+/** Jump button: changes apply after a new indexing. */
 export function GoToIndexingButton({ show, onGo }: { show: boolean; onGo: () => void }) {
   if (!show) return null;
   return (

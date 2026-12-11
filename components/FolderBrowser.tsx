@@ -1,11 +1,11 @@
 // =============================================================================
-// components/FolderBrowser.tsx — модальный браузер папок.
+// components/FolderBrowser.tsx - modal folder browser.
 //
-// Почему нельзя просто <input type="file" webkitdirectory>:
-//   браузеры отдают содержимое папки, но НЕ путь к ней (безопасность).
-//   А нам нужен именно путь для серверной индексации.
-//   Поэтому навигацию по дискам делает сервер (GET /api/fs), а это окно
-//   просто рисует список и запоминает выбранную папку.
+// Why not just <input type="file" webkitdirectory>:
+//   browsers expose a folder's contents but NOT its path (security).
+//   We need the path for server-side indexing.
+//   So disk navigation is done by the server (GET /api/fs), and this window
+//   just draws the list and remembers the picked folder.
 // =============================================================================
 
 "use client";
@@ -28,14 +28,14 @@ export function FolderBrowser({
 }: {
   onPick: (path: string) => void;
   onClose: () => void;
-  /** С какой папки открыть окно (без неё — корень/список дисков). */
+  /** Folder to open at (without it - the root/drive list). */
   initialPath?: string;
 }) {
   const [current, setCurrent] = useState<FsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  /** Открыть папку (path=null => показать корни/диски). */
+  /** Open a folder (path=null => show roots/drives). */
   const open = useCallback(async (path?: string | null) => {
     setLoading(true);
     setError(null);
@@ -69,7 +69,7 @@ export function FolderBrowser({
           {error && <div className="empty" style={{ color: "var(--err)" }}>{error}</div>}
           {current && !loading && (
             <>
-              {/* Диски — только в корне (Windows) */}
+              {/* Drives - only at the root (Windows) */}
               {current.drives && current.drives.length > 0 && (
                 <>
                   {current.drives.map((drive) => (
@@ -79,13 +79,13 @@ export function FolderBrowser({
                   ))}
                 </>
               )}
-              {/* Вверх на уровень */}
+              {/* Up one level */}
               {current.parent !== null && (
                 <button className="dir-row" onClick={() => void open(current.parent)}>
                   <span className="icon">↑</span> {t("На уровень выше")}
                 </button>
               )}
-              {/* Папки внутри */}
+              {/* Folders inside */}
               {current.entries.map((entry) => (
                 <button key={entry.path} className="dir-row" onClick={() => void open(entry.path)}>
                   <span className="icon">▸</span> {entry.name}

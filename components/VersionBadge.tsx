@@ -1,13 +1,13 @@
 // =============================================================================
-// components/VersionBadge.tsx — плашка в левом нижнем углу: версия + обновление.
+// components/VersionBadge.tsx - the badge at the bottom of the menu:
+// version + update.
 //
-// Она position: fixed, поэтому не уезжает при прокрутке.
-// «Обновить RAGHive» проверяет GitHub (git fetch), и если есть новая версия,
-// предлагает «Обновить сейчас» (git pull --ff-only + npm install при нужде).
-// Встроенный индикатор Next в этом углу отключён (next.config.ts).
+// "Update" checks GitHub (git fetch) and, if a new version exists, offers
+// "Update now" (git pull --ff-only + npm install when needed).
+// The built-in Next indicator in that corner is disabled (next.config.ts).
 //
-// Сообщение о проверке плавно скрывается само через 10 секунд, если обновы нет,
-// или сразу по клику на версию (левую часть плашки).
+// The check message fades out by itself after 10 seconds when there is no
+// update, or immediately when the version (the left part) is clicked.
 // =============================================================================
 
 "use client";
@@ -25,9 +25,9 @@ interface UpdateInfo {
   message: string;
 }
 
-/** Сколько миллисекунд сообщение висит, если действия не требуется. */
+/** How many milliseconds the message stays when no action is needed. */
 const AUTO_HIDE_MS = 10_000;
-/** Длительность анимации скрытия (должна совпадать с CSS). */
+/** Hide animation duration (must match the CSS). */
 const HIDE_ANIM_MS = 380;
 
 export function VersionBadge({ compact = false }: { compact?: boolean }) {
@@ -39,7 +39,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
   const autoHideTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideAnimTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Версия — сразу при загрузке страницы (без git fetch).
+  // The version loads right away (no git fetch).
   useEffect(() => {
     void fetchJson<{ version: string }>("/api/version")
       .then((r) => setVersion(r.version))
@@ -50,7 +50,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
     };
   }, []);
 
-  /** Плавно убрать сообщение (клик по версии или таймер). */
+  /** Smoothly hide the message (version click or timer). */
   function beginHide() {
     if (autoHideTimer.current) {
       clearTimeout(autoHideTimer.current);
@@ -64,19 +64,19 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
     }, HIDE_ANIM_MS);
   }
 
-  /** Запланировать автоскрытие, если от пользователя ничего не требуется. */
+  /** Schedule auto-hide when nothing is required from the user. */
   function scheduleAutoHide(canUpdate: boolean) {
     if (autoHideTimer.current) clearTimeout(autoHideTimer.current);
     if (!canUpdate) autoHideTimer.current = setTimeout(beginHide, AUTO_HIDE_MS);
   }
 
-  /** Проверить, есть ли новая версия на GitHub. */
+  /** Check whether a new version exists on GitHub. */
   async function check() {
     setBusy("check");
     setError(null);
     setInfo(null);
     setHiding(false);
-    // Гасим и незакончившуюся анимацию скрытия, чтобы она не стёрла новый результат.
+    // Also stop an unfinished hide animation so it cannot wipe the new result.
     if (autoHideTimer.current) clearTimeout(autoHideTimer.current);
     if (hideAnimTimer.current) clearTimeout(hideAnimTimer.current);
     try {
@@ -90,7 +90,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  /** Применить обновление. */
+  /** Apply the update. */
   async function apply() {
     setBusy("apply");
     setError(null);
@@ -100,7 +100,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
       });
       setInfo((prev) => (prev ? { ...prev, canUpdate: false, message: res.message } : prev));
       scheduleAutoHide(false);
-      // Могли обновиться файлы package.json — перечитаем версию.
+      // package.json may have changed - re-read the version.
       void fetchJson<{ version: string }>("/api/version")
         .then((r) => setVersion(r.version))
         .catch(() => undefined);
@@ -111,7 +111,7 @@ export function VersionBadge({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  // В свёрнутом меню показываем только версию (для кнопки обновления нет места).
+  // In the collapsed menu only the version is shown (no room for the button).
   if (compact) {
     return (
       <div className="version-compact mono small" title={`RAGHive v${version}`}>
