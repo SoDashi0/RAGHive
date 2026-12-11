@@ -1,25 +1,25 @@
 // =============================================================================
-// lib/types.ts — все типы данных проекта в одном месте.
-// Почему так: когда типы собраны вместе, довайбкодить проще —
-// ИИ (и ты) сразу видит, какая структура за что отвечает.
+// lib/types.ts - all project data types in one place.
+// Why: keeping types together makes further development easier -
+// both the AI and a human can see which structure is responsible for what.
 // =============================================================================
 
-/** Доступные провайдеры эмбеддингов. */
+/** Available embedding providers. */
 export type EmbeddingProviderId = "ollama" | "openai" | "mock";
 
-/** Настройки локального Ollama (эмбеддинги считаются на твоей машине). */
+/** Local server settings (embeddings are computed on this machine). */
 export interface OllamaSettings {
-  /** Базовый URL Ollama, обычно http://localhost:11434 */
+  /** Base URL, usually http://localhost:11434 for Ollama */
   baseUrl: string;
-  /** Модель эмбеддингов, например qwen3-embedding:4b */
+  /** Embedding model, e.g. qwen3-embedding:4b */
   model: string;
 }
 
 /**
- * Настройки OpenAI-совместимого API.
- * Почему один провайдер на всё: почти все сервисы эмбеддингов
- * (OpenAI, Voyage, Jina, Gemini в compat-режиме, локальные LM Studio/vLLM)
- * поддерживают один и тот же формат POST {baseUrl}/embeddings.
+ * OpenAI-compatible API settings.
+ * One provider covers almost every embedding service (OpenAI, Voyage,
+ * Jina, Gemini compat mode, local LM Studio/vLLM): they all accept
+ * POST {baseUrl}/embeddings.
  */
 export interface OpenAISettings {
   baseUrl: string;
@@ -27,154 +27,153 @@ export interface OpenAISettings {
   model: string;
 }
 
-/** Тестовый провайдер: детерминированные векторы без сети. Нужен для проверки пайплайна. */
+/** Test provider: deterministic vectors without network. Used to check the pipeline. */
 export interface MockSettings {
   dim: number;
 }
 
 /**
- * Сохранённое подключение эмбеддера: подпись + тип + адрес + модель.
- * Ключ API здесь НЕ хранится (он один общий у облачного провайдера),
- * зато можно держать сколько угодно «одна url, разные модели».
+ * Saved embedder connection: label + type + address + model.
+ * The API key is NOT stored here (it is shared for the cloud provider), so
+ * any number of "one url, different models" presets can be kept.
  */
 export interface SavedConnection {
   id: string;
-  /** Подпись, которую видит пользователь (например «Ollama · qwen3-embedding:4b»). */
+  /** Label shown to the user (e.g. "Ollama · qwen3-embedding:4b"). */
   name: string;
-  /** Тип сервера: локальный (ollama/vLLM/...) или облачный API. */
+  /** Server type: local (Ollama/vLLM/...) or cloud API. */
   provider: EmbeddingProviderId;
   baseUrl: string;
   model: string;
 }
 
-/** Один источник индексации = одна папка (или один файл), которую ты выбрала в UI. */
+/** One indexing source = one folder (or one file) picked in the UI. */
 export interface SourceConfig {
-  /** Уникальный id источника (генерируем при добавлении). */
+  /** Unique source id (generated when added). */
   id: string;
-  /** Абсолютный путь к папке или файлу. */
+  /** Absolute path to the folder or file. */
   path: string;
-  /** Что лежит по пути: папка (по умолчанию) или один конкретный файл. */
+  /** What the path points to: a folder (default) or a single file. */
   kind?: "folder" | "file";
-  /** Какие расширения читаем (в нижнем регистре, с точкой). */
+  /** Extensions to read (lowercase, with a dot). */
   extensions: string[];
   /**
-   * Префиксы имён папок/файлов, которые пропускаем при обходе
-   * (например, node_modules, .git, временные кэши).
+   * Name prefixes of folders/files to skip while walking
+   * (e.g. node_modules, .git, temp caches).
    */
   excludeDirPrefixes: string[];
 }
 
 /**
- * Настройки чистки кэша OpenCodeRAG.
- * Плагин OpenCodeRAG держит собственный индекс по файлам проекта (.opencode\wiki
- * и .opencode\rag_db) — он живёт ОТДЕЛЬНО от Qdrant. Если его не почистить при
- * полной пересборке, модель в opencode может отвечать по «фантомным» знаниям.
+ * OpenCodeRAG cache cleanup settings.
+ * The plugin keeps its own index over project files (.opencode\wiki and
+ * .opencode\rag_db), separate from Qdrant. If it is not cleaned on a full
+ * rebuild, the model in opencode may answer from "phantom" knowledge.
  */
 export interface OpenCodeCleanupSettings {
-  /** Включена ли опция вообще (выключатель во вкладке «Настройки»). */
+  /** Whether the option is enabled at all (a switch in Settings). */
   enabled: boolean;
-  /** Папки кэша, которые можно удалять (по умолчанию wiki и rag_db). */
+  /** Cache folders that may be deleted (wiki and rag_db by default). */
   paths: string[];
 }
 
 /**
- * Расписание автоиндексации: запуск по таймеру «каждые N минут/часов/дней».
- * Не может работать одновременно с режимом «по изменениям» — UI гасит второй.
+ * Auto-indexing schedule: a timer "every N minutes/hours/days".
+ * Cannot run together with the on-changes mode - the UI turns the other off.
  */
 export interface ScheduleSettings {
   enabled: boolean;
-  /** Число интервалов (N). */
+  /** Number of intervals (N). */
   every: number;
-  /** Единица интервала. */
+  /** Interval unit. */
   unit: "minutes" | "hours" | "days";
 }
 
 /**
- * Настройки автоиндексации: два взаимоисключающих режима.
- *   enabled  — следить за файлами и индексировать после изменений;
- *   schedule — индексировать по расписанию.
- * Работает, пока запущено приложение.
+ * Auto-indexing settings: two mutually exclusive modes.
+ *   enabled  - watch files and index after changes;
+ *   schedule - index on a timer.
+ * Runs while the application is running.
  */
 export interface AutoIndexSettings {
-  /** Включено ли авто-слежение по изменениям (тумблер на вкладке «Авто»). */
+  /** Whether change-watching is enabled (a switch in Sources). */
   enabled: boolean;
-  /** Пауза после последнего изменения файла перед запуском, мс. */
+  /** Pause after the last file change before running, ms. */
   debounceMs: number;
-  /** Расписание «каждые N минут/часов/дней». */
+  /** Schedule "every N minutes/hours/days". */
   schedule: ScheduleSettings;
 }
 
 /**
- * Умная отсечка: отбрасываем куски, которые заметно слабее лучшего результата.
- * Работает поверх обычного порога minScore.
+ * Smart cutoff: drop chunks clearly weaker than the best result.
+ * Works on top of the regular minScore threshold.
  */
 export interface SmartCutoffSettings {
   enabled: boolean;
-  /** Куски ниже этой доли от лучшего score отбрасываются (0..1). */
+  /** Chunks below this share of the best score are dropped (0..1). */
   relativeRatio: number;
-  /** И куски, отставшие от лучшего больше чем на эту величину score (0..1). */
+  /** And chunks lagging behind the best by more than this score amount (0..1). */
   absoluteGap: number;
 }
 
 /**
- * Гибридный поиск: смысл (векторы) + точные слова (BM25).
- *   off - только смысл;
- *   a   - быстро: переранжировать уже найденные куски по словам;
- *   b   - качественнее: плюс полнотекстовый поиск по всей коллекции в Qdrant.
+ * Hybrid search: meaning (vectors) + exact words (BM25).
+ *   off - meaning only;
+ *   a   - fast: re-rank already found chunks by words;
+ *   b   - better: plus full-text search over the whole Qdrant collection.
  */
 export interface HybridSettings {
   mode: "off" | "a" | "b";
-  /** Баланс: 1 = только смысл, 0 = только слова (по умолчанию 0.6). */
+  /** Balance: 1 = meaning only, 0 = words only (0.6 by default). */
   weight: number;
 }
 
 /**
- * Настройки выдачи поиска. Действуют и на вкладку «Поиск», и на MCP-инструмент
- * rag_search в opencode: что не прошло отсечку, в модель не попадёт.
+ * Search retrieval settings. Apply to the Search tab and to the rag_search
+ * MCP tool in opencode: whatever fails the cutoff never reaches the model.
  */
 export interface RetrievalSettings {
-  /** Максимум кусков в выдаче (1..100). */
+  /** Maximum chunks in the result (1..100). */
   limit: number;
-  /** Абсолютный минимум cosine-score (0..1), по умолчанию 0.3. */
+  /** Absolute minimum cosine score (0..1), 0.3 by default. */
   minScore: number;
   smartCutoff: SmartCutoffSettings;
   hybrid: HybridSettings;
 }
 
 /**
- * Настройки журнала индексаций (data/history.json).
- * maxEntries = 0 -> без ограничения по количеству,
- * maxAgeValue = 0 -> без самоочистки по возрасту.
+ * Indexing journal settings (data/history.json).
+ * maxEntries = 0 -> no count limit, maxAgeValue = 0 -> no age-based cleanup.
  */
 export interface HistorySettings {
-  /** Сколько последних прогонов хранить максимум (0 = без ограничения). */
+  /** How many recent runs to keep at most (0 = no limit). */
   maxEntries: number;
-  /** Самоочистка: удалять записи старше этого значения (0 = не чистить). */
+  /** Cleanup: delete entries older than this (0 = never). */
   maxAgeValue: number;
-  /** Единица для maxAgeValue. */
+  /** Unit for maxAgeValue. */
   maxAgeUnit: "hours" | "days";
 }
 
 /**
- * Настройки экспорта чанков (кнопка в «Индексации»).
- * Запоминается последний выбор, чтобы не настраивать заново каждый раз.
+ * Chunk export settings (a button in Indexing).
+ * The last choice is remembered so it need not be set again.
  */
 export interface ExportSettings {
-  /** Куда сохранять: загрузки, постоянная своя папка или разовый путь. */
+  /** Where to save: Downloads, a permanent folder or a one-off path. */
   destination: "downloads" | "custom" | "path";
-  /** Постоянная папка для варианта «в свою папку». */
+  /** Permanent folder for the "my folder" option. */
   customPath: string;
-  /** Последний разовый путь для варианта «указать путь». */
+  /** Last one-off path for the "specify path" option. */
   lastPath: string;
 }
 
-/** Одна запись журнала: итог завершённого прогона индексации. */
+/** One journal entry: the outcome of a finished indexing run. */
 export interface HistoryEntry {
   id: string;
   startedAt: string;
   finishedAt: string;
   durationMs: number;
-  /** incremental = обычный запуск, full = полная пересборка, auto = запуск вотчером, schedule = по расписанию. */
+  /** incremental = a normal run, full = a full rebuild, auto = started by the watcher, schedule = by timer. */
   mode: "incremental" | "full" | "auto" | "schedule";
   status: "done" | "error" | "cancelled";
   filesTotal: number;
@@ -182,28 +181,28 @@ export interface HistoryEntry {
   filesUpdated: number;
   filesDeleted: number;
   chunksAdded: number;
-  /** Ошибки по отдельным файлам (индексация их пережила). */
+  /** Per-file errors (indexing survived them). */
   errors: { file: string; message: string }[];
-  /** Ошибка, из-за которой прогон упал целиком (если была). */
+  /** The error that failed the whole run (if any). */
   fatalError?: string;
 }
 
 /**
- * Авто-бэкап файла настроек (data/config.json) по расписанию.
- * Копии кладутся в выбранную папку с именем raghive-settings-<дата>.json.
+ * Scheduled auto-backup of the settings file (data/config.json).
+ * Copies go to the chosen folder as raghive-settings-<date>.json.
  */
 export interface BackupSettings {
   enabled: boolean;
-  /** Как часто сохранять копию. */
+  /** How often to save a copy. */
   every: number;
   unit: "hours" | "days";
-  /** Папка для копий. */
+  /** Folder for the copies. */
   path: string;
 }
 
-/** Вся конфигурация приложения. Хранится в data/config.json. */
+/** The whole application configuration. Stored in data/config.json. */
 export interface AppConfig {
-  /** Язык интерфейса (и клиента, и серверных сообщений). */
+  /** Interface language (client and server messages). */
   language: "ru" | "en" | "zh";
   qdrant: {
     url: string;
@@ -215,76 +214,76 @@ export interface AppConfig {
     ollama: OllamaSettings;
     openai: OpenAISettings;
     mock: MockSettings;
-    /** Сохранённые подключения (список в «Эмбеддере»). */
+    /** Saved connections (the list in the Embedder tab). */
     savedConnections: SavedConnection[];
   };
   chunking: {
-    /** Размер куска в ТОКЕНАХ (оценка по тексту). Максимум и для абзацев. */
+    /** Chunk size in TOKENS (estimated from the text). Also the maximum for paragraphs. */
     size: number;
-    /** Перекрытие кусков в токенах (0 = без нахлёста). */
+    /** Chunk overlap in tokens (0 = no overlap). */
     overlap: number;
-    /** Единица измерения. "tokens" — текущий формат (старые конфиги мигрируют при загрузке). */
+    /** Unit. "tokens" is the current format (older configs migrate on load). */
     unit: "tokens";
-    /** Режим нарезки: равномерное окно или по абзацам. */
+    /** Chunking mode: an even window or by paragraphs. */
     mode: "window" | "paragraphs";
-    /** Абзацы: минимум слов в абзаце (меньше — клеится со следующим). */
+    /** Paragraphs: minimum words per paragraph (smaller merges into the next). */
     minWords: number;
-    /** Абзацы: ограничивать ли огромный абзац размером куска. */
+    /** Paragraphs: whether to cap a huge paragraph by the chunk size. */
     limitParagraphs: boolean;
   };
   sources: SourceConfig[];
-  /** Чистка кэша OpenCodeRAG при полной пересборке. */
+  /** OpenCodeRAG cache cleanup on a full rebuild. */
   opencodeCleanup: OpenCodeCleanupSettings;
-  /** Автоиндексация по изменениям в папках-источниках. */
+  /** Auto-indexing on changes in source folders. */
   autoIndex: AutoIndexSettings;
-  /** Порог и лимиты выдачи поиска (влияют на opencode через MCP). */
+  /** Retrieval threshold and limits (affect opencode via MCP). */
   retrieval: RetrievalSettings;
-  /** Журнал прогонов индексации: лимиты хранения и самоочистка. */
+  /** Indexing run journal: retention limits and cleanup. */
   history: HistorySettings;
-  /** Куда сохраняется экспорт чанков. */
+  /** Where chunk exports are saved. */
   exportSettings: ExportSettings;
-  /** Авто-бэкап файла настроек. */
+  /** Auto-backup of the settings file. */
   backup: BackupSettings;
   /**
-   * Доступ ИИ (opencode) к коллекциям Qdrant.
-   * Пустой список = все коллекции доступны.
+   * AI (opencode) access to Qdrant collections.
+   * An empty list means all collections are available.
    */
   collectionAccess: {
-    /** Имена коллекций, закрытых для ИИ. Это НЕ удаление. */
+    /** Names of collections closed to AI. This is NOT deletion. */
     disabled: string[];
   };
 }
 
-/** Одна порция текста, готовая к эмбеддингу и загрузке в Qdrant. */
+/** One piece of text ready for embedding and upload to Qdrant. */
 export interface Chunk {
-  /** Стабильный ключ: "относительный_путь|индекс|превью" (идея из convert.py). */
+  /** Stable key: "relative_path|index|preview". */
   key: string;
-  /** UUID-форма ключа — именно её Qdrant требует как id точки. */
+  /** UUID form of the key - the point id Qdrant requires. */
   uuid: string;
-  /** Индекс куска внутри файла. */
+  /** Chunk index inside the file. */
   index: number;
-  /** Текст куска. */
+  /** Chunk text. */
   text: string;
 }
 
-/** Запись манифеста по одному файлу — основа инкрементальной индексации. */
+/** One manifest record per file - the basis of incremental indexing. */
 export interface ManifestEntry {
-  /** sha256 содержимого файла: если не изменился — файл пропускаем. */
+  /** sha256 of the file contents: unchanged means skip. */
   hash: string;
-  /** id точек, которые этот файл положил в Qdrant (для удаления при изменении/удалении). */
+  /** Point ids this file put into Qdrant (for removal on change/delete). */
   ids: string[];
-  /** Сколько кусков получилось. */
+  /** How many chunks were produced. */
   chunks: number;
-  /** ISO-время последней индексации. */
+  /** ISO time of the last indexing. */
   indexedAt: string;
 }
 
-/** Манифест = снимок состояния «какой файл когда индексировался». */
+/** Manifest = a snapshot of "which file was indexed when". */
 export interface Manifest {
   files: Record<string, ManifestEntry>;
 }
 
-/** Мета-информация о коллекции (снимаем проблему «fingerprint mismatch»). */
+/** Collection metadata (removes the "fingerprint mismatch" problem). */
 export interface CollectionMeta {
   provider: EmbeddingProviderId;
   model: string;
@@ -293,17 +292,17 @@ export interface CollectionMeta {
   lastFullRebuild?: string;
 }
 
-/** Файл, найденный при обходе источника. */
+/** A file found while walking a source. */
 export interface FoundFile {
-  /** Абсолютный путь. */
+  /** Absolute path. */
   abs: string;
-  /** Путь относительно корня источника (внутри — только прямые слеши). */
+  /** Path relative to the source root (forward slashes inside). */
   rel: string;
-  /** Размер в байтах. */
+  /** Size in bytes. */
   size: number;
 }
 
-/** Итоговый отчёт об индексации — попадает в UI и в лог. */
+/** Final indexing report - goes to the UI and the log. */
 export interface IndexReport {
   filesTotal: number;
   filesSkipped: number;
@@ -313,7 +312,7 @@ export interface IndexReport {
   errors: { file: string; message: string }[];
   durationMs: number;
   fullRebuild: boolean;
-  /** Итог чистки кэша OpenCodeRAG (null = чистка не запускалась). */
+  /** OpenCodeRAG cleanup result (null = cleanup not run). */
   opencodeCleanup: {
     removed: string[];
     absent: string[];
