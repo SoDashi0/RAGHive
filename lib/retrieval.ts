@@ -1,18 +1,18 @@
 // =============================================================================
-// lib/retrieval.ts — отбор кусков из выдачи: абсолютный порог + умная отсечка.
+// lib/retrieval.ts - selecting chunks from hits: absolute threshold + smart cutoff.
 //
-// Зачем отдельный файл: это чистая математика без Qdrant и HTTP — её легко
-// проверить тестом и довайбкодить. Роут /api/search просто вызывает эти функции.
+// Kept separate because it is pure math with no Qdrant or HTTP, so it is easy
+// to test. The /api/search route simply calls these functions.
 //
-// Как считается отсечка (cutoff):
-//   1. Абсолютный порог minScore действует всегда: всё ниже него отбрасываем.
-//   2. Если включена «умная отсечка», добавляются ещё два ограничения
-//      относительно ЛУЧШЕГО результата (top):
-//        - не ниже доли:      top * relativeRatio
-//        - не дальше отрыва:  top - absoluteGap
-//      Действует самое строгое из всех ограничений (максимум из значений).
+// How the cutoff is computed:
+//   1. The absolute threshold minScore always applies: everything below is dropped.
+//   2. With smart cutoff on, two more limits are added relative to the BEST
+//      result (top):
+//        - at least a share:   top * relativeRatio
+//        - no further than:    top - absoluteGap
+//      The strictest of all limits wins (the maximum of the values).
 //
-// Пример: top=0.80, minScore=0.3, ratio=0.7, gap=0.1 ->
+// Example: top=0.80, minScore=0.3, ratio=0.7, gap=0.1 ->
 //   cutoff = max(0.3, 0.56, 0.70) = 0.70.
 // =============================================================================
 
@@ -37,8 +37,8 @@ export function effectiveCutoff(scores: number[], settings: RetrievalSettings): 
     cutoff = Math.max(cutoff, top * clamp(settings.smartCutoff.relativeRatio, 0, 1));
     cutoff = Math.max(cutoff, top - clamp(settings.smartCutoff.absoluteGap, 0, 1));
   }
-  // Округление: 0.8 - 0.1 в JS = 0.7000000000000001, из-за этого кусок
-  // ровно на границе мог отсечься. 6 знаков более чем достаточно для score.
+  // Rounding: 0.8 - 0.1 in JS is 0.7000000000000001, which could drop a chunk
+  // exactly at the boundary. 6 digits are more than enough for a score.
   return Math.round(cutoff * 1e6) / 1e6;
 }
 

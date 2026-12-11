@@ -41,8 +41,8 @@ export async function POST(req: Request) {
     const stat = await fs.stat(abs);
     const child = stat.isDirectory()
       ? spawn("explorer.exe", [abs], { detached: true, stdio: "ignore" })
-        : // /select,<path> opens the folder and selects the file
-        : // /select,<path> opens the folder and selects the file
+      : // /select,<path> opens the folder and selects the file
+        spawn("explorer.exe", ["/select,", abs], { detached: true, stdio: "ignore" });
     child.unref();
     return NextResponse.json({ opened: abs });
   } catch {

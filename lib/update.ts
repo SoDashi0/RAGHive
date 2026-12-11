@@ -1,15 +1,15 @@
 // =============================================================================
-// lib/update.ts — проверка обновлений и обновление через git.
+// lib/update.ts - checking for updates and updating through git.
 //
-// «Обновить RAGHive» работает так:
-//   1. git fetch origin — узнаём свежие коммиты с GitHub;
-//   2. сравниваем локальный HEAD и origin/main (сколько позади/впереди);
-//   3. обновляемся ТОЛЬКО если рабочее дерево чистое и мы не впереди:
-//      git pull --ff-only (никаких молчаливых слияний и потерь правок);
-//   4. если поменялся package-lock.json — ставим зависимости (npm install).
+// The update button works like this:
+//   1. git fetch origin - learn about fresh commits on GitHub;
+//   2. compare local HEAD with origin/main (how far behind/ahead);
+//   3. update ONLY if the working tree is clean and we are not ahead:
+//      git pull --ff-only (no silent merges, no lost edits);
+//   4. if package-lock.json changed - install dependencies (npm install).
 //
-// После обновления сервер нужно перезапустить (start.bat): подхватится новый
-// код. В dev-режиме часть изменений подхватится сама, но перезапуск надёжнее.
+// After updating, restart the server (start.bat) to load the new code.
+// In dev mode some changes apply by themselves, but a restart is safer.
 // =============================================================================
 
 import { execFile } from "child_process";
@@ -20,19 +20,19 @@ import { promisify } from "util";
 
 const run = promisify(execFile);
 
-/** Что известно про обновления. */
+/** What is known about updates. */
 export interface UpdateInfo {
-  /** Текущая версия из package.json. */
+  /** Current version from package.json. */
   currentVersion: string;
-  /** Сколько коммитов есть на GitHub, а локально нет. */
+  /** How many commits exist on GitHub but not locally. */
   behind: number;
-  /** Сколько локальных коммитов ещё не отправлено. */
+  /** How many local commits are not pushed yet. */
   ahead: number;
-  /** Есть ли незакоммиченные правки (обновляться в таком состоянии нельзя). */
+  /** Whether there are uncommitted edits (updating is unsafe then). */
   dirty: boolean;
-  /** Можно ли безопасно обновить. */
+  /** Whether it is safe to update. */
   canUpdate: boolean;
-  /** Человеческое объяснение. */
+  /** Human-readable explanation. */
   message: string;
 }
 
@@ -45,7 +45,7 @@ async function git(args: string[]): Promise<string> {
   return stdout.trim();
 }
 
-/** Версия приложения из package.json. */
+/** Application version from package.json. */
 export async function currentVersion(): Promise<string> {
   try {
     const raw = await readFile(path.join(process.cwd(), "package.json"), "utf-8");
@@ -55,7 +55,7 @@ export async function currentVersion(): Promise<string> {
   }
 }
 
-/** Проверить, есть ли обновления (делает сетевой git fetch). */
+/** Check for updates (performs a network git fetch). */
 export async function checkUpdate(): Promise<UpdateInfo> {
   const current = await currentVersion();
   try {
@@ -63,7 +63,7 @@ export async function checkUpdate(): Promise<UpdateInfo> {
     await git(["fetch", "--quiet", "origin"]);
 
     const dirty = (await git(["status", "--porcelain"])).length > 0;
-    // left = наши коммиты (ahead), right = коммиты origin (behind).
+    // left = our commits (ahead), right = origin commits (behind).
     const [aheadStr, behindStr] = (await git([
       "rev-list",
       "--left-right",
@@ -96,7 +96,7 @@ export async function checkUpdate(): Promise<UpdateInfo> {
   }
 }
 
-/** Применить обновление (безопасно: только fast-forward на чистом дереве). */
+/** Apply the update (safe: fast-forward only, on a clean tree). */
 export async function applyUpdate(): Promise<{
   updated: boolean;
   message: string;
@@ -110,7 +110,7 @@ export async function applyUpdate(): Promise<{
     await git(["pull", "--ff-only"]);
     const after = await git(["rev-parse", "HEAD"]);
 
-    // Что поменялось: важно понять, нужны ли npm install и перезапуск.
+    // What changed: decides whether npm install and a restart are needed.
     const changed = (await git(["diff", "--name-only", before, after]))
       .split(/\r?\n/)
       .filter(Boolean);

@@ -1,28 +1,28 @@
 import { ZH } from "./i18n-zh";
 
 // =============================================================================
-// lib/i18n.ts — переводы интерфейса.
+// lib/i18n.ts - interface translations.
 //
-// ПРАВИЛО ПРОЕКТА: исходный текст пишется по-русски прямо в компоненте и
-// оборачивается в t("..."). Английский перевод лежит в словаре EN ниже.
-// Меняешь русский текст — сразу поправь и его ключ в словаре, иначе останется
-// старый перевод (это и есть «синхронизация ru/en»).
+// PROJECT RULE: the source text is written in Russian right in the component
+// and wrapped in t("..."). The English translation lives in the EN dictionary
+// below. When the Russian text changes, update its key in the dictionary too,
+// otherwise the old translation stays.
 //
-// Подстановки: t("файлов: {n}", { n: 5 }).
-// Текущий язык хранится в модуле: провайдер в components/LangContext.tsx
-// выставляет его при смене, и все компоненты перерисовываются.
+// Interpolation: t("files: {n}", { n: 5 }).
+// The current language lives in this module: the provider in
+// components/LangContext.tsx sets it, and all components re-render.
 // =============================================================================
 
 export type Lang = "ru" | "en" | "zh";
 
-/** Доступные языки (выпадающий список в «Настройках»). */
+/** Available languages (the dropdown in Settings). */
 export const LANGS: { id: Lang; label: string }[] = [
   { id: "ru", label: "Русский" },
   { id: "en", label: "English" },
   { id: "zh", label: "简体中文" },
 ];
 
-/** Текущий язык (по умолчанию английский). */
+/** Current language (English by default). */
 let current: Lang = "en";
 
 export function getLang(): Lang {
@@ -33,13 +33,13 @@ export function setLang(lang: Lang): void {
   current = lang;
 }
 
-/** Локаль для дат и времени под текущий язык интерфейса. */
+/** Locale for dates and times matching the interface language. */
 export function dateLocale(): string {
   return current === "ru" ? "ru-RU" : current === "zh" ? "zh-CN" : "en-US";
 }
 
-/** Перевод фразы: для ru возвращаем как есть, для en/zh — из словаря.
- *  Цепочка фолбэка: zh -> en -> ru (если ключа нет в китайском, покажем английский). */
+/** Translate a phrase: ru returns it as-is, en/zh come from a dictionary.
+ *  Fallback chain: zh -> en -> ru (a missing Chinese key falls back to English). */
 export function t(text: string, vars?: Record<string, string | number>): string {
   let out = text;
   if (current === "en") out = EN[text] ?? text;
@@ -53,11 +53,11 @@ export function t(text: string, vars?: Record<string, string | number>): string 
 }
 
 /**
- * Английский словарь: ключ = русский оригинал из компонента.
- * Группируем по месту, чтобы было проще поддерживать.
+ * English dictionary: the key is the Russian original from the component.
+ * Grouped by place to make maintenance easier.
  */
 export const EN: Record<string, string> = {
-  // --- Меню ---
+  // --- Menu ---
   "Начало": "Start",
   "Обзор": "Overview",
   "Источники": "Sources",
@@ -72,7 +72,7 @@ export const EN: Record<string, string> = {
   "Включить светлую тему": "Switch to the light theme",
   "Включить тёмную тему": "Switch to the dark theme",
 
-  // --- Бейджи статуса ---
+  // --- Status badges ---
   "Коллекция": "Collection",
   "нет связи": "offline",
   "не создана": "not created",
@@ -89,13 +89,13 @@ export const EN: Record<string, string> = {
   "opencode запущен: вывести его окно поверх остальных": "opencode is running: bring its window to the front",
   "opencode закрыт: открыть его": "opencode is closed: launch it",
 
-  // --- Плашка версии ---
+  // --- Version badge ---
   "Скрыть сообщение": "Hide the message",
   "Проверить новые версии на GitHub": "Check for new versions on GitHub",
   "Обновиться": "Update",
   "Обновить сейчас": "Update now",
 
-  // --- Лог ---
+  // --- Log ---
   "Лог": "Log",
   "из": "of",
   "Все строки": "All lines",
@@ -111,7 +111,7 @@ export const EN: Record<string, string> = {
   "Под фильтр ничего не попало.": "Nothing matches the filter.",
   "Лог появится здесь после запуска индексации.": "The log will appear here once indexing starts.",
 
-  // --- Настройки: язык и бэкап ---
+  // --- Settings: language and backup ---
   "Язык интерфейса": "Interface language",
   "Русский текст остаётся исходным, английский перевод синхронизируется с ним.":
     "Russian stays the source text; the English translation is kept in sync with it.",
@@ -136,14 +136,14 @@ export const EN: Record<string, string> = {
   "или путь на диске: D:\\backup\\lora_exp_1.json": "or a path on disk: D:\\backup\\lora_exp_1.json",
   "имя новой коллекции, например lora_import": "new collection name, e.g. lora_import",
 
-  // --- Общее ---
+  // --- Common ---
   "Загрузка…": "Loading…",
   "Загружаю…": "Loading…",
   "Сохранение…": "Saving…",
   "Готово": "Done",
   "Закрыть": "Close",
 
-  // --- Авто (внутри «Индексации») ---
+  // --- Auto-indexing (inside Indexing) ---
   "Режим автоиндексации": "Auto-indexing mode",
   "Индексирует через равные промежутки времени.": "Indexes at equal time intervals.",
   "Каждые": "Every",
@@ -163,7 +163,7 @@ export const EN: Record<string, string> = {
   "Сколько ждать тишины после последней правки перед запуском индексации":
     "How long to wait for silence after the last edit before indexing",
 
-  // --- Эмбеддер ---
+  // --- Embedder ---
   "Провайдер эмбеддингов": "Embedding provider",
   "Локальный сервер · Ollama / vLLM / LM Studio": "Local server · Ollama / vLLM / LM Studio",
   "Облачный API · OpenAI-совместимый": "Cloud API · OpenAI-compatible",
@@ -209,7 +209,7 @@ export const EN: Record<string, string> = {
     "One test text: check the server responds and learn the dimension",
   "Записать настройки эмбеддера в конфиг": "Save the embedder settings to the config",
 
-  // --- Индексация ---
+  // --- Indexing ---
   "Проверяю кэш OpenCodeRAG…": "Checking the OpenCodeRAG cache…",
   "кэш OpenCodeRAG": "OpenCodeRAG cache",
   "opencode откроется автоматически": "opencode will reopen automatically",
@@ -288,7 +288,7 @@ export const EN: Record<string, string> = {
   "Разовый путь: папка для этой выгрузки": "One-off path: folder for this export",
   "Выгрузить выбранные коллекции в JSON-файлы": "Export the selected collections to JSON files",
 
-  // --- Обзор ---
+  // --- Overview ---
   "размерность векторов (dim)": "vector dimension (dim)",
   "модель, под которую создана коллекция": "the model the collection was created for",
   "· удалено": "· deleted",
@@ -300,7 +300,7 @@ export const EN: Record<string, string> = {
   "Открыть веб-панель Qdrant (список коллекций) в браузере":
     "Open the Qdrant web panel (collection list) in the browser",
 
-  // --- Поиск ---
+  // --- Search ---
   "Запрос по смыслу (не по словам — по значению)": "Query by meaning (not by words)",
   "Коллекций нет": "No collections",
   "нажми на плитку, чтобы рассмотреть полностью": "click a tile to see it in full",
@@ -322,7 +322,7 @@ export const EN: Record<string, string> = {
     "Enable/disable smart cutoff relative to the best result",
   "Переключить умную отсечку": "Toggle smart cutoff",
 
-  // --- Настройки ---
+  // --- Settings ---
   "Локальный контейнер обычно http://localhost:6333":
     "A local container is usually http://localhost:6333",
   "Имя коллекции": "Collection name",
@@ -365,7 +365,7 @@ export const EN: Record<string, string> = {
   "Очистить коллекцию и манифест: нужна при смене модели эмбеддера":
     "Clear the collection and manifest: needed when the embedding model changes",
 
-  // --- Начало ---
+  // --- Start ---
   "необязательно": "optional",
   "Сначала установи и запусти Ollama.": "Install and start Ollama first.",
   "Путь к opencode.json (пусто = найти автоматически)":
@@ -389,7 +389,7 @@ export const EN: Record<string, string> = {
   "Вписать MCP-сервер raghive в конфиг opencode (сохранит бэкап .bak)":
     "Write the raghive MCP server into the opencode config (keeps a .bak backup)",
 
-  // --- Источники ---
+  // --- Sources ---
   "Расширения файлов (через запятую)": "File extensions (comma-separated)",
   "Исключить имена с префиксом (через запятую)": "Exclude names with a prefix (comma-separated)",
   "Открыть виндовый проводник и выбрать папку": "Open Windows Explorer and pick a folder",
@@ -403,16 +403,16 @@ export const EN: Record<string, string> = {
   "Проверить, что попадёт в базу: файлы, размер, расширения":
     "Check what will land in the base: files, size, extensions",
 
-  // --- Браузер папок ---
+  // --- Folder browser ---
   "Выбери папку для индексации": "Pick a folder to index",
   "[Д]": "[D]",
   "Папок нет": "No folders",
 
-  // --- Горячие клавиши ---
+  // --- Keyboard shortcuts ---
   "Вернуть комбинации по умолчанию": "Restore the default shortcuts",
   "Назначить комбинацию": "Assign a shortcut",
 
-  // --- Импорт ---
+  // --- Import ---
   "Новая коллекция": "New collection",
   "Загружаю коллекции…": "Loading collections…",
   "Добавить/обновить": "Add/update",
@@ -461,7 +461,7 @@ export const EN: Record<string, string> = {
   "Скрыть окно": "Hide the window",
   "Скрыть окно прогресса": "Hide the progress window",
 
-  // --- Примеры путей в подсказках ---
+  // --- Example paths in hints ---
   "<папка проекта>\\.opencode\\wiki": "<project folder>\\.opencode\\wiki",
   "<папка проекта>\\.opencode\\rag_db": "<project folder>\\.opencode\\rag_db",
   "C:\\Users\\<имя>\\Documents\\<проект>\\.opencode\\wiki":
@@ -469,7 +469,7 @@ export const EN: Record<string, string> = {
   "D:\\проекты\\<проект>\\.opencode\\rag_db": "D:\\projects\\<project>\\.opencode\\rag_db",
   "C:\\Users\\<имя>\\.config\\opencode": "C:\\Users\\<name>\\.config\\opencode",
 
-  // --- Вкладки: длинные пояснения и оставшиеся подписи ---
+  // --- Tabs: long explanations and remaining labels ---
   "Один режим за раз: включаешь один — второй выключается сам.":
     "One mode at a time: enabling one turns the other off.",
   "По изменениям файлов": "On file changes",
@@ -600,7 +600,7 @@ export const EN: Record<string, string> = {
   "Отменено. Часть точек могла успеть записаться, манифест не обновлён.":
     "Cancelled. Some points may have been written; the manifest was not updated.",
 
-  // --- Динамические строки: автоиндексация ---
+  // --- Dynamic strings: auto-indexing ---
   "дн.": "d",
   "ч.": "h",
   "мин.": "min",
@@ -612,7 +612,7 @@ export const EN: Record<string, string> = {
   "Пауза после изменения: {sec} с": "Pause after a change: {sec} s",
   "последний автозапуск: {time}": "last auto run: {time}",
 
-  // --- Динамические строки: эмбеддер ---
+  // --- Dynamic strings: embedder ---
   "Локальный сервер": "Local server",
   "Облачный API": "Cloud API",
   "Тестовый": "Test",
@@ -626,7 +626,7 @@ export const EN: Record<string, string> = {
   "Тестовому провайдеру подключение не нужно.": "The test provider needs no connection.",
   "Такое подключение уже сохранено.": "This connection is already saved.",
 
-  // --- Динамические строки: обзор ---
+  // --- Dynamic strings: overview ---
   "точек в коллекции": "points in the collection",
   "а текущий эмбеддер даёт dim": "but the current embedder gives dim",
   "Поиск будет врать. Пересоздай коллекцию в «Настройках» и запусти полную индексацию.":
@@ -640,7 +640,7 @@ export const EN: Record<string, string> = {
   "кусков": "chunks",
   "ошибок": "errors",
 
-  // --- Динамические строки: поиск ---
+  // --- Dynamic strings: search ---
   "Найти": "Find",
   "точек": "points",
   "источники:": "sources:",
@@ -663,7 +663,7 @@ export const EN: Record<string, string> = {
   "кусок": "chunk",
   "проиндексировано:": "indexed:",
 
-  // --- Динамические строки: настройки ---
+  // --- Dynamic strings: settings ---
   "Укажи папку для копии настроек": "Pick a folder for the settings copy",
   "Копия сохранена:": "Copy saved:",
   "Файлы называются raghive-settings-ГГГГММДД-ЧЧММСС.json.":
@@ -677,7 +677,7 @@ export const EN: Record<string, string> = {
   "Пересоздать коллекцию «{name}»: старые векторы удаляются, создаётся новая пустая коллекция под текущий эмбеддер, манифест сбрасывается — все файлы будут переиндексированы. Нужна при смене модели эмбеддингов (dim не совпадает) или если база совсем «заросла».":
     "Recreate the collection “{name}”: the old vectors are deleted, a new empty collection is created for the current embedder, the manifest is reset and all files will be reindexed. Needed when the embedding model changes (dim differs) or the base has grown messy.",
 
-  // --- Динамические строки: начало ---
+  // --- Dynamic strings: start ---
   "Всё готово": "All ready",
   "Есть незакрытые шаги": "Some steps are still open",
   "Установить Ollama": "Install Ollama",
@@ -697,7 +697,7 @@ export const EN: Record<string, string> = {
   "средняя, качество выше": "medium, better quality",
   "лучшее качество, но тяжёлая": "best quality, but heavy",
 
-  // --- Динамические строки: источники ---
+  // --- Dynamic strings: sources ---
   "Б": "B",
   "КБ": "KB",
   "МБ": "MB",
@@ -708,7 +708,7 @@ export const EN: Record<string, string> = {
   "Этот путь уже добавлен": "This path is already added",
   "+ Добавить файл": "+ Add file",
 
-  // --- Динамические строки: прочее ---
+  // --- Dynamic strings: misc ---
   "Корень": "Root",
   "Ошибка навигации": "Navigation error",
   "нажми клавиши…": "press the keys…",

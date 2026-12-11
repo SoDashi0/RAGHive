@@ -1,9 +1,9 @@
 // =============================================================================
-// lib/hotkeys.ts — горячие клавиши (настраиваются в «Обзоре»).
+// lib/hotkeys.ts - keyboard shortcuts (configured in Overview).
 //
-// Комбинация хранится строкой вида "Alt+Digit1" / "Ctrl+KeyK" (e.code, чтобы
-// не зависеть от раскладки). Настройки живут в localStorage браузера: это
-// удобство интерфейса, а не параметр сервера.
+// A combination is stored as a string like "Alt+Digit1" / "Ctrl+KeyK" (e.code,
+// so it does not depend on the keyboard layout). Settings live in the browser's
+// localStorage: they are a UI preference, not a server setting.
 // =============================================================================
 
 export interface HotkeyAction {
@@ -12,7 +12,7 @@ export interface HotkeyAction {
   defaultCombo: string;
 }
 
-/** Что можно назначить. tab:<id> переключает вкладку. */
+/** What can be assigned. tab:<id> switches the tab. */
 export const HOTKEY_ACTIONS: HotkeyAction[] = [
   { id: "tab:setup", label: "Вкладка «Начало»", defaultCombo: "Alt+Digit1" },
   { id: "tab:overview", label: "Вкладка «Обзор»", defaultCombo: "Alt+Digit2" },
@@ -26,12 +26,12 @@ export const HOTKEY_ACTIONS: HotkeyAction[] = [
 
 const STORAGE_KEY = "raghive:hotkeys";
 
-/** Комбинации по умолчанию. */
+/** Default combinations. */
 export function defaultHotkeys(): Record<string, string> {
   return Object.fromEntries(HOTKEY_ACTIONS.map((a) => [a.id, a.defaultCombo]));
 }
 
-/** Прочитать назначенные комбинации (с дефолтами для новых действий). */
+/** Read the assigned combinations (defaults fill in new actions). */
 export function loadHotkeys(): Record<string, string> {
   const defaults = defaultHotkeys();
   try {
@@ -43,21 +43,21 @@ export function loadHotkeys(): Record<string, string> {
       }
     }
   } catch {
-    // localStorage недоступен или мусор — работаем с дефолтами.
+    // localStorage unavailable or junk - fall back to the defaults.
   }
   return defaults;
 }
 
-/** Сохранить комбинации. */
+/** Save the combinations. */
 export function saveHotkeys(map: Record<string, string>): void {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
   } catch {
-    // не критично
+    // not critical
   }
 }
 
-/** Событие клавиатуры -> строка комбинации (например "Ctrl+Shift+KeyK"). */
+/** Keyboard event -> combination string (e.g. "Ctrl+Shift+KeyK"). */
 export function comboFromEvent(e: KeyboardEvent): string {
   const parts: string[] = [];
   if (e.ctrlKey) parts.push("Ctrl");
@@ -68,7 +68,7 @@ export function comboFromEvent(e: KeyboardEvent): string {
   return parts.join("+");
 }
 
-/** Красивая подпись комбинации: "Alt+Digit1" -> "Alt + 1". */
+/** Pretty combination label: "Alt+Digit1" -> "Alt + 1". */
 export function comboLabel(combo: string): string {
   if (!combo) return "—";
   return combo
