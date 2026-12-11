@@ -1,13 +1,13 @@
 // =============================================================================
-// app/api/embeddings/models/route.ts — список моделей у сервера эмбеддингов.
+// app/api/embeddings/models/route.ts - the model list of an embedding server.
 //
 // POST { provider?, baseUrl?, apiKey? } -> { models: string[], via, error? }
 //
-// Локальный сервер: сначала Ollama /api/tags, если не она — /v1/models
+// Local server: Ollama /api/tags first, otherwise /v1/models
 // (vLLM, LM Studio, llama.cpp).
-// Облачный API: /v1/models с Bearer-ключом (если ключ не передан — берём сохранённый).
+// Cloud API: /v1/models with a Bearer key (the saved key is used if none is sent).
 //
-// Нужно вкладке «Эмбеддер», чтобы не вводить имя модели руками.
+// Used by the Embedder tab so model names need not be typed by hand.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -16,7 +16,7 @@ import { loadConfig } from "@/lib/config";
 
 export const dynamic = "force-dynamic";
 
-/** Нормализовать базу в «.../v1». */
+/** Normalize the base to ".../v1". */
 function apiBase(base: string): string {
   return base.endsWith("/v1") ? base : `${base}/v1`;
 }
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
       : body.baseUrl ?? config.embedding.openai.baseUrl
   ).replace(/\/+$/, "");
 
-  // --- Локальный сервер ---
+  // --- Local server ---
   if (provider === "ollama") {
     try {
       const res = await fetch(`${base}/api/tags`, { signal: AbortSignal.timeout(8000) });
@@ -52,7 +52,7 @@ export async function POST(req: Request) {
         return NextResponse.json({ models, via: "ollama" });
       }
     } catch {
-      // Не Ollama — ниже попробуем OpenAI-совместимый список.
+      // Not Ollama - try the OpenAI-compatible list below.
     }
     try {
       const res = await fetch(`${apiBase(base)}/models`, { signal: AbortSignal.timeout(8000) });
@@ -75,7 +75,7 @@ export async function POST(req: Request) {
     }
   }
 
-  // --- Облачный API ---
+  // --- Cloud API ---
   const key = body.apiKey || config.embedding.openai.apiKey;
   if (!key) {
     return NextResponse.json({ models: [], via: "openai", error: t("Не задан API-ключ") });

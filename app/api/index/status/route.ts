@@ -1,6 +1,6 @@
 // =============================================================================
-// app/api/index/status/route.ts — опрос прогресса индексации (GET).
-// UI дергает этот роут раз в полторы секунды, пока задача running.
+// app/api/index/status/route.ts - progress polling for indexing (GET).
+// The UI calls this route every 1.5 seconds while a job is running.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -17,7 +17,7 @@ export async function GET() {
     filesDone: job.filesDone,
     filesTotal: job.filesTotal,
     chunksIndexed: job.chunksIndexed,
-    log: job.log.slice(-120), // последние строки лога для «терминала» в UI
+    log: job.log.slice(-120), // the last log lines for the UI terminal
     report: job.report ?? null,
     error: job.error ?? null,
     startedAt: job.startedAt ?? null,

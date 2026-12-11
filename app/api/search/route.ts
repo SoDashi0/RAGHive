@@ -1,15 +1,15 @@
 // =============================================================================
-// app/api/search/route.ts — семантический (и гибридный) поиск по базе.
-// GET ?q=...&limit=&source=&collection=
+// app/api/search/route.ts - semantic (and hybrid) search over the base.
+// GET ?q=...&limit=&source=&collection=&agent=
 //
-// Это тот самый инструмент, которым пользуется и песочница в UI,
-// и MCP-сервер для opencode — одна и та же логика, одинаковые результаты.
+// The same endpoint is used by the UI sandbox and by the MCP server for
+// opencode - one logic, identical results.
 //
-// Режимы из настроек (вкладка «Поиск»):
-//   off — только смысл (векторы);
-//   a   — плюс лексическое переранжирование найденных кусков (BM25, быстро);
-//   b   — плюс полнотекстовый поиск по всей коллекции в Qdrant (качественнее).
-// Порог и умная отсечка применяются к итоговому весу.
+// Modes from the settings (Search tab):
+//   off - meaning only (vectors);
+//   a   - plus lexical re-ranking of the found chunks (BM25, fast);
+//   b   - plus full-text search over the whole Qdrant collection (better).
+// The threshold and smart cutoff apply to the final weight.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -22,10 +22,10 @@ import { bm25Scores, fuseScores, normalizeScores, rawTokens } from "@/lib/hybrid
 
 export const dynamic = "force-dynamic";
 
-/** Коллекции, у которых мы уже проверили/создали текстовый индекс (кэш на процесс). */
+/** Collections whose text index was already checked/created (per-process cache). */
 const textIndexReady = new Set<string>();
 
-/** Один раз на коллекцию создаём полнотекстовый индекс по payload.text. */
+/** Create the full-text index on payload.text once per collection. */
 async function ensureTextIndex(qdrant: QdrantClient, collection: string): Promise<void> {
   if (textIndexReady.has(collection)) return;
   if (!(await qdrant.hasPayloadIndex(collection, "text"))) {
@@ -49,19 +49,19 @@ export async function GET(req: Request) {
     const embedder = getEmbedder(config);
     const hybrid = config.retrieval.hybrid;
 
-    // Вектор запроса считаем ТЕМ ЖЕ эмбеддером, что индексировал базу.
+    // The query vector is computed by the SAME embedder that indexed the base.
     const [vector] = await embedder.embed([query]);
 
-    // Лимит: параметр запроса может только УМЕНЬШИТЬ выдачу.
-    // Потолок - значение из настроек приложения, чтобы внешний агент
-    // (opencode/MCP) не мог запросить больше, чем пользователь настроил.
+    // Limit: a request parameter can only REDUCE the result.
+    // The ceiling is the app setting, so an external agent (opencode/MCP)
+    // cannot request more than the user configured.
     const limitParam = searchParams.get("limit");
     const requested = limitParam !== null ? Number(limitParam) : config.retrieval.limit;
     const limit = Math.round(clamp(Math.min(requested, config.retrieval.limit), 1, 100));
 
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
-    // Коллекция: по умолчанию настроенная в консоли, но можно выбрать другую.
+    // Collection: the configured one by default, but another can be picked.
     let collection = config.qdrant.collection;
     if (collectionParam) {
       const available = await qdrant.listCollections();
@@ -74,8 +74,8 @@ export async function GET(req: Request) {
       collection = collectionParam;
     }
 
-    // Доступ ИИ (opencode) к коллекциям: действует ТОЛЬКО на запросы от MCP-моста
-    // (agent=1). Веб-поиск в самой консоли не ограничивается.
+    // AI (opencode) access to collections: applies ONLY to requests from the MCP
+    // bridge (agent=1). Web search in the console itself is not restricted.
     const forAgent = searchParams.get("agent") === "1";
     if (forAgent && config.collectionAccess.disabled.includes(collection)) {
       return NextResponse.json(
@@ -84,9 +84,9 @@ export async function GET(req: Request) {
       );
     }
 
-    // Подстрочный фильтр источника: «TAVERN» находит E:\TAVERN_LORE_FILE.
-    // Qdrant фильтрует по точному значению, поэтому сначала находим подходящие
-    // пути в конфиге, а само значение оставляем на случай удалённого источника.
+    // Substring source filter: "notes" also finds D:\notes\project.
+    // Qdrant filters by exact value, so matching paths from the config are
+    // collected first, and the raw value is kept for an already removed source.
     const sourcePaths = source
       ? [
           ...new Set([
@@ -98,26 +98,26 @@ export async function GET(req: Request) {
         ]
       : undefined;
 
-    // В гибридном режиме берём больше кандидатов: переранжированию нужно из чего выбирать.
+    // In hybrid mode take more candidates: re-ranking needs something to choose from.
     const candidateLimit =
       hybrid.mode === "off" ? limit : Math.min(100, Math.max(40, limit * 5));
 
-    // Берём top-N БЕЗ порога: так видно лучший вес и сколько отсеяно.
+    // Take the top N WITHOUT a threshold: that shows the best weight and how many were dropped.
     const dense = await qdrant.searchPoints(collection, vector, candidateLimit, sourcePaths);
     const maxScore = dense.length ? Math.max(...dense.map((hit) => hit.score)) : 0;
 
-    // Кандидаты: id -> payload + смысловой вес (словесный вес появится в гибриде).
+    // Candidates: id -> payload + semantic weight (the word weight appears in hybrid).
     const candidates = new Map<string, { payload: Record<string, unknown>; denseScore: number }>();
     for (const hit of dense) candidates.set(hit.id, { payload: hit.payload, denseScore: hit.score });
 
     let keywordNote: string | undefined;
 
-    // Режим B: добавляем точки, найденные по точным словам через полнотекстовый индекс.
+    // Mode B: add points found by exact words through the full-text index.
     if (hybrid.mode === "b") {
       try {
         await ensureTextIndex(qdrant, collection);
-        // По одному токену за запрос: не зависим от трактовки MatchText.
-        // Здесь БЕЗ стемминга: текстовый индекс Qdrant хранит слова как есть.
+        // One token per request: independent of how MatchText treats a string.
+        // NO stemming here: the Qdrant text index stores words as they are.
         const tokens = [...new Set(rawTokens(query))].slice(0, 4);
         for (const token of tokens) {
           const points = await qdrant.scrollByText(collection, token, 15, sourcePaths);
@@ -129,12 +129,12 @@ export async function GET(req: Request) {
           }
         }
       } catch (err) {
-        // Текстовый префетч не должен валить весь поиск: работаем как режим A.
+        // The text pre-fetch must not fail the whole search: fall back to mode A.
         keywordNote = `полнотекстовый поиск недоступен: ${(err as Error).message}`;
       }
     }
 
-    // Сборка итоговых весов.
+    // Assembling the final weights.
     const list = [...candidates.entries()];
     let maxLexical = 0;
     let scored: {
@@ -175,7 +175,7 @@ export async function GET(req: Request) {
       scored.sort((a, b) => b.score - a.score);
     }
 
-    // Сначала окно top-limit, потом отсечка — как и в обычном режиме.
+    // First the top-limit window, then the cutoff - as in the normal mode.
     const windowed = scored.slice(0, limit);
     const { cutoff, kept, dropped } = filterByCutoff(windowed, config.retrieval);
 

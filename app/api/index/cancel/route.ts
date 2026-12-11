@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/index/cancel/route.ts — мягкая остановка индексации (POST).
-// Флаг проверяется между файлами: текущий файл дозагрузится, дальше — стоп.
-// Прогресс при этом не теряется (манифест сохранён по последнему файлу).
+// app/api/index/cancel/route.ts - soft stop of indexing (POST).
+// The flag is checked between files: the current file finishes, then it stops.
+// Progress is not lost (the manifest is saved after the last file).
 // =============================================================================
 
 import { NextResponse } from "next/server";

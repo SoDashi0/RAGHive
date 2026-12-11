@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/embeddings/test/route.ts — проверка эмбеддера из UI.
+// app/api/embeddings/test/route.ts - testing the embedder from the UI.
 //
-// Принимает ПОЛУЧЕВЫЕ настройки (то, что ты сейчас ввела в форме) и делает
-// пробный запрос на один короткий текст. Конфиг не сохраняет — так можно
-// проверять настройки ДО сохранения, не боясь испортить рабочий конфиг.
-// Возвращает размерность векторов и задержку — сразу видно, жив ли сервис.
+// Accepts PARTIAL settings (what was just typed in the form) and sends one
+// short probe text. Nothing is saved - so settings can be checked BEFORE
+// saving without risking the working config.
+// Returns the vector dimension and latency - instantly showing if it is alive.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -29,7 +29,7 @@ export async function POST(req: Request) {
     setLang(saved.language);
     const provider = body.provider ?? saved.embedding.provider;
 
-    // Собираем «виртуальный» конфиг: то, что ввели в форме, поверх сохранённого.
+    // Build a "virtual" config: what was typed in the form on top of the saved one.
     const testConfig = {
       ...saved,
       embedding: {
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
             ? {
                 baseUrl: body.baseUrl ?? saved.embedding.openai.baseUrl,
                 model: body.model ?? saved.embedding.openai.model,
-                // Пустой ключ в форме = «используй сохранённый».
+                // An empty key in the form means "use the saved one".
                 apiKey: body.apiKey || saved.embedding.openai.apiKey,
               }
             : {}),

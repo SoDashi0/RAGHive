@@ -1,9 +1,9 @@
 // =============================================================================
-// app/api/collection/route.ts — управление коллекцией Qdrant.
-// GET  -> статистика + мета «отпечатка» модели
-// POST { action: "recreate" } -> удалить коллекцию и создать заново под
-//      текущий эмбеддер; манифест сбрасывается — все файлы переиндексируются.
-//      Это «красная кнопка» из README: она нужна только при смене модели.
+// app/api/collection/route.ts - managing the Qdrant collection.
+// GET  -> statistics + model "fingerprint" metadata
+// POST { action: "recreate" } -> delete the collection and create it anew for
+//      the current embedder; the manifest is reset - all files are reindexed.
+//      This is the README "red button": needed only when the model changes.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -38,7 +38,7 @@ export async function POST(req: Request) {
   try {
     const config = await loadConfig();
     const embedder = getEmbedder(config);
-    const dim = await resolveDim(embedder); // заодно проверяем, что эмбеддер жив
+    const dim = await resolveDim(embedder); // also checks that the embedder is alive
     const qdrant = new QdrantClient(config.qdrant.url, config.qdrant.apiKey);
 
     await qdrant.deleteCollection(config.qdrant.collection);
