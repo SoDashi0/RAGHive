@@ -216,7 +216,7 @@ export default function Home() {
       if (typeof saved.logWidth === "number") setLogWidth(saved.logWidth);
       if (typeof saved.rightGap === "number") setRightGap(saved.rightGap);
     } catch {
-      // не критично
+      // not critical
     }
   }, []);
 
@@ -225,7 +225,7 @@ export default function Home() {
     try {
       localStorage.setItem("raghive:layout", JSON.stringify({ leftGap, logWidth, rightGap }));
     } catch {
-      // не критично
+      // not critical
     }
   }
 

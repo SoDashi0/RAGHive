@@ -23,7 +23,7 @@ import { t } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
-/** Коллекция + всё, что нужно карточке в «Обзоре». */
+/** A collection plus everything the Overview card needs. */
 interface CollectionInfo {
   name: string;
   pointsCount: number;
