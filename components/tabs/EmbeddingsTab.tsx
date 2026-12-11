@@ -1,20 +1,20 @@
 // =============================================================================
-// components/tabs/EmbeddingsTab.tsx — «Эмбеддер»: чем считать векторы.
+// components/tabs/EmbeddingsTab.tsx - the Embedder tab: how vectors are computed.
 //
-// Три варианта в выпадающем списке:
-//   * Локальный сервер — Ollama (нативный /api/embed) ИЛИ любой
-//     OpenAI-совместимый сервер: vLLM, LM Studio, llama.cpp (/v1/embeddings).
-//     Консоль сама понимает оба протокола;
-//   * Облачный API — любой OpenAI-совместимый сервис: OpenAI, Voyage, Jina…
-//     (Base URL + модель + ключ, ключ хранится в data/config.json и скрыт);
-//   * Тестовый — проверка пайплайна без сети (векторы без смысла!).
+// Three options in the dropdown:
+//   * Local server - Ollama (native /api/embed) OR any OpenAI-compatible
+//     server: vLLM, LM Studio, llama.cpp (/v1/embeddings).
+//     The console understands both protocols;
+//   * Cloud API - any OpenAI-compatible service: OpenAI, Voyage, Jina...
+//     (Base URL + model + key; the key is stored in data/config.json and hidden);
+//   * Test - pipeline check without network (meaningless vectors!).
 //
-// «Сохранённые подключения»: можно держать набор «url + модель» под разными
-// именами (даже если url один и тот же) и переключаться одним кликом.
-// Ключ API в подключениях не хранится — он общий у облачного провайдера.
+// "Saved connections": keep a "url + model" preset under different names
+// (even with the same url) and switch with one click.
+// The API key is not stored in connections - it is shared for the cloud provider.
 //
-// Список моделей подгружается с самого сервера (кнопка «Модели»):
-// Ollama /api/tags, иначе /v1/models; для облака /v1/models с ключом.
+// The model list is loaded from the server itself (the "Models" button):
+// Ollama /api/tags, otherwise /v1/models; for the cloud /v1/models with the key.
 // =============================================================================
 
 "use client";
@@ -36,7 +36,7 @@ interface TestResult {
 type ProviderId = ConfigResponse["embedding"]["provider"];
 type SavedConnection = ConfigResponse["embedding"]["savedConnections"][number];
 
-/** Короткая подпись типа сервера (не тянем серверный lib/config в клиент). */
+/** Short server-type label (the server-side lib/config is not pulled into the client). */
 function providerLabel(id: ProviderId): string {
   switch (id) {
     case "ollama":
@@ -55,7 +55,7 @@ export function EmbeddingsTab({
 }: {
   config: ConfigResponse | null;
   reload: () => void;
-  /** Переход на другую вкладку (например, в «Индексацию»). */
+  /** Jump to another tab (e.g. Indexing). */
   onGo: (tab: string) => void;
 }) {
   const [saving, setSaving] = useState(false);
@@ -63,15 +63,15 @@ export function EmbeddingsTab({
   const [test, setTest] = useState<TestResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [apiKeyInput, setApiKeyInput] = useState("");
-  // Список моделей, подгруженный с сервера (для выпадающего списка).
+  // Models loaded from the server (for the dropdown).
   const [models, setModels] = useState<string[] | null>(null);
   const [modelsError, setModelsError] = useState<string | null>(null);
   const [loadingModels, setLoadingModels] = useState(false);
-  // Подпись нового сохраняемого подключения.
+  // Label of the connection being saved.
   const [connectionName, setConnectionName] = useState("");
 
-  // Снимок настроек блоков на момент открытия: если пользователь вернул
-  // всё как было, кнопка пропадает (переиндексировать нечего).
+  // Snapshot of the block settings taken on open: if the user reverts
+  // everything, the button disappears (nothing to reindex).
   const baseline = useRef<Record<string, string> | null>(null);
   useEffect(() => {
     if (!config || baseline.current) return;
@@ -81,13 +81,13 @@ export function EmbeddingsTab({
       api: JSON.stringify([config.embedding.openai.baseUrl, config.embedding.openai.model]),
     };
   }, [config]);
-  /** Отличаются ли настройки блока от исходных? */
+  /** Do the block settings differ from the original ones? */
   function changed(block: string, value: unknown): boolean {
     if (!baseline.current) return false;
     return JSON.stringify(value) !== baseline.current[block];
   }
 
-  // Сужаем тип один раз: ниже по коду cfg гарантированно не null.
+  // Narrow the type once: below, cfg is guaranteed not to be null.
   if (!config) return <div className="empty">{t("Загрузка…")}</div>;
   const cfg: ConfigResponse = config;
 
@@ -105,7 +105,7 @@ export function EmbeddingsTab({
         ? cfg.embedding.openai.baseUrl
         : "";
 
-  /** Сохранить кусок конфига и перечитать. */
+  /** Save a config fragment and reload. */
   async function save(patch: Record<string, unknown>) {
     setError(null);
     try {
@@ -118,14 +118,14 @@ export function EmbeddingsTab({
   }
 
 
-  /** Переключение провайдера в выпадающем списке. */
+  /** Switch the provider in the dropdown. */
   async function switchProvider(id: ProviderId) {
     setModels(null);
     setModelsError(null);
     await save({ embedding: { provider: id } });
   }
 
-  /** Подтянуть список моделей с текущего сервера. */
+  /** Fetch the model list from the current server. */
   async function loadModels() {
     setLoadingModels(true);
     setModels(null);
@@ -148,13 +148,13 @@ export function EmbeddingsTab({
     }
   }
 
-  /** Сохранить текущее подключение в список. */
+  /** Save the current connection to the list. */
   async function saveConnection() {
     if (provider === "mock") {
       setError(t("Тестовому провайдеру подключение не нужно."));
       return;
     }
-    // Дубликаты не плодим: тот же тип + url + модель.
+    // No duplicates: same type + url + model.
     const exists = cfg.embedding.savedConnections.some(
       (c) => c.provider === provider && c.baseUrl === currentBaseUrl && c.model === currentModel,
     );
@@ -180,7 +180,7 @@ export function EmbeddingsTab({
     setConnectionName("");
   }
 
-  /** Применить сохранённое подключение (URL + модель + тип). */
+  /** Apply a saved connection (URL + model + type). */
   async function applyConnection(conn: SavedConnection) {
     const patch =
       conn.provider === "ollama"
@@ -189,7 +189,7 @@ export function EmbeddingsTab({
     await save(patch);
   }
 
-  /** Удалить подключение из списка. */
+  /** Remove a connection from the list. */
   async function removeConnection(conn: SavedConnection) {
     await save({
       embedding: {
@@ -199,8 +199,8 @@ export function EmbeddingsTab({
   }
 
   /**
-   * Сохранение настроек текущего провайдера.
-   * Ключ отправляем ТОЛЬКО если он введён в поле — иначе сервер «не трогает» старый.
+   * Save the current provider settings.
+   * The key is sent ONLY when typed into the field - otherwise the server keeps the old one.
    */
   async function saveSettings() {
     setSaving(true);
@@ -228,7 +228,7 @@ export function EmbeddingsTab({
     }
   }
 
-  /** Пробный запрос: один короткий текст -> dim и задержка. */
+  /** Probe: one short text -> dim and latency. */
   async function runTest() {
     setTesting(true);
     setTest(null);
@@ -259,16 +259,16 @@ export function EmbeddingsTab({
     }
   }
 
-  /** Сохранить модель текущего провайдера. */
+  /** Save the current provider's model. */
   async function saveModel(model: string) {
     if (provider === "ollama") await save({ embedding: { ollama: { model } } });
     else await save({ embedding: { openai: { model } } });
   }
 
   /**
-   * Поле модели: пока список не загружен — обычный ввод вручную;
-   * после «Модели» — настоящий выпадающий список (как «часы/дни»),
-   * выбор сохраняется сразу. «✎» возвращает ручной ввод.
+   * Model field: a plain input until the list is loaded; after "Models" it
+   * becomes a real dropdown, and a choice is saved immediately. "✎" returns
+   * to manual input.
    */
   function modelControl(current: string) {
     if (models && models.length > 0) {
@@ -312,7 +312,7 @@ export function EmbeddingsTab({
     );
   }
 
-  /** Кнопка «Модели» + подпись результата (общая для локального и API). */
+  /** The "Models" button plus the result label (shared by local and API). */
   const modelsRow = (
     <div className="row" style={{ marginTop: 6 }}>
       <button
@@ -338,7 +338,7 @@ export function EmbeddingsTab({
 
   return (
     <div>
-      {/* --- Провайдер: выпадающий список --- */}
+      {/* --- Provider: dropdown --- */}
       <div className="card">
         <div className="row between" style={{ marginBottom: 8 }}>
           <h3 className="card-title" style={{ marginBottom: 0 }}>
@@ -363,7 +363,7 @@ export function EmbeddingsTab({
         </p>
       </div>
 
-      {/* --- Локальный сервер --- */}
+      {/* --- Local server --- */}
       {provider === "ollama" && (
         <div className="card">
           <div className="row between" style={{ marginBottom: 8 }}>
@@ -394,7 +394,7 @@ export function EmbeddingsTab({
         </div>
       )}
 
-      {/* --- Облачный API --- */}
+      {/* --- Cloud API --- */}
       {provider === "openai" && (
         <div className="card">
           <div className="row between" style={{ marginBottom: 8 }}>
@@ -444,7 +444,7 @@ export function EmbeddingsTab({
         </div>
       )}
 
-      {/* --- Тестовый провайдер --- */}
+      {/* --- Test provider --- */}
       {provider === "mock" && (
         <div className="card">
           <h3 className="card-title">{t("Тестовый провайдер")}</h3>
@@ -458,7 +458,7 @@ export function EmbeddingsTab({
         </div>
       )}
 
-      {/* --- Сохранённые подключения --- */}
+      {/* --- Saved connections --- */}
       <div className="card">
         <h3 className="card-title">
           {t("Сохранённые подключения ({n})", { n: cfg.embedding.savedConnections.length })}
@@ -515,7 +515,7 @@ export function EmbeddingsTab({
         )}
       </div>
 
-      {/* --- Проверка и сохранение --- */}
+      {/* --- Test and save --- */}
       <div className="card">
         <div className="row between">
           <div>

@@ -1,14 +1,13 @@
 // =============================================================================
-// components/tabs/AutoIndexTab.tsx — «Авто»: автоиндексация.
+// components/tabs/AutoIndexTab.tsx - auto-indexing (part of the Sources tab).
 //
-// Два ВЗАИМОИСКЛЮЧАЮЩИХ режима (включение одного гасит второй):
-//   * «по изменениям» — серверный вотчер следит за папками-источниками;
-//   * «по расписанию»  — индексация каждые N минут/часов/дней.
+// Two MUTUALLY EXCLUSIVE modes (enabling one turns the other off):
+//   * "on changes" - the server watcher follows the source folders;
+//   * "on schedule" - index every N minutes/hours/days.
 //
-// Вкладка показывает живой статус (опрос /api/auto-index раз в 3 сек),
-// переключает режимы и настраивает паузу/интервал.
-// Вотчер и таймер живут на сервере, пока запущено приложение, даже если
-// эта вкладка закрыта в браузере.
+// The tab shows live status (polls /api/auto-index every 3 s), switches modes
+// and configures the pause/interval. The watcher and timer live on the server
+// while the app runs, even if this tab is closed in the browser.
 // =============================================================================
 
 "use client";
@@ -18,7 +17,7 @@ import { dateLocale, t } from "@/lib/i18n";
 import { useCallback, useEffect, useState } from "react";
 import { ConfigResponse, fetchJson } from "../lib-client";
 
-/** Ответ GET /api/auto-index (см. lib/watcher.ts). */
+/** GET /api/auto-index response (see lib/watcher.ts). */
 interface AutoIndexStatus {
   mode: "off" | "changes" | "schedule";
   running: boolean;
@@ -31,7 +30,7 @@ interface AutoIndexStatus {
   error?: string;
 }
 
-/** 5400000 -> «1 ч. 30 мин.» */
+/** 5400000 -> "1 h 30 min". */
 function formatInterval(ms: number): string {
   if (ms <= 0) return "—";
   const days = Math.floor(ms / 86_400_000);
@@ -63,14 +62,14 @@ export function AutoIndexTab({
     }
   }, []);
 
-  // Живой статус: пока вкладка открыта, обновляем раз в 3 секунды.
+  // Live status: refresh every 3 seconds while the tab is open.
   useEffect(() => {
     void refresh();
     const timer = setInterval(() => void refresh(), 3000);
     return () => clearInterval(timer);
   }, [refresh]);
 
-  /** Сохранить правку конфига (режим, пауза, интервал). */
+  /** Save a config change (mode, pause, interval). */
   async function patch(body: Record<string, unknown>) {
     setBusy(true);
     setError(null);
@@ -86,8 +85,8 @@ export function AutoIndexTab({
   }
 
   /**
-   * Переключить режим. Ключевое: всегда шлём ОБА флага, поэтому включение
-   * одного автоматически выключает другой. "off" гасит оба.
+   * Switch the mode. Key point: BOTH flags are always sent, so enabling one
+   * automatically disables the other. "off" turns both off.
    */
   function setMode(next: "changes" | "schedule" | "off") {
     void patch({
@@ -104,7 +103,7 @@ export function AutoIndexTab({
 
   return (
     <div>
-      {/* --- Два взаимоисключающих режима --- */}
+      {/* --- Two mutually exclusive modes --- */}
       <div className="card">
         <h3 className="card-title">{t("Режим автоиндексации")}</h3>
         <p className="hint" style={{ marginTop: 0 }}>
@@ -182,7 +181,7 @@ export function AutoIndexTab({
         )}
       </div>
 
-      {/* --- Живой статус --- */}
+      {/* --- Live status --- */}
       <div className="card">
         <h3 className="card-title">{t("Статус")}</h3>
         {status ? (
@@ -242,7 +241,7 @@ export function AutoIndexTab({
         </p>
       </div>
 
-      {/* --- Пауза нужна только режиму «по изменениям» --- */}
+      {/* --- The pause is only needed in on-changes mode --- */}
       {changesOn && (
         <div className="card">
           <h3 className="card-title">{t("Настройка режима «по изменениям»")}</h3>
