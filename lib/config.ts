@@ -1,15 +1,15 @@
 // =============================================================================
-// lib/config.ts — загрузка и сохранение конфигурации.
+// lib/config.ts - loading and saving the configuration.
 //
-// Почему конфиг — просто JSON-файл, а не БД:
-//   данных мало, менять их нужно из UI, и ты должна уметь открыть
-//   файл руками и поправить значение без перезапуска сервера.
+// Why the config is a plain JSON file and not a database:
+//   there is little data, it is edited from the UI, and the file can be
+//   opened and fixed by hand without restarting the server.
 //
-// ВАЖНО про API-ключ:
-//   GET /api/config всегда возвращает apiKey: "" и флаг apiKeySet,
-//   чтобы ключ не гулял по сети лишний раз. При сохранении:
-//   поле apiKeyUpdate === undefined -> ключ не трогаем,
-//   строка (в том числе пустая) -> ключ перезаписывается.
+// IMPORTANT about the API key:
+//   GET /api/config always returns apiKey: "" plus an apiKeySet flag, so the
+//   key does not travel over the network unnecessarily. On save:
+//   apiKeyUpdate === undefined -> keep the key,
+//   a string (even empty)     -> overwrite the key.
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -22,7 +22,7 @@ import {
 import { CONFIG_PATH, DATA_DIR } from "./paths";
 import { setLang } from "./i18n";
 
-/** Язык по умолчанию: русская система -> ru, любая другая -> en (пока). */
+/** Default language: a Russian system -> ru, anything else -> en (for now). */
 function defaultLanguage(): "ru" | "en" {
   try {
     return Intl.DateTimeFormat().resolvedOptions().locale.toLowerCase().startsWith("ru")
@@ -33,10 +33,10 @@ function defaultLanguage(): "ru" | "en" {
   }
 }
 
-/** Значения по умолчанию. Подобраны под твой текущий сетап (Ollama + qwen3-embedding:4b). */
+/** Default values, tuned for a typical local setup (Ollama + qwen3-embedding:4b). */
 export function defaultConfig(): AppConfig {
   return {
-    // Первый запуск: берём язык системы. После смены в UI он сохраняется в конфиг.
+    // First run: take the system language. After a change in the UI it is saved.
     language: defaultLanguage(),
     qdrant: {
       url: "http://localhost:6333",
@@ -59,45 +59,45 @@ export function defaultConfig(): AppConfig {
     },
     chunking: { size: 350, overlap: 35, unit: "tokens", mode: "window", minWords: 15, limitParagraphs: true },
     sources: [],
-    // Папки кэша OpenCodeRAG (если плагин используется): по умолчанию пусто,
-    // пути задаются во вкладке «Настройки».
+    // OpenCodeRAG cache folders (if the plugin is used): empty by default,
+    // paths are set in the Settings tab.
     opencodeCleanup: {
       enabled: true,
       paths: [],
     },
-    // По умолчанию автоиндексация выключена: она заметна только когда её
-    // осознанно включат на вкладке «Авто».
+    // Auto-indexing is off by default: it only does something when enabled
+    // deliberately in the Sources tab.
     autoIndex: {
       enabled: false,
       debounceMs: 3000,
       schedule: { enabled: false, every: 1, unit: "hours" },
     },
-    // Настройки выдачи: действуют и на вкладку «Поиск», и на MCP в opencode.
+    // Retrieval settings: apply to the Search tab and to MCP in opencode.
     retrieval: {
       limit: 6,
       minScore: 0.3,
       smartCutoff: { enabled: false, relativeRatio: 0.7, absoluteGap: 0.1 },
       hybrid: { mode: "off", weight: 0.6 },
     },
-    // Журнал индексаций: 200 последних прогонов, по возрасту не чистим
-    // (пользователь сам решает, ввести ли самоочистку).
+    // Indexing journal: the last 200 runs, no age-based cleanup
+    // (the user decides whether to enable it).
     history: { maxEntries: 200, maxAgeValue: 0, maxAgeUnit: "days" },
-    // Экспорт чанков: по умолчанию в загрузки, свои пути запоминаются.
+    // Chunk export: Downloads by default, custom paths are remembered.
     exportSettings: { destination: "downloads", customPath: "", lastPath: "" },
-    // Авто-бэкап настроек выключен, пока его не включат.
+    // Settings auto-backup stays off until enabled.
     backup: { enabled: false, every: 1, unit: "days", path: "" },
-    // По умолчанию ИИ видит все коллекции; пользователь сам закрывает лишние.
+    // By default the AI sees all collections; the user closes the unwanted ones.
     collectionAccess: { disabled: [] },
   };
 }
 
-/** Безопасное чтение конфига: если файла нет или он битый — отдаём дефолт. */
+/** Safe config read: a missing or broken file yields the defaults. */
 export async function loadConfig(): Promise<AppConfig> {
   try {
     const raw = await fs.readFile(CONFIG_PATH, "utf-8");
     const parsed = JSON.parse(raw) as Partial<AppConfig>;
-    // Глубокое слияние с дефолтом: чтобы при добавлении новых полей
-    // в будущих версиях старый конфиг продолжал работать без миграций.
+    // Deep merge with the defaults, so an old config keeps working when new
+    // fields are added in future versions, without migrations.
     const def = defaultConfig();
     const config: AppConfig = {
       language:
@@ -115,8 +115,8 @@ export async function loadConfig(): Promise<AppConfig> {
           ? parsed.embedding.savedConnections
           : [],
       },
-      // Миграция: старый конфиг хранил размер в СИМВОЛАХ. Оценка ~3 символа на
-      // токен переводит его в токены один раз (потом стоит unit: "tokens").
+      // Migration: an old config stored the size in CHARACTERS. An estimate of
+      // ~3 characters per token converts it once (afterwards unit is "tokens").
       chunking:
         parsed.chunking && parsed.chunking.unit !== "tokens"
           ? {
@@ -158,18 +158,18 @@ export async function loadConfig(): Promise<AppConfig> {
           : def.collectionAccess.disabled,
       },
     };
-    // Язык интерфейса живёт в конфиге: выставляем его для серверных сообщений.
+    // The interface language lives in the config: set it for server messages.
     setLang(config.language);
     return config;
   } catch {
-    // Конфига ещё нет (первый запуск): язык берём из автоопределения.
+    // No config yet (first run): take the auto-detected language.
     const fallback = defaultConfig();
     setLang(fallback.language);
     return fallback;
   }
 }
 
-/** Атомарная запись конфига (tmp + rename, чтобы не остаться с битым файлом при сбое). */
+/** Atomic config write (tmp + rename, so a crash cannot leave a broken file). */
 export async function saveConfig(config: AppConfig): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmp = CONFIG_PATH + ".tmp";
@@ -178,8 +178,8 @@ export async function saveConfig(config: AppConfig): Promise<void> {
 }
 
 /**
- * Слияние присланной из UI части с существующим конфигом.
- * openai.apiKeyUpdate === undefined -> ключ сохраняем как был.
+ * Merge a patch from the UI into the existing config.
+ * apiKeyUpdate === undefined keeps the key as it was.
  */
 export function mergeConfig(
   current: AppConfig,
@@ -236,11 +236,11 @@ export function mergeConfig(
         : current.collectionAccess.disabled,
     },
   };
-  // Обработка ключа: undefined = «не трогать», строка = «записать».
+  // Key handling: undefined = keep, a string = write.
   if (patch.apiKeyUpdate !== undefined) {
     next.embedding.openai.apiKey = patch.apiKeyUpdate;
   } else {
-    // Если патч пришёл с masked-версией (пустая строка) — восстанавливаем старый ключ.
+    // A masked patch (empty string) restores the previous key.
     if (patch.embedding?.openai && !patch.embedding.openai.apiKey) {
       next.embedding.openai.apiKey = current.embedding.openai.apiKey;
     }
@@ -248,7 +248,7 @@ export function mergeConfig(
   return next;
 }
 
-/** Версия конфига для отдачи в UI: ключ скрыт, но флаг «ключ задан» есть. */
+/** Config as sent to the UI: the key is hidden, but an apiKeySet flag is present. */
 export function maskConfig(config: AppConfig): AppConfig & { apiKeySet: boolean } {
   return {
     ...config,
@@ -260,12 +260,12 @@ export function maskConfig(config: AppConfig): AppConfig & { apiKeySet: boolean 
   };
 }
 
-/** Генерация короткого id источника. */
+/** Generate a short source id. */
 export function newSourceId(): string {
   return "src_" + Math.random().toString(36).slice(2, 10);
 }
 
-/** Валидация одного источника (чтобы мусор из UI не попал в конфиг). */
+/** Validate one source so junk from the UI never reaches the config. */
 export function normalizeSource(raw: Partial<SourceConfig>): SourceConfig | null {
   if (!raw.path || typeof raw.path !== "string") return null;
   const exts = (raw.extensions ?? [])
@@ -279,7 +279,7 @@ export function normalizeSource(raw: Partial<SourceConfig>): SourceConfig | null
   };
 }
 
-/** Тип провайдера -> человекочитаемое название (для логов и UI). */
+/** Provider id -> human-readable label (for logs and the UI). */
 export function providerLabel(id: EmbeddingProviderId): string {
   switch (id) {
     case "ollama":
@@ -291,7 +291,7 @@ export function providerLabel(id: EmbeddingProviderId): string {
   }
 }
 
-/** Проверка настроек OpenAI-провайдера перед работой. */
+/** OpenAI provider settings, ready for use. */
 export function openaiSettings(config: AppConfig): OpenAISettings {
   return config.embedding.openai;
 }
