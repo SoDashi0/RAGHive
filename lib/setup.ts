@@ -104,7 +104,7 @@ export function withMcpServer(
   config: Record<string, unknown>,
   command: string[],
 ): Record<string, unknown> {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- глубокая правка произвольного JSON
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- deep edit of arbitrary JSON
   const next = JSON.parse(JSON.stringify(config ?? {})) as Record<string, any>;
   next.mcp = next.mcp ?? {};
   next.mcp.servers = next.mcp.servers ?? {};
