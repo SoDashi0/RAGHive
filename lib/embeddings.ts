@@ -1,38 +1,38 @@
 // =============================================================================
-// lib/embeddings.ts — провайдеры эмбеддингов.
+// lib/embeddings.ts - embedding providers.
 //
-// Смысл слоя: индексатору всё равно, КТО считает векторы. Он общается
-// с интерфейсом Embedder { dim, embed(texts) }. Сегодня это Ollama / OpenAI API /
-// mock, завтра ты можешь довайбкодить любой другой — добавляется один кейс ниже.
+// The indexer does not care WHO computes the vectors: it talks to the
+// Embedder interface { dim, embed(texts) }. Today that is a local server,
+// an OpenAI-compatible API or a mock; another provider means one more case.
 //
-// Три провайдера:
-//   ollama («локальный сервер») — сначала нативный POST {base}/api/embed
-//            (Ollama), при 404 пробуем OpenAI-совместимый {base}/v1/embeddings
-//            (vLLM, LM Studio, llama.cpp и т.п.) -> {data:[{embedding}]}
-//   openai («облачный API»)    — OpenAI-совместимый POST {base}/embeddings
+// Three providers:
+//   ollama ("local server") - first the native POST {base}/api/embed (Ollama),
+//            on 404 the OpenAI-compatible {base}/v1/embeddings
+//            (vLLM, LM Studio, llama.cpp, ...) -> {data:[{embedding}]}
+//   openai ("cloud API")    - OpenAI-compatible POST {base}/embeddings
 //            (OpenAI, Voyage, Jina, Gemini compat, ...)
-//   mock   — детерминированный вектор из sha256(текста), без сети.
-//            Нужен, чтобы проверить ВЕСЬ пайплайн (чанкование, Qdrant, поиск),
-//            не тратя ключей и не требуя локального сервера. Смысла в векторах нет.
+//   mock   - a deterministic vector from sha256(text), no network.
+//            Useful for testing the WHOLE pipeline (chunking, Qdrant, search)
+//            without spending keys or needing a local server. Its vectors carry no meaning.
 // =============================================================================
 
 import crypto from "crypto";
 import { t } from "./i18n";
 import { AppConfig } from "./types";
 
-/** Единый интерфейс эмбеддера для индексатора и поиска. */
+/** Single embedder interface for the indexer and search. */
 export interface Embedder {
-  /** Идентификатор провайдера (пишем в мета коллекции). */
+  /** Provider id (stored in collection metadata). */
   readonly providerId: string;
-  /** Название модели (пишем в мета коллекции — это и есть «отпечаток»). */
+  /** Model name (stored in collection metadata - this is the "fingerprint"). */
   readonly model: string;
-  /** Размерность векторов. Определяется заранее, чтобы создать коллекцию нужного размера. */
+  /** Vector dimension, resolved up front so a collection of the right size can be created. */
   readonly dim: number;
-  /** Посчитать векторы для пачки текстов. Порядок ответа = порядку входа. */
+  /** Compute vectors for a batch of texts. Response order matches input order. */
   embed(texts: string[]): Promise<number[][]>;
 }
 
-/** Общий helper: POST с таймаутом и понятной ошибкой. */
+/** Shared helper: POST with a timeout and a clear error. */
 async function postJson(url: string, body: unknown, headers: Record<string, string> = {}) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 120_000);
@@ -52,8 +52,8 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
     if (err instanceof Error && err.name === "AbortError") {
       throw new Error(t("Таймаут запроса к {url}", { url }));
     }
-    // undici прячет настоящую причину в err.cause (ECONNREFUSED, ECONNRESET...).
-    // Без этого пользователь видит бесполезное «fetch failed».
+    // undici hides the real cause in err.cause (ECONNREFUSED, ECONNRESET...).
+    // Without it the user only sees a useless "fetch failed".
     const cause = (err as { cause?: { code?: string; message?: string } }).cause;
     if (cause) {
       throw new Error(
@@ -66,7 +66,7 @@ async function postJson(url: string, body: unknown, headers: Record<string, stri
   }
 }
 
-/** L2-нормализация вектора — одинаковая предобработка для всех провайдеров. */
+/** L2 normalization - the same preprocessing for all providers. */
 function normalize(vec: number[]): number[] {
   let sum = 0;
   for (const v of vec) sum += v * v;
@@ -75,9 +75,9 @@ function normalize(vec: number[]): number[] {
 }
 
 /**
- * Провайдер «локальный сервер».
- * Понимает и Ollama (/api/embed), и любой OpenAI-совместимый сервер
- * (vLLM, LM Studio, llama.cpp): при 404 от /api/embed пробует /v1/embeddings.
+ * "Local server" provider.
+ * Understands Ollama (/api/embed) and any OpenAI-compatible server
+ * (vLLM, LM Studio, llama.cpp): on a 404 from /api/embed it tries /v1/embeddings.
  */
 class LocalEmbedder implements Embedder {
   readonly providerId = "ollama";
@@ -91,13 +91,13 @@ class LocalEmbedder implements Embedder {
   }
   private _dim?: number;
 
-  /** Разбор ответа OpenAI-совместимого /embeddings. */
+  /** Parse the response of an OpenAI-compatible /embeddings endpoint. */
   private static parseOpenAI(data: any, texts: string[]): number[][] {
     const items = data?.data;
     if (!Array.isArray(items) || items.length !== texts.length) {
       throw new Error(t("Сервер вернул неожиданный формат: {data}", { data: JSON.stringify(data).slice(0, 200) }));
     }
-    // Некоторые API возвращают куски не по порядку — сортируем по index.
+    // Some APIs return items out of order - sort by index.
     items.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
     return items.map((it: any) => it.embedding as number[]);
   }
@@ -108,7 +108,7 @@ class LocalEmbedder implements Embedder {
     let vectors: number[][];
 
     try {
-      // Нативный путь Ollama.
+      // Native Ollama path.
       const data = await postJson(`${base}/api/embed`, { model, input: texts });
       const emb = data?.embeddings;
       if (!Array.isArray(emb) || emb.length !== texts.length) {
@@ -118,7 +118,7 @@ class LocalEmbedder implements Embedder {
       }
       vectors = emb;
     } catch (err) {
-      // Не Ollama (vLLM / LM Studio / llama.cpp): /api/embed даёт 404.
+      // Not Ollama (vLLM / LM Studio / llama.cpp): /api/embed returns 404.
       if (!/HTTP 404/.test((err as Error).message)) throw err;
       const apiBase = base.endsWith("/v1") ? base : `${base}/v1`;
       const data = await postJson(`${apiBase}/embeddings`, { model, input: texts });
@@ -134,7 +134,7 @@ class LocalEmbedder implements Embedder {
   }
 }
 
-/** Провайдер OpenAI-совместимого API. */
+/** OpenAI-compatible API provider. */
 class OpenAIEmbedder implements Embedder {
   readonly providerId = "openai";
   constructor(private config: AppConfig) {}
@@ -158,7 +158,7 @@ class OpenAIEmbedder implements Embedder {
     if (!Array.isArray(items) || items.length !== texts.length) {
       throw new Error(t("API вернул неожиданный формат: {data}", { data: JSON.stringify(data).slice(0, 200) }));
     }
-    // Некоторые API возвращают куски не по порядку — сортируем по index.
+    // Some APIs return items out of order - sort by index.
     items.sort((a: any, b: any) => (a.index ?? 0) - (b.index ?? 0));
     const vectors = items.map((it: any) => it.embedding as number[]);
     if (!this._dim) this._dim = vectors[0].length;
@@ -170,7 +170,7 @@ class OpenAIEmbedder implements Embedder {
   }
 }
 
-/** Тестовый провайдер: sha256(текст) -> псевдослучайный нормированный вектор. */
+/** Test provider: sha256(text) -> a pseudo-random normalized vector. */
 class MockEmbedder implements Embedder {
   readonly providerId = "mock";
   readonly model = "mock-hash";
@@ -181,8 +181,8 @@ class MockEmbedder implements Embedder {
   async embed(texts: string[]): Promise<number[][]> {
     const dim = this.config.embedding.mock.dim;
     return texts.map((text) => {
-      // Детерминизм важен: один и тот же текст -> один и тот же вектор,
-      // иначе инкрементальная индексация (и стабильные id) потеряют смысл.
+      // Determinism matters: the same text must give the same vector,
+      // otherwise incremental indexing (and stable ids) lose their meaning.
       let seed = crypto.createHash("sha256").update(text, "utf-8").digest();
       const vec: number[] = [];
       while (vec.length < dim) {
@@ -199,7 +199,7 @@ class MockEmbedder implements Embedder {
   }
 }
 
-/** Фабрика: конфиг -> готовый эмбеддер. */
+/** Factory: config -> a ready embedder. */
 export function getEmbedder(config: AppConfig): Embedder {
   switch (config.embedding.provider) {
     case "ollama":
@@ -214,16 +214,16 @@ export function getEmbedder(config: AppConfig): Embedder {
 }
 
 /**
- * Размерность выбранного провайдера.
- * Для ollama/openai делаем реальный пробный запрос на 1 короткий текст —
- * это дешёвый способ узнать dim и заодно проверить, что сервис вообще жив.
+ * Dimension of the selected provider.
+ * For ollama/openai a real probe request with one short text is made: a cheap
+ * way to learn dim and to check that the service is alive at all.
  */
 export async function resolveDim(embedder: Embedder): Promise<number> {
   if (embedder.providerId === "mock") return embedder.dim;
   return (embedder as LocalEmbedder | OpenAIEmbedder).probeDim();
 }
 
-/** Нарезка текстов на батчи с прогрессом — чтобы UI видел движение. */
+/** Split texts into batches with progress so the UI sees movement. */
 export async function embedInBatches(
   embedder: Embedder,
   texts: string[],

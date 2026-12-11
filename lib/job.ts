@@ -1,13 +1,13 @@
 // =============================================================================
-// lib/job.ts — менеджер фоновой задачи индексации.
+// lib/job.ts - the background indexing job manager.
 //
-// Проблема, которую решает: индексация занимает секунды-минуты, а HTTP-запрос
-// нельзя держать открытым вечно. Поэтому POST /api/index только ЗАПУСКАЕТ
-// задачу и сразу отвечает jobId, а UI опрашивает GET /api/index/status.
+// Indexing takes seconds to minutes, and an HTTP request cannot stay open
+// forever. So POST /api/index only STARTS the job and returns immediately,
+// while the UI polls GET /api/index/status.
 //
-// Почему данные живут на globalThis: Next.js в dev-режиме пересоздаёт модули
-// при hot-reload, и обычная переменная уровня модуля обнулилась бы.
-// globalThis — общий для всех пересозданий, задача переживает правки кода.
+// State lives on globalThis because Next.js re-creates modules on hot reload
+// in dev, and a normal module-level variable would be reset. globalThis is
+// shared across reloads, so the job survives code edits.
 // =============================================================================
 
 import { AppConfig, HistoryEntry, IndexReport } from "./types";
@@ -23,7 +23,7 @@ export interface IndexJob {
   filesDone: number;
   filesTotal: number;
   chunksIndexed: number;
-  /** Кольцевой буфер лога (последние 400 строк) — UI рисует его как терминал. */
+  /** Log ring buffer (the last 400 lines) - the UI draws it as a terminal. */
   log: string[];
   report?: IndexReport;
   error?: string;
@@ -34,7 +34,7 @@ export interface IndexJob {
 
 const MAX_LOG_LINES = 400;
 
-/** Достаём (или создаём) глобальный контейнер задачи. */
+/** Get (or create) the global job container. */
 function getGlobal(): { job: IndexJob } {
   const g = globalThis as typeof globalThis & { __ragConsoleJob?: { job: IndexJob } };
   if (!g.__ragConsoleJob) {
@@ -60,13 +60,13 @@ export function getJob(): IndexJob {
   return getGlobal().job;
 }
 
-/** Запуск задачи. Если что-то уже идёт — вежливо отказываем. */
+/** Start a job. If something is already running, politely refuse. */
 export function startIndexJob(config: AppConfig, options: IndexOptions): { started: boolean; error?: string } {
   const holder = getGlobal();
   if (holder.job.status === "running") {
     return { started: false, error: t("Индексация уже идёт — дождитесь завершения.") };
   }
-  // Язык для фоновых сообщений фиксируем на старте задачи.
+  // Fix the language for background messages at job start.
   setLang(config.language);
   const mode = options.fullRebuild
     ? options.cleanOpenCode
@@ -81,7 +81,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
   };
   holder.job = job;
 
-  /** Режим прогона для журнала истории. */
+  /** Run mode for the history journal. */
   const historyMode = (fullRebuild: boolean): HistoryEntry["mode"] =>
     fullRebuild
       ? "full"
@@ -91,7 +91,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
           ? "auto"
           : "incremental";
 
-  // Запускаем в фоне; ошибка не «вылетит» — она попадёт в статус задачи.
+  // Run in the background; errors do not escape - they land in the job status.
   void runIndexing(config, options, {
     onPhase: (phase) => {
       job.phase = phase;
@@ -112,7 +112,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
       job.chunksIndexed = report.chunksAdded;
       job.status = job.cancelRequested ? "cancelled" : "done";
       job.finishedAt = new Date().toISOString();
-      // Журнал прогонов (data/history.json): переживёт перезапуск консоли.
+      // Run journal (data/history.json): survives a console restart.
       void appendHistory({
         id: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
         startedAt: job.startedAt ?? job.finishedAt,
@@ -150,11 +150,11 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
       });
     })
     .finally(() => {
-      // Если opencode закрывали перед индексацией — открываем его снова.
+      // If opencode was closed before indexing, open it again.
       if (!options.reopenOpenCode?.length) return;
       void (async () => {
         try {
-          // Пользователь мог уже открыть его сам — второй экземпляр не нужен.
+          // The user may have opened it already - no second instance is needed.
           if ((await findOpenCodeProcesses()).length) return;
           const { opened } = await launchOpenCode(options.reopenOpenCode!);
           if (opened.length) job.log.push(t("opencode снова запущен: {paths}", { paths: opened.join(", ") }));
@@ -167,7 +167,7 @@ export function startIndexJob(config: AppConfig, options: IndexOptions): { start
   return { started: true };
 }
 
-/** Мягкая остановка: флаг проверяется между файлами, поэтому мгновенно не убить. */
+/** Soft stop: the flag is checked between files, so it is not instant. */
 export function cancelJob(): boolean {
   const job = getGlobal().job;
   if (job.status !== "running") return false;
