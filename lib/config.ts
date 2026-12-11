@@ -101,7 +101,9 @@ export async function loadConfig(): Promise<AppConfig> {
     const def = defaultConfig();
     const config: AppConfig = {
       language:
-        parsed.language === "ru" || parsed.language === "en" ? parsed.language : def.language,
+        parsed.language === "ru" || parsed.language === "en" || parsed.language === "zh"
+          ? parsed.language
+          : def.language,
       qdrant: { ...def.qdrant, ...parsed.qdrant },
       embedding: {
         ...def.embedding,
