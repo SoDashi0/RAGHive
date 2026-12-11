@@ -71,10 +71,20 @@ describe("чтение кодировок", () => {
 });
 
 describe("нарезка", () => {
+  /** Настройки по умолчанию для тестов (режим окна). */
+  const opts = (over: Record<string, unknown> = {}) => ({
+    size: 1000,
+    overlap: 100,
+    mode: "window" as const,
+    minWords: 15,
+    limitParagraphs: true,
+    ...over,
+  });
+
   it("окно в токенах с перекрытием", () => {
     // Латиница: ~4 символа на токен -> 1000 токенов = ~4000 символов.
     const text = "word ".repeat(2000); // 10000 символов
-    const chunks = chunkText(text, 1000, 100, false);
+    const chunks = chunkText(text, opts(), false);
     expect(chunks.length).toBe(3); // 0..4000, 3600..7600, 7200..10000
     // перекрытие: хвост первого куска = начало второго (100 токенов = 400 символов)
     expect(chunks[0].slice(-400)).toBe(chunks[1].slice(0, 400));
@@ -86,13 +96,62 @@ describe("нарезка", () => {
 
   it("markdown режется по заголовкам", () => {
     const md = "# A\nshort\n# B\nsecond";
-    expect(chunkText(md, 1000, 100, true)).toEqual(["# A\nshort", "# B\nsecond"]);
+    expect(chunkText(md, opts(), true)).toEqual(["# A\nshort", "# B\nsecond"]);
   });
 
   it("стабильные id: одинаковый вход -> одинаковый uuid", () => {
-    const a = makeChunks("f.txt", "hello", 1000, 100, false);
-    const b = makeChunks("f.txt", "hello", 1000, 100, false);
+    const a = makeChunks("f.txt", "hello", opts(), false);
+    const b = makeChunks("f.txt", "hello", opts(), false);
     expect(a[0].uuid).toBe(b[0].uuid);
     expect(a[0].key).toContain("f.txt|0|hello");
+  });
+});
+
+describe("нарезка по абзацам", () => {
+  const paraOpts = (over: Record<string, unknown> = {}) => ({
+    size: 200,
+    overlap: 0,
+    mode: "paragraphs" as const,
+    minWords: 3,
+    limitParagraphs: true,
+    ...over,
+  });
+
+  it("один абзац = один кусок", () => {
+    const text =
+      "Первый абзац из нескольких слов.\n\nВторой абзац тоже из слов.\n\nТретий абзац.";
+    expect(chunkText(text, paraOpts(), false).length).toBe(3);
+  });
+
+  it("мелкий абзац клеится со следующим", () => {
+    const text = "Да.\n\nДлинный абзац с достаточным количеством слов для нарезки.";
+    const chunks = chunkText(text, paraOpts(), false);
+    expect(chunks.length).toBe(1);
+    expect(chunks[0]).toContain("Да.");
+    expect(chunks[0]).toContain("Длинный абзац");
+  });
+
+  it("огромный абзац режется, и ни одно слово не теряется", () => {
+    const long = Array.from({ length: 300 }, (_, i) => `слово${i}`).join(" ");
+    const chunks = chunkText(long, paraOpts({ size: 50 }), false);
+    expect(chunks.length).toBeGreaterThan(1);
+    const covered = new Set(chunks.flatMap((c) => c.split(/\s+/)));
+    expect(Array.from({ length: 300 }, (_, i) => `слово${i}`).every((w) => covered.has(w))).toBe(
+      true,
+    );
+  });
+
+  it("заголовок начинает новый кусок", () => {
+    const text =
+      "Абзац до заголовка, нормальный по размеру.\n\n# Заголовок\n\nТекст после заголовка.";
+    const chunks = chunkText(text, paraOpts(), true);
+    expect(chunks.some((c) => c.startsWith("# Заголовок"))).toBe(true);
+  });
+
+  it("нахлёст добавляет хвост прошлого куска", () => {
+    const text = "Абзац один с большим количеством слов.\n\nАбзац два с большим количеством слов.";
+    const noOverlap = chunkText(text, paraOpts(), false);
+    const withOverlap = chunkText(text, paraOpts({ overlap: 5 }), false);
+    expect(withOverlap[1].length).toBeGreaterThan(noOverlap[1].length);
   });
 });

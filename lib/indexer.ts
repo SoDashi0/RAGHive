@@ -275,8 +275,7 @@ export async function runIndexing(
       const chunks: Chunk[] = makeChunks(
         file.rel,
         text,
-        config.chunking.size,
-        config.chunking.overlap,
+        config.chunking,
         isMarkdown,
       );
 

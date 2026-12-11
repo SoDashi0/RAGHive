@@ -566,6 +566,35 @@ export function IndexingTab({
       {config && (
         <div className="card">
           <h3 className="card-title">{t("Чанкование")}</h3>
+
+          {/* Режим нарезки: окно или абзацы. */}
+          <div className="field">
+            <label>{t("Режим нарезки")}</label>
+            <div className="row" style={{ gap: 16, flexWrap: "wrap" }}>
+              <label className="check-row" title={t("Равномерное окно по размеру куска")}>
+                <input
+                  type="radio"
+                  name="chunk-mode"
+                  checked={config.chunking.mode === "window"}
+                  onChange={() => void saveChunking({ mode: "window" })}
+                />
+                {t("Окно (равномерно)")}
+              </label>
+              <label
+                className="check-row"
+                title={t("Один абзац = один кусок; мелкие абзацы клеятся, огромные режутся по лимиту")}
+              >
+                <input
+                  type="radio"
+                  name="chunk-mode"
+                  checked={config.chunking.mode === "paragraphs"}
+                  onChange={() => void saveChunking({ mode: "paragraphs" })}
+                />
+                {t("По абзацам")}
+              </label>
+            </div>
+          </div>
+
           <div className="grid-2">
             <div className="field">
               <label>{t("Размер куска, токенов")}</label>
@@ -590,6 +619,38 @@ export function IndexingTab({
               <div className="hint">{t("Перекрытие должно быть меньше размера куска.")}</div>
             </div>
           </div>
+          {config.chunking.mode === "paragraphs" && (
+            <div className="grid-2" style={{ marginTop: 4 }}>
+              <div className="field">
+                <label>{t("Минимум слов в абзаце")}</label>
+                <input
+                  className="input mono"
+                  type="number"
+                  min={0}
+                  title={t("Абзац короче этого числа слов приклеится к следующему, а не станет отдельным куском")}
+                  defaultValue={config.chunking.minWords}
+                  onBlur={(e) => void saveChunking({ minWords: Math.max(0, Number(e.target.value) || 0) })}
+                />
+                <div className="hint">{t("Мелкие абзацы не выбрасываются, а склеиваются со следующим.")}</div>
+              </div>
+              <div className="field">
+                <label>{t("Ограничивать огромный абзац")}</label>
+                <div className="row" style={{ alignItems: "center", gap: 10 }}>
+                  <button
+                    className={`switch ${config.chunking.limitParagraphs ? "on" : ""}`}
+                    aria-pressed={config.chunking.limitParagraphs}
+                    aria-label={t("Ограничивать огромный абзац")}
+                    title={t("Если абзац больше размера куска, он режется по словам, остаток переносится дальше")}
+                    onClick={() => void saveChunking({ limitParagraphs: !config.chunking.limitParagraphs })}
+                  />
+                  <span className="small muted">
+                    {config.chunking.limitParagraphs ? t("включено") : t("выключено")}
+                  </span>
+                </div>
+                <div className="hint">{t("Абзац длиннее размера куска будет порезан, остаток не потеряется.")}</div>
+              </div>
+            </div>
+          )}
           <p className="hint" style={{ marginBottom: 0 }}>
             {t("Изменения действуют со следующей индексации. Уже залитые куски не пересчитываются — при желании сделай «Полную пересборку» на вкладке «Индексация».")}
           </p>

@@ -225,15 +225,145 @@ export function estimateTokens(text: string): number {
   return Math.ceil(text.length / charsPerToken(text));
 }
 
+/** Настройки нарезки (совпадают с полем chunking конфига). */
+export interface ChunkingOptions {
+  size: number;
+  overlap: number;
+  mode: "window" | "paragraphs";
+  minWords: number;
+  limitParagraphs: boolean;
+}
+
+/** Сколько слов в тексте (для минимума абзаца). */
+export function wordCount(text: string): number {
+  return text.split(/\s+/).filter(Boolean).length;
+}
+
+/**
+ * Абзацы и заголовки: абзац отделён пустой строкой,
+ * заголовок markdown всегда становится отдельным блоком.
+ */
+export function splitBlocks(text: string): { text: string; heading: boolean }[] {
+  const blocks: { text: string; heading: boolean }[] = [];
+  for (const raw of text.split(/\r?\n\s*\r?\n+/)) {
+    let buffer: string[] = [];
+    const flush = () => {
+      const joined = buffer.join("\n").trim();
+      if (joined) blocks.push({ text: joined, heading: false });
+      buffer = [];
+    };
+    for (const line of raw.split(/\r?\n/)) {
+      if (/^#{1,6}\s/.test(line.trim())) {
+        flush();
+        blocks.push({ text: line.trim(), heading: true });
+      } else {
+        buffer.push(line);
+      }
+    }
+    flush();
+  }
+  return blocks;
+}
+
+/** Режем длинный текст на куски не длиннее maxChars по границам слов. */
+export function splitByWords(text: string, maxChars: number): string[] {
+  const pieces: string[] = [];
+  let current = "";
+  for (const part of text.split(/(\s+)/)) {
+    if (!part) continue;
+    if (current.length + part.length > maxChars && current.trim()) {
+      pieces.push(current.trimEnd());
+      current = part.trimStart();
+    } else {
+      current += part;
+    }
+  }
+  if (current.trim()) pieces.push(current.trimEnd());
+  return pieces;
+}
+
+/** Хвост текста для нахлёста, начиная с границы слова. */
+function overlapTail(text: string, chars: number): string {
+  if (chars <= 0) return "";
+  const tail = text.slice(-chars);
+  const space = tail.search(/\s/);
+  return space >= 0 ? tail.slice(space + 1) : tail;
+}
+
+/**
+ * Нарезка ПО АБЗАЦАМ.
+ *
+ * Правила:
+ *  - один абзац = один кусок; абзац меньше минимума слов клеится со следующим
+ *    (не выбрасывается);
+ *  - заголовок всегда начинает новый кусок;
+ *  - огромный абзац (если включён лимит) режется по словам до размера куска,
+ *    а его ОСТАТОК переносится в следующий кусок (ничего не теряем);
+ *  - нахлёст (в токенах) переносится в начало следующего куска по границе слова.
+ */
+function paragraphChunks(text: string, opts: ChunkingOptions): string[] {
+  const factor = charsPerToken(text);
+  const maxChars = Math.max(50, Math.round(opts.size * factor));
+  const overlapChars = Math.round(Math.min(opts.overlap, Math.max(0, opts.size - 1)) * factor);
+
+  const chunks: string[] = [];
+  let pending = ""; // мелкий абзац/остаток — приклеим к следующему куску
+  let lastTail = ""; // хвост прошлого куска для нахлёста
+
+  const emit = (piece: string) => {
+    const body = piece.trim();
+    if (!body) return;
+    chunks.push(lastTail && overlapChars > 0 ? `${lastTail} ${body}` : body);
+    lastTail = overlapChars > 0 ? overlapTail(body, overlapChars) : "";
+  };
+
+  const emitParagraph = (paragraph: string) => {
+    if (!opts.limitParagraphs || paragraph.length <= maxChars) {
+      emit(paragraph);
+      return;
+    }
+    // Огромный абзац: режем по словам; последний остаток НЕ выбрасываем.
+    const pieces = splitByWords(paragraph, maxChars);
+    for (let i = 0; i < pieces.length; i++) {
+      const isLast = i === pieces.length - 1;
+      if (isLast && wordCount(pieces[i]) < opts.minWords) {
+        pending = pieces[i];
+        return;
+      }
+      emit(pieces[i]);
+    }
+  };
+
+  for (const block of splitBlocks(text)) {
+    if (block.heading) {
+      if (pending.trim()) emitParagraph(pending);
+      pending = block.text; // заголовок начинает новый кусок
+      continue;
+    }
+    const paragraph = pending ? `${pending}\n\n${block.text}` : block.text;
+    pending = "";
+    if (wordCount(paragraph) < opts.minWords) {
+      pending = paragraph; // мелкий абзац: к следующему
+      continue;
+    }
+    emitParagraph(paragraph);
+  }
+  if (pending.trim()) emitParagraph(pending); // не теряем хвост файла
+  return chunks;
+}
+
 /**
  * Нарезка текста на куски В ТОКЕНАХ (оценка).
- * Для .md — секции по заголовкам, крупные секции дополнительно режутся окном.
+ * mode "window" — равномерное окно (для .md сначала секции по заголовкам);
+ * mode "paragraphs" — по абзацам (см. paragraphChunks).
  */
-export function chunkText(text: string, size: number, overlap: number, isMarkdown: boolean): string[] {
+export function chunkText(text: string, opts: ChunkingOptions, isMarkdown: boolean): string[] {
+  if (opts.mode === "paragraphs") return paragraphChunks(text, opts);
+
   // Переводим токены в символы под конкретный текст (язык влияет на оценку).
   const factor = charsPerToken(text);
-  const charSize = Math.max(50, Math.round(size * factor));
-  const overlapTokens = Math.min(Math.max(0, overlap), Math.max(0, size - 1));
+  const charSize = Math.max(50, Math.round(opts.size * factor));
+  const overlapTokens = Math.min(Math.max(0, opts.overlap), Math.max(0, opts.size - 1));
   const charOverlap = Math.round(overlapTokens * factor);
 
   if (isMarkdown) {
@@ -267,11 +397,10 @@ function keyToUuid(key: string): string {
 export function makeChunks(
   relPath: string,
   text: string,
-  size: number,
-  overlap: number,
+  chunking: ChunkingOptions,
   isMarkdown: boolean,
 ): Chunk[] {
-  const pieces = chunkText(text, size, overlap, isMarkdown);
+  const pieces = chunkText(text, chunking, isMarkdown);
   const chunks: Chunk[] = [];
   pieces.forEach((piece, index) => {
     // Тот же состав ключа, что в convert.py: путь|индекс|превью(120 симв.).

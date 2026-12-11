@@ -57,7 +57,7 @@ export function defaultConfig(): AppConfig {
       mock: { dim: 256 },
       savedConnections: [],
     },
-    chunking: { size: 350, overlap: 35, unit: "tokens" },
+    chunking: { size: 350, overlap: 35, unit: "tokens", mode: "window", minWords: 15, limitParagraphs: true },
     sources: [],
     // Папки кэша OpenCodeRAG (если плагин используется): по умолчанию пусто,
     // пути задаются во вкладке «Настройки».
@@ -121,6 +121,9 @@ export async function loadConfig(): Promise<AppConfig> {
               size: Math.max(50, Math.round((parsed.chunking.size ?? 1000) / 3)),
               overlap: Math.max(0, Math.round((parsed.chunking.overlap ?? 100) / 3)),
               unit: "tokens",
+              mode: def.chunking.mode,
+              minWords: def.chunking.minWords,
+              limitParagraphs: def.chunking.limitParagraphs,
             }
           : { ...def.chunking, ...parsed.chunking },
       sources: Array.isArray(parsed.sources) ? parsed.sources : [],
