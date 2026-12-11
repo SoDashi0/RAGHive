@@ -1,4 +1,4 @@
-// Тесты конфига: дефолты и безопасное слияние правок.
+// Config tests: defaults and safe merging of patches.
 import { describe, expect, it } from "vitest";
 import { defaultConfig, mergeConfig } from "../lib/config";
 import { AppConfig } from "../lib/types";

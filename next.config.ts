@@ -1,10 +1,10 @@
-// Конфигурация Next.js.
-// Почему почти пусто: все настройки делаются внутри приложения,
-// а не через сборщик — так проект проще довайбкодить.
+// Next.js configuration.
+// Why it is almost empty: all settings live inside the application,
+// not in the bundler config - that keeps the project simple to change.
 //
-// devIndicators: false — выключаем встроенный индикатор Next в углу экрана
-// (английские Route/Bundler/Preferences). Вместо него у нас своя плашка
-// с версией RAGHive и кнопкой обновления (components/VersionBadge.tsx).
+// devIndicators: false - disables the built-in Next indicator in the corner
+// (Route/Bundler/Preferences). Our own badge with the RAGHive version and
+// update button replaces it (components/VersionBadge.tsx).
 const nextConfig = {
   devIndicators: false,
   async headers() {

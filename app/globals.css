@@ -34,8 +34,8 @@
   --radius: 14px;
 }
 
-/* Светлая тема: те же переменные, другая палитра.
-   Золото темнее, чтобы читалось на белом, статусные цвета тоже контрастнее. */
+/* Light theme: same variables, different palette.
+   Gold is darker to read on white, status colors are more contrasting too. */
 [data-theme="light"] {
   --bg: #f7f5ef;
   --panel: #ffffff;
@@ -69,7 +69,7 @@ body {
   line-height: 1.5;
 }
 
-/* Тёплое золотое свечение сверху — «настроение» страницы без картинок. */
+/* Warm golden glow at the top - the page mood without any images. */
 body::before {
   content: "";
   position: fixed;
@@ -86,14 +86,14 @@ body::before {
   z-index: 1;
 }
 
-/* ---------- Каркас: боковое меню + контент ---------- */
+/* ---------- Shell: side menu + content ---------- */
 
 .app-shell {
   display: flex;
   min-height: 100vh;
 }
 
-/* Меню статичное: sticky + высота экрана, поэтому не уезжает при скролле. */
+/* The menu is static: sticky with screen height, so it does not scroll away. */
 .sidebar {
   position: sticky;
   top: 0;
@@ -167,7 +167,7 @@ body::before {
   padding: 6px 0;
 }
 
-/* В свёрнутом виде остаются только иконки. */
+/* When collapsed only the icons remain. */
 .sidebar.collapsed .sidebar-title,
 .sidebar.collapsed .sidebar-subtitle {
   opacity: 0;
@@ -187,7 +187,7 @@ body::before {
   overflow-x: hidden;
 }
 
-/* Вкладка-блок: иконка + подпись, у активной снизу светящийся золотой градиент. */
+/* Tab block: icon + label; the active one has a glowing gold gradient below. */
 .nav-item {
   position: relative;
   display: flex;
@@ -221,7 +221,7 @@ body::before {
   justify-content: center;
 }
 
-/* Переключатель темы: та же геометрия, что у вкладки, но с тумблером справа. */
+/* Theme switch: same geometry as a tab, but with a toggle on the right. */
 .theme-row {
   display: flex;
   align-items: center;
@@ -251,7 +251,7 @@ body::before {
   margin-left: auto;
 }
 
-/* ---------- Стеклянный тумблер темы (по мотивам референса) ----------
+/* ---------- Glass theme toggle (inspired by a reference) ----------
    Вдавленная пилюля + приподнятая «монетка», которая скользит при клике.
    База = тёмная тема (наш дефолт), светлая переопределяет снизу. */
 
@@ -294,7 +294,7 @@ body::before {
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.96), 0 0 0 1.5px rgba(255, 255, 255, 0.05);
 }
 
-/* Маленькая золотая точка, появляется в положении «вкл» (как на референсе). */
+/* A small gold dot that appears in the "on" position. */
 .glass-dot {
   position: absolute;
   left: 10px;
@@ -329,7 +329,7 @@ body::before {
   box-shadow: 0 3px 6px rgba(0, 0, 0, 0.4), 0 0 0 1.5px #fff;
 }
 
-/* Плавная смена темы: на полсекунды включаем цветовые переходы у всего. */
+/* Smooth theme change: color transitions everywhere for half a second. */
 .theme-transition *,
 .theme-transition *::before,
 .theme-transition *::after {
@@ -379,7 +379,7 @@ body::before {
 .sidebar.collapsed .nav-item {
   justify-content: center;
   padding: 10px 0;
-  /* Без gap: скрытая подпись больше не сдвигает иконку влево. */
+  /* No gap: the hidden label no longer shifts the icon left. */
   gap: 0;
 }
 
@@ -395,10 +395,10 @@ body::before {
   border-top: 1px solid var(--border-soft);
 }
 
-/* Контент справа от меню. */
+/* Content to the right of the menu. */
 .main-area {
   flex: 1;
-  /* Защита от «дурака»: кнопки запуска не должны уходить под лог. */
+  /* Guard: the run buttons must never slide under the log. */
   min-width: 420px;
   padding: 16px 0 60px;
 }
@@ -408,7 +408,7 @@ body::before {
   margin: 0;
 }
 
-/* Плавный переход между вкладками: контент гаснет и проявляется. */
+/* Smooth tab transition: the content fades out and in. */
 .tab-content {
   opacity: 1;
   transform: translateY(0);
@@ -460,7 +460,7 @@ body::before {
   margin: 10px 0 22px;
 }
 
-/* ---------- Карточки и сетки ---------- */
+/* ---------- Cards and grids ---------- */
 
 .card {
   background: var(--panel);
@@ -511,7 +511,7 @@ body::before {
   margin-top: 2px;
 }
 
-/* ---------- Кнопки ---------- */
+/* ---------- Buttons ---------- */
 
 .btn {
   appearance: none;
@@ -561,7 +561,7 @@ body::before {
   font-size: 13px;
 }
 
-/* Кнопка-иконка (например, экспорт): без подписи, смысл — в title-подсказке. */
+/* Icon button (e.g. export): no label, the meaning is in the title tooltip. */
 .btn.icon-btn {
   width: 38px;
   padding: 9px 0;
@@ -570,13 +570,13 @@ body::before {
   line-height: 1;
 }
 
-/* Кнопка перезапуска opencode в шапке блока настроек. */
+/* Restart-opencode button in a settings block header. */
 .restart-btn {
   color: var(--gold-2);
   border-color: var(--gold-border);
 }
 
-/* ---------- Поля ввода ---------- */
+/* ---------- Inputs ---------- */
 
 .field {
   margin-bottom: 12px;
@@ -615,10 +615,10 @@ textarea.input {
   font-size: 13px;
 }
 
-/* Поле ввода, которое можно растягивать, но НЕЛЬЗЯ вытащить за пределы
-   карточки: max-width держит отступы справа и слева одинаковыми.
-   Длинные пути не переносятся, а скроллятся по горизонтали (wrap="off").
-   Если поле уменьшили — оно остаётся по центру. */
+/* A resizable input that can NOT be dragged outside the card:
+   max-width keeps the left and right paddings equal.
+   Long paths do not wrap but scroll horizontally (wrap="off").
+   If the field is made smaller, it stays centered. */
 .input.resizable {
   display: block;
   margin: 0 auto;
@@ -635,7 +635,7 @@ textarea.input {
   margin-top: 4px;
 }
 
-/* ---------- Бейджи статуса ---------- */
+/* ---------- Status badges ---------- */
 
 .badge {
   display: inline-flex;
@@ -678,7 +678,7 @@ textarea.input {
   background: var(--warn);
 }
 
-/* Кликабельный бейдж: ведёт в нужную вкладку. */
+/* Clickable badge: jumps to the relevant tab. */
 .badge.clickable {
   cursor: pointer;
   font: inherit;
@@ -695,7 +695,7 @@ textarea.input {
   transform: translateY(1px);
 }
 
-/* ---------- Тумблер (переключатель) ---------- */
+/* ---------- Toggle switch ---------- */
 
 .switch {
   position: relative;
@@ -737,7 +737,7 @@ textarea.input {
   cursor: not-allowed;
 }
 
-/* ---------- Терминал лога ---------- */
+/* ---------- Log terminal ---------- */
 
 .terminal {
   background: #0c0c0f;
@@ -770,7 +770,7 @@ textarea.input {
   color: var(--gold-2);
 }
 
-/* ---------- Прогресс-бар ---------- */
+/* ---------- Progress bar ---------- */
 
 .progress-track {
   height: 8px;
@@ -787,7 +787,7 @@ textarea.input {
   transition: width 0.4s ease;
 }
 
-/* ---------- Результаты поиска ---------- */
+/* ---------- Search results ---------- */
 
 .result {
   border: 1px solid var(--border-soft);
@@ -843,7 +843,7 @@ textarea.input {
   padding-left: 12px;
 }
 
-/* ---------- Списки источников ---------- */
+/* ---------- Source lists ---------- */
 
 .source-item {
   display: flex;
@@ -880,7 +880,7 @@ textarea.input {
   background: var(--panel);
 }
 
-/* ---------- Результаты поиска плиткой ---------- */
+/* ---------- Search results as tiles ---------- */
 
 .results-scroll {
   max-height: 380px;
@@ -925,7 +925,7 @@ textarea.input {
   word-break: break-word;
 }
 
-/* Кнопка-иконка внутри плитки (открыть файл в проводнике). */
+/* Icon button inside a tile (open the file in Explorer). */
 .tile-action {
   appearance: none;
   background: none;
@@ -943,7 +943,7 @@ textarea.input {
   background: var(--gold-dim);
 }
 
-/* ---------- Ползунки в настройках выдачи ---------- */
+/* ---------- Sliders in retrieval settings ---------- */
 
 .range {
   width: 100%;
@@ -951,7 +951,7 @@ textarea.input {
   accent-color: var(--gold);
 }
 
-/* ---------- Модалка файл-браузера ---------- */
+/* ---------- File browser modal ---------- */
 
 .modal-backdrop {
   position: fixed;
@@ -988,7 +988,7 @@ textarea.input {
   letter-spacing: 0.04em;
 }
 
-/* Крестик закрытия в углу окна. */
+/* Close cross in the window corner. */
 .modal-close {
   background: none;
   border: none;
@@ -1044,7 +1044,7 @@ textarea.input {
   cursor: not-allowed;
 }
 
-/* Строки с чекбоксами/радио в окне экспорта. */
+/* Checkbox/radio rows in the export dialog. */
 .check-row {
   display: flex;
   align-items: center;
@@ -1083,7 +1083,7 @@ textarea.input {
   word-break: break-all;
 }
 
-/* ---------- История индексаций ---------- */
+/* ---------- Indexing history ---------- */
 
 .history-scroll {
   max-height: 320px;
@@ -1134,9 +1134,9 @@ textarea.input {
   padding: 10px 14px !important;
 }
 
-/* ---------- Каркас контента: ручки, глобальный лог справа ---------- */
+/* ---------- Content shell: handles, global log on the right ---------- */
 
-/* Тонкая ручка: тянется мышкой, меняет отступ или ширину лога. */
+/* Thin handle: dragged with the mouse, changes a gap or the log width. */
 .drag-handle {
   flex: none;
   width: 10px;
@@ -1150,7 +1150,7 @@ textarea.input {
   background: var(--gold-dim);
 }
 
-/* Разделитель контент/лог: видимая полоска-подсказка. */
+/* Content/log divider: a visible hint strip. */
 .index-divider {
   display: flex;
   align-items: center;
@@ -1170,7 +1170,7 @@ textarea.input {
   background: var(--gold-border);
 }
 
-/* Лог: обычный закруглённый блок, sticky справа, виден на всех вкладках. */
+/* Log: a normal rounded block, sticky on the right, visible on every tab. */
 .log-dock {
   flex: none;
   position: sticky;
@@ -1186,7 +1186,7 @@ textarea.input {
   overflow: hidden;
 }
 
-/* Пустое место для регулируемых отступов (сама ручка — .drag-handle). */
+/* Empty space for adjustable gaps (the handle itself is .drag-handle). */
 .layout-spacer {
   flex: none;
 }
@@ -1201,7 +1201,7 @@ textarea.input {
   background: rgba(255, 255, 255, 0.7);
 }
 
-/* На узком экране ручки прячутся, лог встаёт снизу. */
+/* On narrow screens the handles hide and the log moves below. */
 @media (max-width: 900px) {
   .drag-handle {
     display: none;
@@ -1224,7 +1224,7 @@ textarea.input {
   }
 }
 
-/* ---------- Плашка версии (левый нижний угол, не скроллится) ---------- */
+/* ---------- Version badge (bottom of the menu, does not scroll) ---------- */
 
 .version-badge {
   display: flex;
@@ -1239,14 +1239,14 @@ textarea.input {
   text-align: center;
 }
 
-/* Свёрнутое меню: остаётся только версия. */
+/* Collapsed menu: only the version remains. */
 .version-compact {
   color: var(--muted);
   text-align: center;
   padding: 4px 0;
 }
 
-/* Версия кликабельна: клик скрывает сообщение проверки. */
+/* The version is clickable: a click hides the check message. */
 .version-text {
   background: none;
   border: none;
@@ -1258,8 +1258,8 @@ textarea.input {
   text-align: center;
 }
 
-/* Сообщение проверки: плавно съезжает вниз и сворачивается.
-   width:0 + min-width:100% — не расширяет плашку, а переносится внутри неё. */
+/* Check message: slides down smoothly and collapses.
+   width:0 + min-width:100% keeps it from widening the badge; the text wraps inside. */
 .version-info {
   overflow: hidden;
   width: 0;
@@ -1282,7 +1282,7 @@ textarea.input {
   margin-top: 0;
 }
 
-/* ---------- Вкладка «Начало» ---------- */
+/* ---------- Start tab ---------- */
 
 .setup-item {
   border: 1px solid var(--border);
@@ -1336,7 +1336,7 @@ textarea.input {
   border-color: rgba(74, 222, 128, 0.4);
 }
 
-/* ---------- Плавающее окно прогресса импорта ---------- */
+/* ---------- Floating import progress window ---------- */
 .import-float {
   position: fixed;
   right: 18px;
@@ -1351,7 +1351,7 @@ textarea.input {
   box-shadow: 0 16px 50px rgba(0, 0, 0, 0.55);
 }
 
-/* ---------- Прочее ---------- */
+/* ---------- Misc ---------- */
 
 .row {
   display: flex;

@@ -1,4 +1,4 @@
-// Тесты экспорта: нумерация версий файлов и содержимое выгрузки.
+// Export tests: file version numbering and the exported content.
 import { describe, expect, it } from "vitest";
 import { promises as fs } from "fs";
 import os from "os";
@@ -23,7 +23,7 @@ describe("nextExportPath", () => {
   });
 });
 
-/** Фейковый Qdrant: отдаёт один батч точек. */
+/** Fake Qdrant: returns one batch of points. */
 const fakeQdrant = {
   scrollAll: async (
     _name: string,

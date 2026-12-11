@@ -1,4 +1,4 @@
-// Тесты системы переводов: ru-исходник, en и zh с фолбэком на английский.
+// Translation system tests: ru source, en and zh with fallback to English.
 import { afterEach, describe, expect, it } from "vitest";
 import { EN, setLang, t } from "../lib/i18n";
 import { ZH } from "../lib/i18n-zh";
@@ -22,8 +22,8 @@ describe("переводы", () => {
   });
 
   it("zh падает обратно в английский, если ключа нет", () => {
-    // Берём ключ, которого ещё нет в китайском словаре; когда их не останется,
-    // тест просто не проверяет фолбэк (механизм уже покрыт другими тестами).
+    // Take a key missing from the Chinese dictionary; once none are left,
+    // the test simply skips the fallback check (covered elsewhere).
     const key = Object.keys(EN).find((k) => !(k in ZH));
     if (!key) return;
     setLang("zh");

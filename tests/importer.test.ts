@@ -1,8 +1,8 @@
-// Тесты импорта: разбор форматов и заливка в фейковый Qdrant.
+// Import tests: format parsing and uploading into a fake Qdrant.
 import { describe, expect, it } from "vitest";
 import { normalizeId, parseImport, runImport } from "../lib/importer";
 
-/** Файл в нашем формате. */
+/** A file in our format. */
 function ourFile(over: Record<string, unknown> = {}): string {
   return JSON.stringify({
     format: "raghive-chunks",
@@ -83,7 +83,7 @@ describe("normalizeId", () => {
   });
 });
 
-/** Фейковый Qdrant в памяти. */
+/** In-memory fake Qdrant. */
 function fakeQdrant() {
   const store = new Map<string, Map<string, unknown>>();
   const dims = new Map<string, number>();

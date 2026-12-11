@@ -1,7 +1,7 @@
 name: CI
 
-# Гоняем на каждый пуш и PR: типы + тесты.
-# Ничего не собираем в артефакты — проверка качества, а не релиз.
+# Run on every push and PR: types + tests.
+# Nothing is built into artifacts - this is quality control, not a release.
 
 on:
   push:

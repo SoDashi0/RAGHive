@@ -1,4 +1,4 @@
-// Тесты гибридного поиска: стеммер, токены, BM25, нормализация и слияние.
+// Hybrid search tests: stemmer, tokens, BM25, normalization and fusion.
 import { describe, expect, it } from "vitest";
 import { bm25Scores, fuseScores, normalizeScores, rawTokens, stemRu, tokenize } from "../lib/hybrid";
 

@@ -11,13 +11,13 @@ echo ============================================================
 echo.
 
 REM ===========================================================================
-REM start.bat - двойной клик: проверяет окружение, поднимает Qdrant/Ollama
-REM где может, запускает веб-интерфейс и сам открывает http://localhost:3000.
-REM Режим production: start.bat prod  (нужна сборка npm run build).
+REM start.bat - double click: checks the environment, starts Qdrant/Ollama
+REM where possible, starts the web UI and opens http://localhost:3000.
+REM Production mode: start.bat prod  (requires npm run build).
 REM ===========================================================================
 
 REM ---------------------------------------------------------------------------
-REM [1/6] Node.js и npm
+REM [1/6] Node.js and npm
 REM ---------------------------------------------------------------------------
 where node >nul 2>nul
 if errorlevel 1 goto :fail_node
@@ -26,7 +26,7 @@ if errorlevel 1 goto :fail_node
 echo [1/6] Node.js и npm: OK
 
 REM ---------------------------------------------------------------------------
-REM [2/6] Docker и контейнер qdrant
+REM [2/6] Docker and the qdrant container
 REM ---------------------------------------------------------------------------
 docker info >nul 2>nul
 if errorlevel 1 (
@@ -51,7 +51,7 @@ if not errorlevel 1 (
 :docker_done
 
 REM ---------------------------------------------------------------------------
-REM [3/6] Ollama - нужна только при локальном эмбеддере
+REM [3/6] Ollama - only needed for a local embedder
 REM ---------------------------------------------------------------------------
 tasklist /FI "IMAGENAME eq ollama.exe" 2>nul | find /I "ollama.exe" >nul
 if not errorlevel 1 (
@@ -67,7 +67,7 @@ if exist "%LOCALAPPDATA%\Programs\Ollama\ollama app.exe" (
 :ollama_done
 
 REM ---------------------------------------------------------------------------
-REM [4/6] Зависимости npm
+REM [4/6] npm dependencies
 REM ---------------------------------------------------------------------------
 if exist "node_modules" (
   echo [4/6] Зависимости: уже установлены
@@ -78,7 +78,7 @@ if exist "node_modules" (
 )
 
 REM ---------------------------------------------------------------------------
-REM [5/6] Сервер уже запущен? Тогда просто открываем браузер.
+REM [5/6] Server already running? Then just open the browser.
 REM ---------------------------------------------------------------------------
 powershell -NoProfile -Command "if (Get-NetTCPConnection -LocalPort 3000 -State Listen -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
 if not errorlevel 1 (
@@ -89,8 +89,8 @@ if not errorlevel 1 (
 echo [5/6] Порт 3000 свободен - запускаю сервер.
 
 REM ---------------------------------------------------------------------------
-REM [6/6] Запуск веб-интерфейса + автопереход в браузер
-REM Фоновый PowerShell ждёт, пока порт 3000 начнёт слушать, и открывает страницу.
+REM [6/6] Start the web UI and open the browser
+REM A background PowerShell waits for port 3000 and opens the page.
 REM ---------------------------------------------------------------------------
 start "" /min powershell -NoProfile -WindowStyle Hidden -Command "for ($i=0; $i -lt 120; $i++) { try { $c = New-Object Net.Sockets.TcpClient; $c.Connect('127.0.0.1', 3000); $c.Close(); Start-Process 'http://localhost:3000'; exit } catch { Start-Sleep -Seconds 1 } }"
 echo [6/6] Сервер запускается, браузер откроется сам через несколько секунд.
@@ -120,7 +120,7 @@ pause
 exit /b 0
 
 REM ===========================================================================
-REM Обработка ошибок
+REM Error handling
 REM ===========================================================================
 :fail_node
 echo.

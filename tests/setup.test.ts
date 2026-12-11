@@ -1,4 +1,4 @@
-// Тесты разбора логов прогресса (скачивание модели Ollama и установщика).
+// Tests for parsing progress logs (Ollama model and installer downloads).
 import { describe, expect, it } from "vitest";
 import { parseCurlProgress, parseModelPull } from "../lib/setup";
 

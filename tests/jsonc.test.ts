@@ -1,4 +1,4 @@
-// Тесты аккуратной правки JSONC (конфиг opencode с комментариями).
+// Tests for careful JSONC editing (an opencode config with comments).
 import { describe, expect, it } from "vitest";
 import { findKey, findMatchingBrace, stripJsonc, upsertMcpServerJsonc } from "../lib/jsonc";
 
@@ -7,7 +7,7 @@ const entry = { type: "local", command: ["node", "x/mcp/search.mjs"], enabled: t
 describe("stripJsonc", () => {
   it("убирает комментарии и висячие запятые, но не трогает // внутри строк", () => {
     const raw = `{
-      // строка комментария
+      // comment line
       "url": "http://localhost:6333", /* блок */
       "list": [1, 2,],
     }`;
@@ -29,7 +29,7 @@ describe("upsertMcpServerJsonc", () => {
 
   it("сохраняет комментарии и другие серверы", () => {
     const raw = `{
-  // мой конфиг
+  // my config
   "mcp": {
     "servers": {
       "old": { "type": "local" } // старый
@@ -37,7 +37,7 @@ describe("upsertMcpServerJsonc", () => {
   }
 }`;
     const out = upsertMcpServerJsonc(raw, entry);
-    expect(out).toContain("// мой конфиг");
+    expect(out).toContain("// my config");
     expect(out).toContain("// старый");
     const parsed = JSON.parse(stripJsonc(out));
     expect(parsed.mcp.servers.old.type).toBe("local");

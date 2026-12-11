@@ -1,11 +1,11 @@
-// Тесты правил хранения журнала индексаций.
+// Tests for the indexing journal retention rules.
 import { describe, expect, it } from "vitest";
 import { pruneEntries } from "../lib/history";
 import { HistoryEntry, HistorySettings } from "../lib/types";
 
 const now = Date.parse("2026-12-06T12:00:00Z");
 
-/** Запись, завершённая N часов назад. */
+/** An entry finished N hours ago. */
 function entry(id: string, hoursAgo: number): HistoryEntry {
   return {
     id,

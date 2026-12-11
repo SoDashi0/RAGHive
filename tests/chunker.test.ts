@@ -1,11 +1,11 @@
-// Тесты чтения файлов и нарезки на куски (наследник convert.py).
+// Tests for file reading and chunking.
 import { describe, expect, it } from "vitest";
 import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
 import { charsPerToken, chunkText, makeChunks, parseFileToText } from "../lib/chunker";
 
-/** Сохранить содержимое во временный файл и вернуть путь. */
+/** Write content to a temp file and return its path. */
 async function tmpFile(name: string, content: Buffer | string): Promise<string> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), "raghive-test-"));
   const file = path.join(dir, name);
@@ -13,7 +13,7 @@ async function tmpFile(name: string, content: Buffer | string): Promise<string> 
   return file;
 }
 
-/** UTF-16BE без BOM: переставляем байты у LE-буфера. */
+/** UTF-16BE without BOM: swap the bytes of an LE buffer. */
 function utf16be(text: string): Buffer {
   const le = Buffer.from(text, "utf16le");
   const be = Buffer.alloc(le.length);
@@ -50,7 +50,7 @@ describe("чтение кодировок", () => {
   });
 
   it("cp1251", async () => {
-    // «Привет» в windows-1251: П CF, р F0, и E8, в E2, е E5, т F2.
+    // A Russian word in windows-1251: one byte per Cyrillic letter.
     const raw = Buffer.from([0xcf, 0xf0, 0xe8, 0xe2, 0xe5, 0xf2]);
     expect(await parseFileToText(await tmpFile("f.txt", raw))).toBe("Привет");
   });
@@ -71,7 +71,7 @@ describe("чтение кодировок", () => {
 });
 
 describe("нарезка", () => {
-  /** Настройки по умолчанию для тестов (режим окна). */
+  /** Default test options (window mode). */
   const opts = (over: Record<string, unknown> = {}) => ({
     size: 1000,
     overlap: 100,
@@ -82,11 +82,11 @@ describe("нарезка", () => {
   });
 
   it("окно в токенах с перекрытием", () => {
-    // Латиница: ~4 символа на токен -> 1000 токенов = ~4000 символов.
+    // Latin: ~4 chars per token -> 1000 tokens = ~4000 chars.
     const text = "word ".repeat(2000); // 10000 символов
     const chunks = chunkText(text, opts(), false);
     expect(chunks.length).toBe(3); // 0..4000, 3600..7600, 7200..10000
-    // перекрытие: хвост первого куска = начало второго (100 токенов = 400 символов)
+    // overlap: the tail of the first chunk equals the head of the second (100 tokens = 400 chars)
     expect(chunks[0].slice(-400)).toBe(chunks[1].slice(0, 400));
   });
 

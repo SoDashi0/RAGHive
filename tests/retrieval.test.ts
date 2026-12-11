@@ -1,9 +1,9 @@
-// Тесты отбора выдачи: абсолютный порог + умная отсечка.
+// Retrieval tests: absolute threshold + smart cutoff.
 import { describe, expect, it } from "vitest";
 import { effectiveCutoff, filterByCutoff } from "../lib/retrieval";
 import { RetrievalSettings } from "../lib/types";
 
-/** Настройки с нужными переопределениями. */
+/** Settings with the needed overrides. */
 function settings(over: Partial<RetrievalSettings> = {}): RetrievalSettings {
   return {
     limit: 6,
