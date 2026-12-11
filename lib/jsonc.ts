@@ -1,16 +1,16 @@
 // =============================================================================
-// lib/jsonc.ts — аккуратная работа с JSONC (JSON с комментариями).
+// lib/jsonc.ts - careful work with JSONC (JSON with comments).
 //
-// Конфиг opencode часто лежит как opencode.jsonc с комментариями, и терять
-// их нельзя. Поэтому:
-//   * для ЧТЕНИЯ — stripJsonc() -> обычный JSON.parse;
-//   * для ЗАПИСИ — точечная вставка/замена нужного куска текста, всё
-//     остальное (комментарии, порядок, форматирование) остаётся как было.
+// The opencode config is often opencode.jsonc with comments, and those must
+// not be lost. Therefore:
+//   * for READING - stripJsonc() -> plain JSON.parse;
+//   * for WRITING - a targeted insert/replace of the needed text fragment,
+//     while everything else (comments, order, formatting) stays as it was.
 //
-// Все функции чистые (только строки) — их легко покрыть тестами.
+// All functions are pure (strings only), so they are easy to cover with tests.
 // =============================================================================
 
-/** Индекс закрывающей кавычки строки, начавшейся в start (с учётом \\"). */
+/** Index of the closing quote of a string starting at start (honouring \\"). */
 function scanString(raw: string, start: number): number {
   let i = start + 1;
   while (i < raw.length) {
@@ -24,7 +24,7 @@ function scanString(raw: string, start: number): number {
   return raw.length - 1;
 }
 
-/** Пропустить пробелы и комментарии. */
+/** Skip whitespace and comments. */
 function skipWs(raw: string, i: number, to = raw.length): number {
   while (i < to) {
     if (/\s/.test(raw[i])) {
@@ -46,7 +46,7 @@ function skipWs(raw: string, i: number, to = raw.length): number {
   return i;
 }
 
-/** Убрать комментарии и висячие запятые, чтобы JSON.parse понял JSONC. */
+/** Strip comments and trailing commas so JSON.parse accepts JSONC. */
 export function stripJsonc(raw: string): string {
   let out = "";
   let i = 0;
@@ -71,11 +71,11 @@ export function stripJsonc(raw: string): string {
     out += ch;
     i++;
   }
-  // Висячие запятые: ", }" и ", ]". (Для проверки конфига этого достаточно.)
+  // Trailing commas: ", }" and ", ]". (Enough for config validation.)
   return out.replace(/,\s*([}\]])/g, "$1");
 }
 
-/** Найти значение ключа key в диапазоне [from, to) и вернуть его позицию. */
+/** Find the value of key within [from, to) and return its position. */
 export function findKey(raw: string, key: string, from = 0, to = raw.length): number {
   let i = from;
   while (i < to) {
@@ -102,7 +102,7 @@ export function findKey(raw: string, key: string, from = 0, to = raw.length): nu
   return -1;
 }
 
-/** Индекс парной закрывающей скобки для объекта/массива, открытого в start. */
+/** Index of the matching closing bracket for the object/array opened at start. */
 export function findMatchingBrace(raw: string, start: number): number {
   const open = raw[start];
   const close = open === "{" ? "}" : "]";
@@ -134,7 +134,7 @@ export function findMatchingBrace(raw: string, start: number): number {
   return -1;
 }
 
-/** JSON с отступом, где каждая строка после первой сдвинута на indent. */
+/** Indented JSON where every line after the first is shifted by indent. */
 function entryText(entry: Record<string, unknown>, indent: string): string {
   return JSON.stringify(entry, null, 2)
     .split("\n")
@@ -142,9 +142,9 @@ function entryText(entry: Record<string, unknown>, indent: string): string {
 }
 
 /**
- * Вставить или обновить mcp.servers["raghive"] в JSONC-тексте,
- * НЕ трогая комментарии и остальной файл.
- * Бросает понятную ошибку, если структура файла неожиданная.
+ * Insert or update mcp.servers["raghive"] in JSONC text without touching
+ * comments or the rest of the file.
+ * Throws a clear error if the file structure is unexpected.
  */
 export function upsertMcpServerJsonc(
   raw: string,
@@ -152,7 +152,7 @@ export function upsertMcpServerJsonc(
 ): string {
   const mcpPos = findKey(raw, "mcp");
 
-  // --- mcp нет: вставляем перед закрывающей скобкой корневого объекта ---
+  // --- no mcp: insert before the closing brace of the root object ---
   if (mcpPos < 0) {
     const last = raw.lastIndexOf("}");
     if (last < 0) throw new Error("конфиг не похож на JSON-объект");
@@ -168,7 +168,7 @@ export function upsertMcpServerJsonc(
 
   const serversPos = findKey(raw, "servers", mcpPos, mcpEnd);
 
-  // --- mcp есть, servers нет ---
+  // --- mcp exists, servers does not ---
   if (serversPos < 0) {
     const insertAt = mcpPos + 1;
     const empty = raw.slice(insertAt).trimStart().startsWith("}");
@@ -182,14 +182,14 @@ export function upsertMcpServerJsonc(
 
   const existingPos = findKey(raw, "raghive", serversPos, serversEnd);
 
-  // --- запись уже есть: заменяем значение целиком ---
+  // --- entry already exists: replace the whole value ---
   if (existingPos >= 0) {
     const valueEnd = raw[existingPos] === "{" ? findMatchingBrace(raw, existingPos) : -1;
     if (valueEnd < 0) throw new Error("существующая запись raghive не в формате объекта");
     return raw.slice(0, existingPos) + entryText(entry, "      ") + raw.slice(valueEnd + 1);
   }
 
-  // --- записи нет: вставляем в начало servers ---
+  // --- no entry: insert at the beginning of servers ---
   const insertAt = serversPos + 1;
   const empty = raw.slice(insertAt).trimStart().startsWith("}");
   const snippet = `\n      "raghive": ${entryText(entry, "      ")}${empty ? "\n    " : ","}`;

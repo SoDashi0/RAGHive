@@ -1,12 +1,12 @@
 // =============================================================================
-// lib/collection-registry.ts — какие коллекции создала НАША консоль.
+// lib/collection-registry.ts - which collections this console created.
 //
-// Зачем: удалять коллекции из Qdrant можно только «свои» — созданные RAGHive
-// или импортированные через неё. Для новых коллекций ведём реестр
-// data/collections.json; для старых определяем ПРИБЛИЗИТЕЛЬНО по структуре
-// payload (см. app/api/collections/route.ts).
+// Deleting collections from Qdrant is allowed only for "own" ones: created by
+// RAGHive or imported through it. New collections are tracked in
+// data/collections.json; for older ones this is estimated APPROXIMATELY from
+// the payload structure (see app/api/collections/route.ts).
 //
-// Доступ ИИ к коллекциям (включить/выключить) хранится отдельно, в конфиге.
+// AI access to collections (enable/disable) is stored separately, in the config.
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -15,14 +15,14 @@ import { DATA_DIR } from "./paths";
 
 export interface CollectionRecord {
   name: string;
-  /** Кто создал: индексация, импорт или пересоздание из «Настроек». */
+  /** Who created it: indexing, import or a recreate from Settings. */
   createdBy: "index" | "import" | "recreate";
   createdAt: string;
 }
 
 const REGISTRY_PATH = path.join(DATA_DIR, "collections.json");
 
-/** Прочитать реестр (битый/отсутствующий файл = пусто). */
+/** Read the registry (broken or missing file = empty). */
 export async function loadRegistry(): Promise<CollectionRecord[]> {
   try {
     const parsed = JSON.parse(await fs.readFile(REGISTRY_PATH, "utf-8"));
@@ -32,7 +32,7 @@ export async function loadRegistry(): Promise<CollectionRecord[]> {
   }
 }
 
-/** Запомнить коллекцию, созданную нашей консолью (тихо, если не вышло). */
+/** Record a collection created by this console (silent on failure). */
 export async function registerCollection(
   name: string,
   createdBy: CollectionRecord["createdBy"],
@@ -46,11 +46,11 @@ export async function registerCollection(
     await fs.writeFile(tmp, JSON.stringify({ collections: records }, null, 2), "utf-8");
     await fs.rename(tmp, REGISTRY_PATH);
   } catch {
-    // Реестр не критичен: коллекция просто не получит кнопку удаления.
+    // The registry is not critical: the collection simply gets no delete button.
   }
 }
 
-/** Убрать запись из реестра при удалении коллекции. */
+/** Remove the record when the collection is deleted. */
 export async function unregisterCollection(name: string): Promise<void> {
   try {
     const records = (await loadRegistry()).filter((r) => r.name !== name);
@@ -59,6 +59,6 @@ export async function unregisterCollection(name: string): Promise<void> {
     await fs.writeFile(tmp, JSON.stringify({ collections: records }, null, 2), "utf-8");
     await fs.rename(tmp, REGISTRY_PATH);
   } catch {
-    // не критично
+    // not critical
   }
 }
