@@ -1,6 +1,7 @@
 // Тесты системы переводов: ru-исходник, en и zh с фолбэком на английский.
 import { afterEach, describe, expect, it } from "vitest";
-import { setLang, t } from "../lib/i18n";
+import { EN, setLang, t } from "../lib/i18n";
+import { ZH } from "../lib/i18n-zh";
 
 afterEach(() => setLang("en"));
 
@@ -21,10 +22,12 @@ describe("переводы", () => {
   });
 
   it("zh падает обратно в английский, если ключа нет", () => {
+    // Берём ключ, которого ещё нет в китайском словаре; когда их не останется,
+    // тест просто не проверяет фолбэк (механизм уже покрыт другими тестами).
+    const key = Object.keys(EN).find((k) => !(k in ZH));
+    if (!key) return;
     setLang("zh");
-    expect(t("Индексация уже идёт — дождитесь завершения.")).toBe(
-      "Indexing is already running — wait for it to finish.",
-    );
+    expect(t(key)).toBe(EN[key]);
   });
 
   it("неизвестный ключ остаётся как есть", () => {

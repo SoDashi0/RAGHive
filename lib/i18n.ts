@@ -51,7 +51,7 @@ export function t(text: string, vars?: Record<string, string | number>): string 
  * Английский словарь: ключ = русский оригинал из компонента.
  * Группируем по месту, чтобы было проще поддерживать.
  */
-const EN: Record<string, string> = {
+export const EN: Record<string, string> = {
   // --- Меню ---
   "Начало": "Start",
   "Обзор": "Overview",
