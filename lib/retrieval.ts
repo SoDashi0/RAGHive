@@ -18,18 +18,18 @@
 
 import { RetrievalSettings } from "./types";
 
-/** Всё, что умеет участвовать в отборе, обязано иметь score. */
+/** Anything that can take part in filtering must have a score. */
 export interface Scored {
   score: number;
 }
 
-/** Зажать число в диапазон (NaN/Infinity -> min, чтобы конфиг-мусор не ломал поиск). */
+/** Clamp a number into a range (NaN/Infinity -> min, so bad config cannot break search). */
 export function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
 }
 
-/** Эффективная отсечка для набора весов при данных настройках (0..1). */
+/** Effective cutoff for a set of weights under the given settings (0..1). */
 export function effectiveCutoff(scores: number[], settings: RetrievalSettings): number {
   const top = scores.length ? Math.max(...scores) : 0;
   let cutoff = clamp(settings.minScore, 0, 1);
@@ -42,7 +42,7 @@ export function effectiveCutoff(scores: number[], settings: RetrievalSettings): 
   return Math.round(cutoff * 1e6) / 1e6;
 }
 
-/** Итог отбора: лучший вес, отсечка, прошедшие куски, сколько отсеяно. */
+/** Selection result: best weight, cutoff, kept chunks, how many were dropped. */
 export interface FilterResult<T extends Scored> {
   maxScore: number;
   cutoff: number;
@@ -50,7 +50,7 @@ export interface FilterResult<T extends Scored> {
   dropped: number;
 }
 
-/** Отфильтровать выдачу по настройкам. Порядок кусков сохраняется. */
+/** Filter hits by the settings. Chunk order is preserved. */
 export function filterByCutoff<T extends Scored>(
   hits: T[],
   settings: RetrievalSettings,

@@ -1,22 +1,22 @@
 // =============================================================================
-// lib/paths.ts — где приложение хранит свои данные.
-// Все «живые» данные (конфиг, манифест, мета коллекции) лежат в папке
-// <проект>/data — так их легко найти, забэкапить и вынести в gitignore.
+// lib/paths.ts - where the application keeps its data.
+// All runtime data (config, manifest, collection metadata) lives in
+// <project>/data, so it is easy to find, back up and keep out of git.
 // =============================================================================
 
 import path from "path";
 
-/** Корень данных. process.cwd() — это папка проекта, где запущен `npm run dev`. */
+/** Data root. process.cwd() is the project folder where the server runs. */
 export const DATA_DIR = path.join(process.cwd(), "data");
 
-/** Файл конфигурации (создаётся автоматически при первом запуске). */
+/** Configuration file (created automatically on first run). */
 export const CONFIG_PATH = path.join(DATA_DIR, "config.json");
 
-/** Манифест инкрементальной индексации. */
+/** Incremental indexing manifest. */
 export const MANIFEST_PATH = path.join(DATA_DIR, "manifest.json");
 
-/** Мета-информация о коллекции (провайдер, модель, размерность). */
+/** Collection metadata (provider, model, dimension). */
 export const COLLECTION_META_PATH = path.join(DATA_DIR, "collection-meta.json");
 
-/** Журнал прогонов индексации (обычный JSON-файл — можно забрать руками). */
+/** Indexing run journal (a plain JSON file that can be taken by hand). */
 export const HISTORY_PATH = path.join(DATA_DIR, "history.json");

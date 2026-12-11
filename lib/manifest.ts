@@ -1,18 +1,18 @@
 // =============================================================================
-// lib/manifest.ts — память о том, что уже проиндексировано.
+// lib/manifest.ts - the record of what has already been indexed.
 //
-// Манифест = { "путь к файлу": { hash, ids, chunks, indexedAt } }.
+// Manifest = { "file path": { hash, ids, chunks, indexedAt } }.
 //
-// Инкрементальность работает так:
-//   1. При обходе считаем sha256 содержимого каждого файла.
-//   2. Хеш совпал с манифестом -> файл не трогаем (0 запросов к эмбеддеру).
-//   3. Хеш другой -> удаляем старые точки этого файла (ids из манифеста),
-//      нарезаем заново, заливаем новые, обновляем запись.
-//   4. Файлы, которые БЫЛИ в манифесте, но исчезли с диска -> удаляем их точки.
+// How incrementality works:
+//   1. While walking, compute the sha256 of each file's contents.
+//   2. Hash matches the manifest -> skip the file (zero embedder calls).
+//   3. Hash differs -> delete that file's old points (ids from the manifest),
+//      re-chunk, upload the new ones and update the record.
+//   4. Files that WERE in the manifest but are gone from disk -> delete points.
 //
-// Именно это убирает главный недостаток твоего батника: больше не нужен
-// «CLEAN rebuild» после каждой правки одного файла — база обновляется
-// точечно, а полная пересборка остаётся как осознанная «красная кнопка».
+// This removes the main drawback of a script-based pipeline: no full rebuild
+// after every single-file edit. The base updates point by point, and a full
+// rebuild stays an intentional "red button".
 // =============================================================================
 
 import crypto from "crypto";
@@ -32,7 +32,7 @@ export async function loadManifest(): Promise<Manifest> {
   }
 }
 
-/** Атомарная запись (tmp + rename) — чтобы сбой не оставил битый манифест. */
+/** Atomic write (tmp + rename) so a crash cannot leave a broken manifest. */
 export async function saveManifest(manifest: Manifest): Promise<void> {
   await fs.mkdir(DATA_DIR, { recursive: true });
   const tmp = MANIFEST_PATH + ".tmp";
@@ -40,12 +40,12 @@ export async function saveManifest(manifest: Manifest): Promise<void> {
   await fs.rename(tmp, MANIFEST_PATH);
 }
 
-/** sha256 содержимого файла — «отпечаток» содержимого, а не mtime. */
+/** sha256 of the file contents - a content fingerprint, not mtime. */
 export function hashBuffer(raw: Buffer): string {
   return crypto.createHash("sha256").update(raw).digest("hex");
 }
 
-/** Очистить манифест (при полной пересборке). */
+/** Reset the manifest (on a full rebuild). */
 export async function resetManifest(): Promise<Manifest> {
   await saveManifest(EMPTY_MANIFEST);
   return { files: {} };

@@ -1,11 +1,9 @@
 // =============================================================================
-// lib/collection-meta.ts — «отпечаток» модели, под которую создана коллекция.
+// lib/collection-meta.ts - the model "fingerprint" a collection was made for.
 //
-// История вопроса: в твоём батнике была подсказка
-//   «fingerprint mismatch -> сменилась модель/размерность эмбеддингов».
-// Qdrant не хранит произвольных метаданных коллекции, поэтому мы держим
-// их в соседнем файле data/collection-meta.json. Индексатор сравнивает
-// dim/модель ДО загрузки и выдаёт понятное предупреждение вместо падения.
+// Qdrant does not store arbitrary collection metadata, so it is kept in the
+// neighbouring file data/collection-meta.json. The indexer compares dimension
+// and model BEFORE uploading and reports a clear warning instead of failing.
 // =============================================================================
 
 import { promises as fs } from "fs";
@@ -32,6 +30,6 @@ export async function clearCollectionMeta(): Promise<void> {
   try {
     await fs.unlink(COLLECTION_META_PATH);
   } catch {
-    // Файла может не быть — это нормально.
+    // The file may not exist - that is fine.
   }
 }
