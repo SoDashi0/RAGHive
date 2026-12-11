@@ -824,4 +824,5 @@ export const ZH: Record<string, string> = {
   "или путь на диске: D:\\\\backup\\\\lora_exp_1.json": "或磁盘路径：D:\\\\backup\\\\lora_exp_1.json",
   "Например: node_modules, .git, tmp": "例如：node_modules, .git, tmp",
   "Посчитать файлы": "统计文件",
+  "Быстрее всего: только векторы.": "最快：仅向量。",
 };

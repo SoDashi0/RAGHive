@@ -999,4 +999,5 @@ export const EN: Record<string, string> = {
   "или путь на диске: D:\\\\backup\\\\lora_exp_1.json": "or a path on disk: D:\\\\backup\\\\lora_exp_1.json",
   "Например: node_modules, .git, tmp": "For example: node_modules, .git, tmp",
   "Посчитать файлы": "Count files",
+  "Быстрее всего: только векторы.": "Fastest: vectors only.",
 };
