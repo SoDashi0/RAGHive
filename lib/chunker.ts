@@ -1,23 +1,24 @@
 // =============================================================================
-// lib/chunker.ts — чтение файлов и нарезка на куски.
+// lib/chunker.ts - file reading and chunking.
 //
-// Это эволюция твоего convert.py, перенесённая в Node:
-//   - те же форматы: .txt .md .json .jsonl .docx (+ .pdf в 0.3)
-//   - тот же fallback кодировок: UTF-8 -> cp1251 (ло́ра с Windows любит cp1251)
-//   - тот же приём с JSON: парсим и вытаскиваем все строковые значения,
-//     а если не распарсилось — читаем файл как обычный текст
-//   - та же схема стабильного id: sha256("путь|индекс|превью")
-//   - то же окно, что было в convert.py, но теперь в ТОКЕНАХ: size/overlap
-//     считаются как токены (оценка по языку текста), а не символы.
-//     RU: слово ≈ 2–4 токена · EN: a word ≈ 1–2 tokens.
+// Formats, encoding fallbacks and the stable-id scheme are inherited from the
+// original Python converter, ported to Node:
+//   - same formats: .txt .md .json .jsonl .docx .pdf
+//   - same encoding fallback: UTF-8 -> cp1251 -> best effort
+//   - same JSON trick: parse and pull out all string values, otherwise read the
+//     file as plain text
+//   - same stable id scheme: sha256("path|index|preview")
+//   - the same window as before, but now in TOKENS: size/overlap are token
+//     counts (estimated from the text language), not characters.
+//     RU: a word is about 2-4 tokens - EN: a word is about 1-2 tokens.
 //
-// Что улучшено:
-//   1. .md режется по заголовкам сначала, окно применяется к крупным секциям —
-//      куски получаются «о смысле», а не «по счётчику символов».
-//   2. .jsonl парсится построчно (каждая строка — отдельный JSON-объект).
-//   3. .docx читается mammoth'ом — он достаёт и таблицы (convert.py терял их).
-//   4. .pdf читается unpdf (pdf.js без нативной обвязки) — текст всех страниц.
-//      ВНИМАНИЕ: сканы-картинки без текстового слоя дадут пустоту (OCR нет).
+// Improvements:
+//   1. .md is split by headings first, and the window applies to large
+//      sections, so chunks follow meaning rather than a character counter.
+//   2. .jsonl is parsed line by line (each line is a separate JSON object).
+//   3. .docx is read with mammoth, which also extracts tables.
+//   4. .pdf is read with unpdf (pdf.js without native bindings) - all pages.
+//      NOTE: image-only scans without a text layer come out empty (no OCR).
 // =============================================================================
 
 import crypto from "crypto";
@@ -26,24 +27,24 @@ import mammoth from "mammoth";
 import { extractText, getDocumentProxy } from "unpdf";
 import { Chunk } from "./types";
 
-/** Дефолтный набор расширений — как в convert.py + json/jsonl/pdf. */
+/** Default extension set: text, markdown, json, jsonl, docx and pdf. */
 export const DEFAULT_EXTENSIONS = [".txt", ".md", ".json", ".jsonl", ".docx", ".pdf"];
 
-/** Максимальный размер читаемого файла (10 МБ) — защита от бинарного мусора. */
+/** Maximum readable file size (10 MB) - a guard against binary junk. */
 export const MAX_FILE_BYTES = 10 * 1024 * 1024;
 
 /**
- * Чтение текста с определением кодировки.
- * Порядок: BOM (UTF-8/UTF-16) -> эвристика UTF-16 без BOM -> строгий UTF-8 ->
- * windows-1251 (русская лора с Windows) -> чтение с заменой битых символов.
+ * Read text, detecting the encoding.
+ * Order: BOM (UTF-8/UTF-16) -> UTF-16 heuristic without BOM -> strict UTF-8 ->
+ * windows-1251 -> read with replacement of broken characters.
  *
- * Тонкость Node: Buffer.toString("utf-8") НИКОГДА не бросает ошибку —
- * молча подставляет U+FFFD. Поэтому строгая проверка через TextDecoder(fatal).
- * И отдельная тонкость UTF-16: текст в ней часто «валиден» как UTF-8
- * (нулевые байты допустимы), поэтому нули проверяем ДО UTF-8.
+ * Node subtlety: Buffer.toString("utf-8") NEVER throws - it silently inserts
+ * U+FFFD. That is why a strict TextDecoder(fatal) check comes first. Another
+ * subtlety: UTF-16 text is often "valid" UTF-8 (NUL bytes are legal), so
+ * NUL-based detection runs BEFORE UTF-8.
  */
 async function readTextBuffer(raw: Buffer): Promise<string> {
-  // 1. BOM — самый надёжный признак.
+  // 1. BOM - the most reliable marker.
   if (raw.length >= 3 && raw[0] === 0xef && raw[1] === 0xbb && raw[2] === 0xbf) {
     return raw.subarray(3).toString("utf-8");
   }
@@ -54,9 +55,10 @@ async function readTextBuffer(raw: Buffer): Promise<string> {
     return new TextDecoder("utf-16be").decode(raw.subarray(2));
   }
 
-  // 2. Без BOM: эвристика UTF-16 по «половине» байтов.
-  //    У UTF-16LE нечётные байты почти всегда < 0x20 (0x00 у ASCII, 0x04 у кириллицы),
-  //    у UTF-16BE — чётные. У обычного 8-битного текста такого перекоса нет.
+  // 2. Without BOM: UTF-16 heuristic on the byte halves.
+  //    For UTF-16LE the odd bytes are almost always < 0x20 (0x00 for ASCII,
+  //    0x04 for Cyrillic); for UTF-16BE the even ones. Plain 8-bit text has no
+  //    such skew.
   const sample = raw.subarray(0, Math.min(raw.length, 4096));
   const halfLooksLikeHighByte = (offset: number): boolean => {
     let small = 0;
@@ -70,7 +72,7 @@ async function readTextBuffer(raw: Buffer): Promise<string> {
   if (halfLooksLikeHighByte(1)) return new TextDecoder("utf-16le").decode(raw);
   if (halfLooksLikeHighByte(0)) return new TextDecoder("utf-16be").decode(raw);
 
-  // 3. Строгий UTF-8, затем cp1251, затем «как есть» с заменой.
+  // 3. Strict UTF-8, then cp1251, then as-is with replacement.
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(raw);
   } catch {
@@ -82,7 +84,7 @@ async function readTextBuffer(raw: Buffer): Promise<string> {
   }
 }
 
-/** Из произвольного JSON-дерева собираем все строковые значения. Прямой перенос walk() из convert.py. */
+/** Collect all string values from an arbitrary JSON tree. */
 function walkJson(value: unknown, lines: string[]): void {
   if (typeof value === "string") {
     lines.push(value);
@@ -95,9 +97,9 @@ function walkJson(value: unknown, lines: string[]): void {
   }
 }
 
-/** Чтение .json/.jsonl: текст лоры из строковых значений, при ошибке — файл как есть. */
+/** Read .json/.jsonl: text from string values, or the raw file when parsing fails. */
 async function readJsonLike(raw: Buffer, jsonl: boolean): Promise<string> {
-  const text = (await readTextBuffer(raw)).replace(/^\uFEFF/, ""); // BOM долой
+  const text = (await readTextBuffer(raw)).replace(/^\uFEFF/, ""); // drop the BOM
   const lines: string[] = [];
   const tryParse = (chunk: string): boolean => {
     try {
@@ -108,8 +110,8 @@ async function readJsonLike(raw: Buffer, jsonl: boolean): Promise<string> {
     }
   };
   if (jsonl) {
-    // JSONL: каждая строка — самостоятельный JSON. Битую строку пропускаем,
-    // но не роняем весь файл (в лоре бывают служебные строки).
+    // JSONL: each line is standalone JSON. A broken line is skipped instead of
+    // failing the whole file (notes often contain service lines).
     let ok = false;
     for (const line of text.split("\n")) {
       if (!line.trim()) continue;
@@ -122,16 +124,16 @@ async function readJsonLike(raw: Buffer, jsonl: boolean): Promise<string> {
   return text;
 }
 
-/** Чтение .docx через mammoth: текст + содержимое таблиц. */
+/** Read .docx with mammoth: text plus table contents. */
 async function readDocx(raw: Buffer): Promise<string> {
   const result = await mammoth.extractRawText({ buffer: raw });
   return result.value;
 }
 
 /**
- * Чтение .pdf: pdf.js вытаскивает текстовый слой со всех страниц.
- * mergePages: true -> один общий текст (дальше его режет обычное окно).
- * Сканы-картинки без текстового слоя вернут пустую строку (OCR мы не делаем).
+ * Read .pdf: pdf.js extracts the text layer of every page.
+ * mergePages: true -> one combined text (the window splits it afterwards).
+ * Image-only scans without a text layer return an empty string (no OCR).
  */
 async function readPdf(raw: Buffer): Promise<string> {
   const pdf = await getDocumentProxy(new Uint8Array(raw));
@@ -139,7 +141,7 @@ async function readPdf(raw: Buffer): Promise<string> {
   return text;
 }
 
-/** Главная функция чтения: возвращает текст файла в любом поддерживаемом формате. */
+/** Main read function: returns the file text for any supported format. */
 export async function parseFileToText(abs: string): Promise<string> {
   const raw = await fs.readFile(abs);
   const ext = abs.slice(abs.lastIndexOf(".")).toLowerCase();
@@ -158,8 +160,8 @@ export async function parseFileToText(abs: string): Promise<string> {
 }
 
 /**
- * Разбивка markdown по заголовкам.
- * Каждый заголовок остаётся в начале своей секции — контекст не теряется.
+ * Split markdown by headings.
+ * Each heading stays at the start of its section so context is preserved.
  */
 function splitMarkdownSections(text: string): string[] {
   const lines = text.split("\n");
@@ -167,7 +169,7 @@ function splitMarkdownSections(text: string): string[] {
   let current: string[] = [];
   const isHeading = (line: string) => /^#{1,6}\s/.test(line);
   for (const line of lines) {
-    // Новый блок начинаем только если текущий уже непуст.
+    // Start a new block only if the current one is not empty.
     if (isHeading(line) && current.some((l) => l.trim())) {
       sections.push(current.join("\n").trim());
       current = [line];
@@ -179,7 +181,7 @@ function splitMarkdownSections(text: string): string[] {
   return sections.filter((s) => s.trim());
 }
 
-/** Классическое окно: куски по `size` символов с шагом `size - overlap`. */
+/** Classic window: pieces of size characters with a step of size - overlap. */
 function windowChunk(text: string, size: number, overlap: number): string[] {
   const step = Math.max(size - overlap, 1);
   const out: string[] = [];
@@ -192,16 +194,15 @@ function windowChunk(text: string, size: number, overlap: number): string[] {
 }
 
 /**
- * Оценка «сколько символов в среднем на один токен».
+ * Estimate characters per token.
  *
- * Точного токенизатора эмбеддинг-модели у нас нет (Ollama его не отдаёт),
- * поэтому оцениваем по языку: латиница ~4 символа на токен, кириллица ~2.5
- * (русский текст для BPE-токенизаторов «дороже»).
+ * No exact tokenizer of the embedding model is available (Ollama does not
+ * expose it), so the estimate is language-based: Latin ~4 chars per token,
+ * Cyrillic ~2.5 (Russian is more expensive for BPE tokenizers).
  *
- * Ориентир по словам (так удобнее выбирать размер):
- *   RU: 1 русское слово ≈ 2–4 токена (1000 токенов ≈ 250–500 слов).
- *   EN: 1 English word ≈ 1–2 tokens (1000 tokens ≈ 500–1000 words).
-
+ * Word reference (handy when choosing a size):
+ *   RU: 1 Russian word ≈ 2-4 tokens.
+ *   EN: 1 English word ≈ 1-2 tokens.
  */
 export function charsPerToken(text: string): number {
   const sample = text.slice(0, 4000);
@@ -216,16 +217,16 @@ export function charsPerToken(text: string): number {
     }
   }
   const share = letters ? cyrillic / letters : 0;
-  // 4 символа/токен для чистого английского, 2.5 для чистого русского.
+  // 4 chars per token for pure English, 2.5 for pure Russian.
   return 4 - 1.5 * share;
 }
 
-/** Оценка числа токенов в тексте. */
+/** Estimate the token count of a text. */
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / charsPerToken(text));
 }
 
-/** Настройки нарезки (совпадают с полем chunking конфига). */
+/** Chunking options (match the chunking field of the config). */
 export interface ChunkingOptions {
   size: number;
   overlap: number;
@@ -234,14 +235,14 @@ export interface ChunkingOptions {
   limitParagraphs: boolean;
 }
 
-/** Сколько слов в тексте (для минимума абзаца). */
+/** Word count of a text (for the paragraph minimum). */
 export function wordCount(text: string): number {
   return text.split(/\s+/).filter(Boolean).length;
 }
 
 /**
- * Абзацы и заголовки: абзац отделён пустой строкой,
- * заголовок markdown всегда становится отдельным блоком.
+ * Paragraphs and headings: a paragraph is separated by a blank line, and a
+ * markdown heading always becomes its own block.
  */
 export function splitBlocks(text: string): { text: string; heading: boolean }[] {
   const blocks: { text: string; heading: boolean }[] = [];
@@ -265,7 +266,7 @@ export function splitBlocks(text: string): { text: string; heading: boolean }[] 
   return blocks;
 }
 
-/** Режем длинный текст на куски не длиннее maxChars по границам слов. */
+/** Split long text into pieces no longer than maxChars, at word boundaries. */
 export function splitByWords(text: string, maxChars: number): string[] {
   const pieces: string[] = [];
   let current = "";
@@ -282,7 +283,7 @@ export function splitByWords(text: string, maxChars: number): string[] {
   return pieces;
 }
 
-/** Хвост текста для нахлёста, начиная с границы слова. */
+/** Text tail for overlap, starting at a word boundary. */
 function overlapTail(text: string, chars: number): string {
   if (chars <= 0) return "";
   const tail = text.slice(-chars);
@@ -291,15 +292,15 @@ function overlapTail(text: string, chars: number): string {
 }
 
 /**
- * Нарезка ПО АБЗАЦАМ.
+ * Paragraph chunking.
  *
- * Правила:
- *  - один абзац = один кусок; абзац меньше минимума слов клеится со следующим
- *    (не выбрасывается);
- *  - заголовок всегда начинает новый кусок;
- *  - огромный абзац (если включён лимит) режется по словам до размера куска,
- *    а его ОСТАТОК переносится в следующий кусок (ничего не теряем);
- *  - нахлёст (в токенах) переносится в начало следующего куска по границе слова.
+ * Rules:
+ *  - one paragraph = one chunk; a paragraph below the word minimum is merged
+ *    into the next one (never dropped);
+ *  - a heading always starts a new chunk;
+ *  - a huge paragraph (if the limit is on) is split by words up to the chunk
+ *    size, and its REMAINDER is carried into the next chunk (nothing is lost);
+ *  - the overlap (in tokens) is carried into the next chunk at a word boundary.
  */
 function paragraphChunks(text: string, opts: ChunkingOptions): string[] {
   const factor = charsPerToken(text);
@@ -307,8 +308,8 @@ function paragraphChunks(text: string, opts: ChunkingOptions): string[] {
   const overlapChars = Math.round(Math.min(opts.overlap, Math.max(0, opts.size - 1)) * factor);
 
   const chunks: string[] = [];
-  let pending = ""; // мелкий абзац/остаток — приклеим к следующему куску
-  let lastTail = ""; // хвост прошлого куска для нахлёста
+  let pending = ""; // small paragraph or remainder glued to the next chunk
+  let lastTail = ""; // tail of the previous chunk for the overlap
 
   const emit = (piece: string) => {
     const body = piece.trim();
@@ -322,7 +323,7 @@ function paragraphChunks(text: string, opts: ChunkingOptions): string[] {
       emit(paragraph);
       return;
     }
-    // Огромный абзац: режем по словам; последний остаток НЕ выбрасываем.
+    // Huge paragraph: split by words; the last remainder is NOT dropped.
     const pieces = splitByWords(paragraph, maxChars);
     for (let i = 0; i < pieces.length; i++) {
       const isLast = i === pieces.length - 1;
@@ -337,30 +338,30 @@ function paragraphChunks(text: string, opts: ChunkingOptions): string[] {
   for (const block of splitBlocks(text)) {
     if (block.heading) {
       if (pending.trim()) emitParagraph(pending);
-      pending = block.text; // заголовок начинает новый кусок
+      pending = block.text; // a heading starts a new chunk
       continue;
     }
     const paragraph = pending ? `${pending}\n\n${block.text}` : block.text;
     pending = "";
     if (wordCount(paragraph) < opts.minWords) {
-      pending = paragraph; // мелкий абзац: к следующему
+      pending = paragraph; // small paragraph: merge into the next one
       continue;
     }
     emitParagraph(paragraph);
   }
-  if (pending.trim()) emitParagraph(pending); // не теряем хвост файла
+  if (pending.trim()) emitParagraph(pending); // never lose the tail of the file
   return chunks;
 }
 
 /**
- * Нарезка текста на куски В ТОКЕНАХ (оценка).
- * mode "window" — равномерное окно (для .md сначала секции по заголовкам);
- * mode "paragraphs" — по абзацам (см. paragraphChunks).
+ * Chunk text into pieces counted in TOKENS (estimated).
+ * mode "window" - an even window (for .md, sections by headings first);
+ * mode "paragraphs" - by paragraphs (see paragraphChunks).
  */
 export function chunkText(text: string, opts: ChunkingOptions, isMarkdown: boolean): string[] {
   if (opts.mode === "paragraphs") return paragraphChunks(text, opts);
 
-  // Переводим токены в символы под конкретный текст (язык влияет на оценку).
+  // Convert tokens to characters for this text (language affects the estimate).
   const factor = charsPerToken(text);
   const charSize = Math.max(50, Math.round(opts.size * factor));
   const overlapTokens = Math.min(Math.max(0, opts.overlap), Math.max(0, opts.size - 1));
@@ -376,23 +377,23 @@ export function chunkText(text: string, opts: ChunkingOptions, isMarkdown: boole
         pieces.push(...windowChunk(section, charSize, charOverlap));
       }
     }
-    // Совсем короткий файл без заголовков может склеиться в один кусок — ок.
+    // A very short file without headings may end up as one chunk - fine.
     return pieces.filter((p) => p.trim());
   }
   return windowChunk(text, charSize, charOverlap);
 }
 
-/** UUID-форма стабильного ключа (см. lib/qdrant.ts, почему UUID). */
+/** UUID form of the stable key (see lib/qdrant.ts for why). */
 function keyToUuid(key: string): string {
   const hex = crypto.createHash("sha256").update(key, "utf-8").digest("hex").slice(0, 32);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 }
 
 /**
- * Файл -> список кусков со стабильными ключами.
- * size/overlap задаются в ТОКЕНАХ (оценка), см. chunkText.
- * relPath — путь относительно корня источника, он попадает в ключ и в payload,
- * поэтому перенос папки-источника в другое место НЕ ломает инкрементальность.
+ * File -> list of chunks with stable keys.
+ * size/overlap are TOKENS (estimated), see chunkText.
+ * relPath is relative to the source root; it goes into the key and the payload,
+ * so moving the source folder elsewhere does NOT break incrementality.
  */
 export function makeChunks(
   relPath: string,
@@ -403,7 +404,7 @@ export function makeChunks(
   const pieces = chunkText(text, chunking, isMarkdown);
   const chunks: Chunk[] = [];
   pieces.forEach((piece, index) => {
-    // Тот же состав ключа, что в convert.py: путь|индекс|превью(120 симв.).
+    // Same key composition as before: path|index|preview (120 chars).
     const key = `${relPath}|${index}|${piece.slice(0, 120)}`;
     chunks.push({ key, uuid: keyToUuid(key), index, text: piece });
   });
