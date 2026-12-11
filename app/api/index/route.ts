@@ -1,6 +1,6 @@
 // =============================================================================
-// app/api/index/route.ts — запуск индексации (POST).
-// Индексация фоновая: сразу возвращаем статус, прогресс смотрим в /api/index/status.
+// app/api/index/route.ts - starting indexing (POST).
+// Indexing runs in the background: this returns immediately, progress is at /api/index/status.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -15,11 +15,11 @@ export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     fullRebuild?: boolean;
     cleanOpenCode?: boolean;
-    /** Что делать с запущенным opencode: "closet(" (закрыть и открыть после) или ")ignore". */
+    /** What to do with running opencode: "close" (close and reopen after) or "ignore". */
     openCodeAction?: "close" | "ignore";
   };
   const config = await loadConfig();
-  // Язык нужен для серверных сообщений (тот же словарь, что у клиента).
+  // The language is needed for server messages (same dictionary as the client).
   setLang(config.language);
 
   if (!config.sources.length) {
@@ -30,12 +30,12 @@ export async function POST(req: Request) {
   }
 
   const fullRebuild = Boolean(body.fullRebuild);
-  // Чистка кэша opencode имеет смысл только при полной пересборке.
+  // opencode cache cleanup only makes sense on a full rebuild.
   const cleanOpenCode = fullRebuild && Boolean(body.cleanOpenCode);
 
-  // --- opencode запущен? ---
-  // Он держит файлы кэша/wiki, поэтому перед ручной индексацией предлагаем его
-  // закрыть. Без ответа пользователя (openCodeAction) задачу не запускаем.
+  // --- is opencode running? ---
+  // It keeps cache/wiki files open, so before a manual run we offer to close it.
+  // Without the user's answer (openCodeAction) the job is not started.
   const running = await findOpenCodeProcesses();
   const openCodeAction = body.openCodeAction;
   let reopenOpenCode: string[] = [];
@@ -63,7 +63,7 @@ export async function POST(req: Request) {
         { status: 500 },
       );
     }
-    // Запомним, что открыть снова (уникальные пути exe).
+    // Remember what to reopen (unique exe paths).
     reopenOpenCode = [...new Set(running.map((p) => p.path).filter((p): p is string => Boolean(p)))];
   }
 

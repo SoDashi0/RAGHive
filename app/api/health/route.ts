@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/health/route.ts — единая проверка всего окружения.
-// Это «шаг [0/6] Подготовка» из твоего старого батника, только в виде данных:
-// UI рисует бейджи, а тебе больше не нужно читать консоль — статусы видны всегда.
+// app/api/health/route.ts - one check for the whole environment.
+// The old bat file's "preparation" step, but as data: the UI draws badges, so
+// there is no need to read a console - statuses are always visible.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -13,7 +13,7 @@ import { findOpenCodeProcesses } from "@/lib/opencode-process";
 
 export const dynamic = "force-dynamic";
 
-/** Проверка локального сервера: Ollama (/api/tags) или OpenAI-совместимый (/v1/models). */
+/** Local server check: Ollama (/api/tags) or OpenAI-compatible (/v1/models). */
 async function checkLocal(baseUrl: string, model: string) {
   const base = baseUrl.replace(/\/+$/, "");
   // 1. Ollama?
@@ -22,7 +22,7 @@ async function checkLocal(baseUrl: string, model: string) {
     if (res.ok) {
       const data = await res.json();
       const models: string[] = (data?.models ?? []).map((m: { name: string }) => m.name);
-      // Ollama дописывает ":latest" к моделям без тега — учитываем оба варианта.
+      // Ollama appends ":latest" to untagged models - account for both.
       const wanted = model.split(":")[0];
       const found = models.some((m) => m === model || m.split(":")[0] === wanted);
       return {
@@ -32,7 +32,7 @@ async function checkLocal(baseUrl: string, model: string) {
       };
     }
   } catch {
-    // Не Ollama (или не запущен) — пробуем OpenAI-совместимый список моделей.
+    // Not Ollama (or not running) - try the OpenAI-compatible model list.
   }
   // 2. vLLM / LM Studio / llama.cpp?
   try {
@@ -70,8 +70,8 @@ export async function GET() {
       exists: info.exists,
       dim: info.dim,
       pointsCount: info.pointsCount,
-      // «Отпечаток» модели из мета-файла — так UI может предупредить
-      // о несовпадении ДО запуска индексации.
+      // Model "fingerprint" from the metadata file, so the UI can warn about
+      // a mismatch BEFORE indexing starts.
       meta: meta
         ? { provider: meta.provider, model: meta.model, dim: meta.dim, createdAt: meta.createdAt }
         : null,
@@ -80,7 +80,7 @@ export async function GET() {
     collection = { error: (err as Error).message };
   }
 
-  // --- Эмбеддер: для ollama проверяем сервис и модель, mock всегда жив ---
+  // --- Embedder: for ollama check the service and model, mock is always alive ---
   let embedding: Record<string, unknown> = { provider: config.embedding.provider };
   if (config.embedding.provider === "ollama") {
     embedding = {
@@ -104,7 +104,7 @@ export async function GET() {
     qdrant: { ok: qdrantOk, version: qdrantVersion, url: config.qdrant.url },
     embedding,
     collection,
-    // Запущен ли opencode: бейдж в шапке открывает/выводит его.
+    // Whether opencode runs: the badge in the header opens/focuses it.
     opencode: { running: (await findOpenCodeProcesses()).length > 0 },
   });
 }

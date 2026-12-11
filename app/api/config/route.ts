@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/config/route.ts — чтение и сохранение конфигурации.
-// GET  -> маскированный конфиг (ключ API не уходит из сервера)
-// PUT  -> merge присланного патча; apiKeyUpdate undefined = «ключ не трогать»
+// app/api/config/route.ts - reading and saving the configuration.
+// GET  -> masked config (the API key never leaves the server)
+// PUT  -> merge the incoming patch; apiKeyUpdate undefined = keep the key
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -22,11 +22,11 @@ export async function PUT(req: Request) {
   const current = await loadConfig();
   const next = mergeConfig(current, patch);
   await saveConfig(next);
-  // Вотчер перезапускаем под новый конфиг (включён/выключен, другие папки, пауза).
+  // Restart the watcher for the new config (on/off, other folders, pause).
   await syncAutoIndex(next);
-  // Таймер авто-бэкапа настроек тоже зависит от конфига.
+  // The settings auto-backup timer also depends on the config.
   await syncSettingsBackup(next);
-  // Лимиты журнала могли уменьшиться — сразу подрезаем историю.
+  // Journal limits may have shrunk - prune the history right away.
   await pruneHistory(next.history);
   return NextResponse.json(maskConfig(next));
 }

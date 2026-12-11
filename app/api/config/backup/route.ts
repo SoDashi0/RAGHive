@@ -1,7 +1,7 @@
 // =============================================================================
-// app/api/config/backup/route.ts — сохранение копии настроек.
-// GET  -> статус авто-бэкапа (intervalMs, nextRunAt, lastFile, error)
-// POST { path } -> сохранить копию настроек в папку прямо сейчас
+// app/api/config/backup/route.ts - saving a copy of the settings.
+// GET  -> auto-backup status (intervalMs, nextRunAt, lastFile, error)
+// POST { path } -> save a settings copy into the folder right now
 // =============================================================================
 
 import { NextResponse } from "next/server";

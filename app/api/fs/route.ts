@@ -1,10 +1,10 @@
 // =============================================================================
-// app/api/fs/route.ts — браузер файловой системы для выбора папок.
+// app/api/fs/route.ts - a filesystem browser for picking folders.
 //
-// Зачем: браузер физически не умеет отдавать веб-странице произвольный путь
-// с диска (D:\documents и т.п.). Поэтому навигацию по дискам делает
-// сервер, а UI рисует список папок. Это локальный инструмент на твоей машине,
-// поэтому отдельной «защиты» от просмотра дисков здесь не нужно и не делается.
+// Why: a browser physically cannot hand a web page an arbitrary path on disk
+// (D:\documents etc.). So disk navigation is done by the server, and the UI
+// draws the folder list. This is a local tool on the user's machine, so no
+// extra "protection" against browsing disks is needed or done here.
 // =============================================================================
 
 import { NextResponse } from "next/server";
@@ -15,7 +15,7 @@ export const dynamic = "force-dynamic";
 
 const IS_WINDOWS = process.platform === "win32";
 
-/** На Windows показываем все подключённые диски (C:\, E:\, ...). */
+/** On Windows show all connected drives (C:\, E:\, ...). */
 async function windowsDrives(): Promise<string[]> {
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
   const drives: string[] = [];
@@ -26,7 +26,7 @@ async function windowsDrives(): Promise<string[]> {
         await fs.access(root);
         drives.push(root);
       } catch {
-        // Диска нет — молча пропускаем.
+        // No drive - silently skip.
       }
     }),
   );
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
   const requested = searchParams.get("path") ?? "";
 
   try {
-    // Без пути: отдаём «корни» — диски на Windows, "/" на Linux/macOS.
+    // No path: return the roots - drives on Windows, "/" on Linux/macOS.
     if (!requested) {
       if (IS_WINDOWS) {
         const drives = await windowsDrives();
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
   }
 }
 
-/** Только папки, отсортированные по имени; ошибки доступа пропускаем. */
+/** Folders only, sorted by name; access errors are skipped. */
 async function readDir(dir: string) {
   const items = await fs.readdir(dir, { withFileTypes: true });
   return items
