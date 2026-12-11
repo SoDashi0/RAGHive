@@ -1,9 +1,9 @@
 // =============================================================================
-// app/page.tsx — «оболочка» приложения: шапка, бейджи статуса, вкладки.
+// app/page.tsx - the application shell: header, status badges, tabs.
 //
-// Данные и единый polling живут здесь, вкладки — тупые компоненты,
-// которые получают пропсы. Так проще довайбкодить: новая вкладка =
-// новый файл в components/tabs + одна строка в TABS (components/Sidebar.tsx).
+// Data and the shared polling live here; tabs are dumb components that
+// receive props. That keeps development simple: a new tab = a new file in
+// components/tabs plus one line in TABS (components/Sidebar.tsx).
 // =============================================================================
 
 "use client";
@@ -30,8 +30,8 @@ import { comboFromEvent, loadHotkeys, saveHotkeys } from "@/lib/hotkeys";
 import { t } from "@/lib/i18n";
 
 /**
- * Тонкая ручка для перетаскивания (отступы, ширина лога).
- * invert нужен, когда ручка справа: рост значения при движении влево.
+ * A thin drag handle (gaps, log width).
+ * invert is used when the handle sits on the right: the value grows as you move left.
  */
 function DragHandle({
   className,
@@ -80,17 +80,17 @@ export default function Home() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [status, setStatus] = useState<StatusResponse | null>(null);
   const [collection, setCollection] = useState<CollectionResponse | null>(null);
-  /** Ошибка действия с opencode (кратко, рядом с бейджами). */
+  /** opencode action error (brief, next to the badges). */
   const [openCodeError, setOpenCodeError] = useState<string | null>(null);
 
-  /** Перечитать конфиг + здоровье. Вызывается вкладками после изменений. */
+  /** Re-read the config and health. Called by tabs after changes. */
   const reload = useCallback(() => {
     void fetchJson<ConfigResponse>("/api/config").then(setConfig).catch(() => undefined);
     void fetchJson<HealthResponse>("/api/health").then(setHealth).catch(() => undefined);
     void fetchJson<CollectionResponse>("/api/collection").then(setCollection).catch(() => undefined);
   }, []);
 
-  /** Опрос статуса индексации: активно во время работы, реже в покое. */
+  /** Indexing status polling: frequent while running, rare when idle. */
   const reloadStatus = useCallback(() => {
     void fetchJson<StatusResponse>("/api/index/status").then(setStatus).catch(() => undefined);
   }, []);
@@ -100,10 +100,10 @@ export default function Home() {
     reloadStatus();
   }, [reload, reloadStatus]);
 
-  // При запуске проверяем окружение: если не готово что-то критичное,
-  // сразу открываем «Начало», чтобы не искать проблему по вкладкам.
-  // Мягче: закрытый opencode сам по себе не повод открывать вкладку -
-  // для него есть кликабельный бейдж в шапке.
+  // On launch, check the environment: if something critical is missing, open
+  // the Start tab right away instead of hunting for the problem.
+  // Softer rule: a closed opencode alone is no reason to open it - there is a
+  // clickable badge for that in the header.
   useEffect(() => {
     void fetchJson<{ checks: { id: string; ok: boolean; level: string }[] }>("/api/setup/status")
       .then((s) => {
@@ -115,20 +115,20 @@ export default function Home() {
       .catch(() => undefined);
   }, []);
 
-  // Опрос статуса: пока индексация идёт — каждые 1.5с, потом каждые 8с.
+  // Status polling: every 1.5s while indexing, every 8s otherwise.
   const running = status?.status === "running";
   useEffect(() => {
     const interval = setInterval(reloadStatus, running ? 1500 : 8000);
     return () => clearInterval(interval);
   }, [running, reloadStatus]);
 
-  // Авто-переключение фокуса на лог, когда задача стартовала из другой вкладки.
+  // Switch focus to the log when a job started from another tab.
   useEffect(() => {
     if (running && tab !== "indexing" && tab !== "search") selectTab("indexing");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running]);
 
-  /** Бейдж opencode: закрыт -> открыть, запущен -> вывести окно поверх. */
+  /** opencode badge: closed -> launch, running -> bring the window to the front. */
   async function handleOpenCode() {
     setOpenCodeError(null);
     try {
@@ -136,26 +136,26 @@ export default function Home() {
         method: "POST",
         body: JSON.stringify({ action: health?.opencode?.running ? "focus" : "open" }),
       });
-      // Если открыли заново — состояние подтянется чуть позже.
+      // When launched again, the state catches up a moment later.
       window.setTimeout(reload, 2500);
     } catch (err) {
       setOpenCodeError((err as Error).message);
     }
   }
 
-  // --- Плавный переход между вкладками ---
-  // Сначала контент гаснет (150 мс), затем подменяется вкладка и он проявляется
-  // снова (ещё ~180 мс CSS-переходом). Итого ~0.33 с — как выдвижение меню.
+  // --- Smooth transition between tabs ---
+  // The content fades out (150 ms), the tab is swapped, then it fades back in
+  // (~180 ms via CSS). About 0.33 s in total - matching the menu animation.
   const [fading, setFading] = useState(false);
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  /** Текущая вкладка для обработчиков, которые не пересоздаются (горячие клавиши). */
+  /** Current tab for handlers that are not re-created (hotkeys). */
   const tabRef = useRef(tab);
   useEffect(() => {
     tabRef.current = tab;
   }, [tab]);
 
   function selectTab(id: string) {
-    if (id === tabRef.current) return; // уже открыта
+    if (id === tabRef.current) return; // already open
     if (fadeTimer.current) clearTimeout(fadeTimer.current);
     setFading(true);
     fadeTimer.current = setTimeout(() => {
@@ -165,7 +165,7 @@ export default function Home() {
     }, 150);
   }
 
-  // --- Горячие клавиши (настраиваются в «Обзоре») ---
+  // --- Keyboard shortcuts (configured in Overview) ---
   const [hotkeys, setHotkeys] = useState<Record<string, string> | null>(null);
   useEffect(() => {
     setHotkeys(loadHotkeys());
@@ -192,21 +192,21 @@ export default function Home() {
     }
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // selectTab работает через tabRef, поэтому свежесть замыкания не важна.
+    // selectTab works through tabRef, so closure freshness does not matter.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hotkeys]);
 
-  // Не оставляем висящий таймер при размонтировании.
+  // Do not leave a dangling timer on unmount.
   useEffect(() => () => {
     if (fadeTimer.current) clearTimeout(fadeTimer.current);
   }, []);
 
-  // --- Каркас: отступы и ширина лога (тянутся мышкой, запоминаются) ---
+  // --- Layout: gaps and log width (dragged with the mouse, remembered) ---
   const [leftGap, setLeftGap] = useState(16);
   const [logWidth, setLogWidth] = useState(420);
   const [rightGap, setRightGap] = useState(16);
 
-  // Восстанавливаем раскладку из прошлого раза.
+  // Restore the layout from last time.
   useEffect(() => {
     try {
       const raw = localStorage.getItem("raghive:layout");
@@ -220,7 +220,7 @@ export default function Home() {
     }
   }, []);
 
-  /** Запомнить раскладку (по окончании перетаскивания). */
+  /** Remember the layout (when dragging ends). */
   function saveLayout() {
     try {
       localStorage.setItem("raghive:layout", JSON.stringify({ leftGap, logWidth, rightGap }));
@@ -229,7 +229,7 @@ export default function Home() {
     }
   }
 
-  /** Ширина лога с защитой: контент не сжимается меньше, чем нужно кнопкам. */
+  /** Clamped log width: content never shrinks below what the buttons need. */
   function setLogWidthClamped(value: number) {
     const max = Math.max(280, window.innerWidth - leftGap - rightGap - 460);
     setLogWidth(Math.min(value, max));
@@ -237,10 +237,10 @@ export default function Home() {
 
   return (
     <div className="app-shell">
-      {/* --- Боковое меню: статичное, сворачивается по клику на соту --- */}
+      {/* --- Side menu: static, collapses on logo click --- */}
       <Sidebar tab={tab} onSelect={selectTab} />
 
-      {/* Отступ меню -> контент: пустое место, а ручка прилеплена к контенту. */}
+      {/* Menu -> content gap: empty space, with the handle attached to the content. */}
       <div className="layout-spacer" style={{ width: leftGap }} />
       <DragHandle
         className="gap-handle"
@@ -252,11 +252,10 @@ export default function Home() {
         onCommit={saveLayout}
       />
 
-      {/* --- Контент выбранной вкладки --- */}
+      {/* --- Content of the selected tab --- */}
       <main className="main-area">
         <div className="main-inner">
-          {/* Бейджи здоровья + быстрый переход в нужную вкладку.
-              (тот же смысл, что проверки [0/6] в старом батнике) */}
+          {/* Health badges plus a quick jump to the relevant tab. */}
           <div className="badge-row">
             <button
               className={`badge clickable ${health?.qdrant.ok ? "ok" : "err"}`}
@@ -309,7 +308,7 @@ export default function Home() {
             )}
           </div>
 
-          {/* Контент вкладки: плавно гаснет и проявляется при переходе. */}
+          {/* Tab content: fades out and in when switching. */}
           <div className={`tab-content ${fading ? "fading" : ""}`}>
             {tab === "setup" && <SetupTab onGo={selectTab} />}
             {tab === "overview" && (
@@ -344,7 +343,7 @@ export default function Home() {
 
       </main>
 
-      {/* Разделитель контент/лог: тянем, чтобы задать ширину лога. */}
+      {/* Content/log divider: drag to set the log width. */}
       <DragHandle
         className="index-divider"
         title={t("Потяни: ширина лога")}
@@ -356,10 +355,10 @@ export default function Home() {
         onCommit={saveLayout}
       />
 
-      {/* Лог виден на всех вкладках. */}
+      {/* The log is visible on every tab. */}
       <LogDock log={status?.log ?? []} width={logWidth} marginRight={0} />
 
-      {/* Отступ лога от правого края: ручка прилеплена к логу, место — за ней. */}
+      {/* Log -> right edge gap: the handle is attached to the log, the space is behind it. */}
       <DragHandle
         className="gap-handle"
         title={t("Потяни: отступ лога от края")}
@@ -372,7 +371,7 @@ export default function Home() {
       />
       <div className="layout-spacer" style={{ width: rightGap }} />
 
-      {/* Плавающее окно прогресса импорта — видно из любой вкладки. */}
+      {/* Floating import progress window - visible from any tab. */}
       <ImportProgress />
     </div>
   );

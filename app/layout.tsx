@@ -1,6 +1,6 @@
 // =============================================================================
-// app/layout.tsx — корневой layout Next.js.
-// Метаданные и подключение глобальных стилей. Вся логика — в page.tsx.
+// app/layout.tsx - the Next.js root layout.
+// Metadata and global styles. All logic lives in page.tsx.
 // =============================================================================
 
 import type { Metadata } from "next";
@@ -16,22 +16,22 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Язык берём из конфига (при первом запуске там язык системы) и сразу
-  // выставляем в i18n: серверный HTML отрисуется на нужном языке.
+  // The language comes from the config (on first run it is the system one)
+  // and is set in i18n right away: the server HTML renders in that language.
   const config = await loadConfig();
   setLang(config.language);
 
   return (
     <html lang={config.language} suppressHydrationWarning>
       <body>
-        {/* Тема применяется ДО отрисовки, чтобы не мигало тёмным при светлой теме. */}
+        {/* The theme is applied BEFORE paint so light mode does not flash dark. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
               "try{if(localStorage.getItem('raghive:theme')==='light')document.documentElement.dataset.theme='light'}catch(e){}",
           }}
         />
-        {/* id нужен, чтобы глобальный фон из CSS вешался именно на контейнер */}
+        {/* The id lets the global CSS background attach to this container */}
         <LangProvider initialLang={config.language}>
           <div id="root-wrapper">{children}</div>
         </LangProvider>
